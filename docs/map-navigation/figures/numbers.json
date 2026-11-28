@@ -1,0 +1,317 @@
+{
+ "objects": 79000,
+ "obstacles": 78552,
+ "grid": [
+  649,
+  542
+ ],
+ "labels": {
+  "Bicycle": 5,
+  "Bridge": 10,
+  "Buildings": 13352,
+  "Car": 28,
+  "Dynamic": 679,
+  "Fences": 148,
+  "Ground": 15,
+  "Motorcycle": 9,
+  "NONE": 18,
+  "Other": 321,
+  "Poles": 880,
+  "RailTrack": 4,
+  "RoadLines": 64,
+  "Roads": 35,
+  "Sidewalks": 288,
+  "Static": 680,
+  "Terrain": 23,
+  "TrafficLight": 62,
+  "TrafficSigns": 147,
+  "Truck": 5,
+  "Vegetation": 62187,
+  "Walls": 34,
+  "Water": 6
+ },
+ "road_points": 2996,
+ "crop_m": [
+  275.0,
+  260.0
+ ],
+ "blocked": [
+  {
+   "height_m": 4,
+   "road_points_pct": 42.1,
+   "town_pct": 76.6
+  },
+  {
+   "height_m": 6,
+   "road_points_pct": 42.1,
+   "town_pct": 73.6
+  },
+  {
+   "height_m": 8,
+   "road_points_pct": 42.1,
+   "town_pct": 69.3
+  },
+  {
+   "height_m": 10,
+   "road_points_pct": 28.0,
+   "town_pct": 59.8
+  },
+  {
+   "height_m": 12,
+   "road_points_pct": 26.6,
+   "town_pct": 58.2
+  },
+  {
+   "height_m": 14,
+   "road_points_pct": 26.6,
+   "town_pct": 56.7
+  },
+  {
+   "height_m": 16,
+   "road_points_pct": 23.3,
+   "town_pct": 52.8
+  },
+  {
+   "height_m": 18,
+   "road_points_pct": 20.0,
+   "town_pct": 48.2
+  },
+  {
+   "height_m": 20,
+   "road_points_pct": 11.3,
+   "town_pct": 40.3
+  },
+  {
+   "height_m": 22,
+   "road_points_pct": 5.1,
+   "town_pct": 35.2
+  },
+  {
+   "height_m": 24,
+   "road_points_pct": 2.5,
+   "town_pct": 27.8
+  },
+  {
+   "height_m": 26,
+   "road_points_pct": 0.7,
+   "town_pct": 21.8
+  },
+  {
+   "height_m": 28,
+   "road_points_pct": 0.0,
+   "town_pct": 15.8
+  },
+  {
+   "height_m": 30,
+   "road_points_pct": 0.0,
+   "town_pct": 13.7
+  },
+  {
+   "height_m": 35,
+   "road_points_pct": 0.0,
+   "town_pct": 11.1
+  },
+  {
+   "height_m": 40,
+   "road_points_pct": 0.0,
+   "town_pct": 10.2
+  },
+  {
+   "height_m": 50,
+   "road_points_pct": 0.0,
+   "town_pct": 3.3
+  }
+ ],
+ "search2d": {
+  "start": [
+   -99.459,
+   -56.704
+  ],
+  "goal": [
+   94.235,
+   129.066
+  ],
+  "straight_m": 268.4,
+  "astar": {
+   "length_m": 279.8,
+   "cells": 7097,
+   "seconds": 0.044,
+   "grid_cost_m": 288.8,
+   "points": 5
+  },
+  "dijkstra": {
+   "length_m": 281.4,
+   "cells": 108529,
+   "seconds": 0.477,
+   "grid_cost_m": 288.8,
+   "points": 6
+  },
+  "free_cells_in_grid": 277665
+ },
+ "plan": {
+  "out": [
+   [
+    0.0,
+    0.0,
+    5.0
+   ],
+   [
+    23.18,
+    -5.96,
+    13.0
+   ],
+   [
+    28.18,
+    -6.96,
+    13.0
+   ],
+   [
+    65.18,
+    -6.96,
+    13.0
+   ],
+   [
+    84.18,
+    -25.96,
+    13.0
+   ],
+   [
+    170.18,
+    -34.96,
+    17.0
+   ],
+   [
+    252.18,
+    -48.96,
+    15.0
+   ],
+   [
+    264.35,
+    -53.96,
+    8.15
+   ],
+   [
+    266.4,
+    -54.8,
+    6.0
+   ]
+  ],
+  "back": [
+   [
+    266.4,
+    -54.8,
+    6.0
+   ],
+   [
+    199.18,
+    -44.96,
+    17.0
+   ],
+   [
+    47.18,
+    -17.96,
+    17.0
+   ],
+   [
+    37.18,
+    -7.96,
+    17.0
+   ],
+   [
+    6.18,
+    -2.96,
+    9.0
+   ],
+   [
+    0.0,
+    0.0,
+    5.0
+   ]
+  ],
+  "out_m": 281.9,
+  "back_m": 277.7
+ },
+ "ground_below_road_m": 1.607,
+ "search3d": {
+  "exact": {
+   "time_s": 57.9,
+   "length_m": 289.6,
+   "climb_m": 17.0,
+   "cells": 159392,
+   "seconds": 3.61,
+   "points": 8
+  },
+  "greed_1_2": {
+   "time_s": 57.5,
+   "length_m": 287.3,
+   "climb_m": 17.0,
+   "cells": 1751,
+   "seconds": 0.21,
+   "points": 10
+  },
+  "level_30": {
+   "along_m": 272.0,
+   "length_m": 326.0,
+   "time_s": 65.2,
+   "seconds": 0.026
+  },
+  "level_36": {
+   "along_m": 272.0,
+   "length_m": 338.0,
+   "time_s": 67.6,
+   "seconds": 0.026
+  }
+ },
+ "live2": [
+  {
+   "skill": "TAKE_OFF",
+   "start_s": 0.0,
+   "end_s": 10.3,
+   "final_altitude_m": 5.12,
+   "legs": []
+  },
+  {
+   "skill": "FOLLOW_WAYPOINTS",
+   "start_s": 10.3,
+   "end_s": 110.1,
+   "final_altitude_m": 6.08,
+   "legs": [
+    9.4,
+    1.9,
+    12.9,
+    9.6,
+    30.4,
+    29.0,
+    5.3,
+    1.3
+   ]
+  },
+  {
+   "skill": "HOLD_POSITION",
+   "start_s": 110.1,
+   "end_s": 115.1,
+   "final_altitude_m": 5.97,
+   "legs": []
+  },
+  {
+   "skill": "FOLLOW_WAYPOINTS",
+   "start_s": 115.1,
+   "end_s": 212.7,
+   "final_altitude_m": 5.38,
+   "legs": [
+    24.9,
+    53.0,
+    5.2,
+    11.5,
+    3.1
+   ]
+  },
+  {
+   "skill": "LAND",
+   "start_s": 212.7,
+   "end_s": 215.8,
+   "final_altitude_m": 1.3,
+   "legs": []
+  }
+ ]
+}

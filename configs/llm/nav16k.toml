@@ -1,0 +1,21 @@
+# The pinned model of default.toml with a 16,384-token context, for the map-navigation team runs (2026-11-27).
+#
+# Why: with bids on, a team drone's ask -- the system prompt, the context with every drone's bid under every place,
+# and on a correction the first reply and the correction too -- reached the 8,192 tokens of default.toml. The server
+# then shifts the context, keeping 5 tokens and discarding half: the system prompt with the tools' parameters goes,
+# and the model answers hold {"seconds": 30} or hold {}. 183-231 such shifts in each of the five bidding runs
+# (84636, 84655, 84724, 84725, 84756), 75-97 rule fallbacks each; none and 1-9 in the runs without bids, whose largest
+# asks were 7,100-7,960 tokens. Everything else is default.toml's, unchanged: Phase 18's runs keep default.toml.
+
+[model]
+name = "llama3.3:70b"
+digest = "a6eb4748fd2990ad2952b2335a95a7f952d1a06119a0aa6a2df6cd052a93a3fa"   # default.toml's pin
+
+[options]
+temperature = 0
+seed = 0
+num_ctx = 16384          # default.toml: 8192, which the bidding runs' asks filled
+num_predict = 400
+
+[call]
+timeout_s = 60.0

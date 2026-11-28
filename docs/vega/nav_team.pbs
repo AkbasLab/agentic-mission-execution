@@ -1,0 +1,105 @@
+#!/bin/bash
+# Map-navigation track, swarm stage S2: a team flight on the mock with the pinned 70B, as a NON-INTERACTIVE job,
+# so nothing depends on the laptop, its tunnel or its Wi-Fi. Modelled on phase18_d.pbs.
+#
+#   cd /scratch/chikhala
+#   qsub -v DRONES=4,BLOCK=s2-4v nav_team.pbs
+#   qsub -v DRONES=4,BLOCK=s2-4-start1,START=1 nav_team.pbs                       # another start
+#   qsub -v DRONES=2,BLOCK=s2-2v,MISSION=agentic_nav/missions/team_patrol_4h.toml -l walltime=12:00:00 nav_team.pbs
+#
+# Steps, each stopping the job if it fails (nothing is flown on a server that is not right):
+#   1. the code is the expected commit, with a clean tree
+#   2. an idle, healthy GPU picked from the ones PBS gave, by its UUID (gpu01's GPU 2 answers "Unknown Error",
+#      and PBS hands it out; CUDA must never see it)
+#   3. Ollama's libraries read from scratch first, so its GPU discovery beats its 30 s limit
+#   4. the server on PORT, its own log; it must find CUDA, never the CPU
+#   5. one warm-up request; the model wholly on the GPU
+#   6. the team flight; then the server's log copied beside the records, the server stopped
+# PBS mails at the start (b), the end (e) and an abort (a).
+#
+#PBS -N nav-team
+#PBS -q gpuq
+#PBS -l nodes=gpu01:ppn=8:gpus=2,mem=64gb,walltime=03:00:00
+#PBS -m abe
+#PBS -M chikhala@my.erau.edu
+#PBS -j oe
+
+set -u
+EXPECT=${EXPECT:-05c9244}                        # swarm stage S1, the code S2 flies
+DRONES=${DRONES:?give DRONES=2..4}
+BLOCK=${BLOCK:?give BLOCK=s2-...}
+MISSION=${MISSION:-agentic_nav/missions/team_patrol_30min.toml}
+PORT=${PORT:-11436}
+SEED=${SEED:-}                                   # the model's sampling seed; empty: the pinned one (0 changes nothing at temperature 0)
+START=${START:-}                                 # the start seed: the agents' seeded order and delays; empty: roster order
+JOB=${PBS_JOBID%%.*}
+HOST=http://127.0.0.1:$PORT
+PY=/scratch/$USER/auv-venv/bin/python
+OUT=/scratch/$USER/auv-runs/nav-team
+SLOG=/scratch/$USER/ollama/serve-nav-team-$BLOCK-$JOB.log
+say() { echo "[$(date +%H:%M:%S)] $*"; }
+stop() { say "STOPPED: $*"; [ -n "${SERVER:-}" ] && kill "$SERVER" 2>/dev/null; exit 1; }
+
+say "job $JOB on $(hostname), GPU(s) ${CUDA_VISIBLE_DEVICES:-?}; $DRONES drones, block $BLOCK, mission $MISSION, port $PORT${SEED:+, seed $SEED}${START:+, start seed $START}"
+
+# 1. the code
+cd /scratch/$USER/auv || stop "no /scratch/$USER/auv"
+HEAD=$(git rev-parse HEAD); DIRTY=$(git status --porcelain)    # full id: short ids differ in length between gits
+case "$HEAD" in "$EXPECT"*) ;; *) stop "the code is at $HEAD, not $EXPECT" ;; esac
+HEAD=${HEAD:0:8}
+[ -z "$DIRTY" ] || stop "the tree is not clean: $DIRTY"
+say "code $HEAD, clean"
+
+# 2. an idle, healthy GPU among those given
+# With SHARED=1 and no idle card, two or more healthy cards each with SHARE_MIB free are used together, the model
+# split across them (slower asks, beside another user's work; the mock's clock does not run while a drone asks).
+PICK=""; SHARE=""
+for g in ${CUDA_VISIBLE_DEVICES//,/ }; do
+  row=$(nvidia-smi --id="$g" --query-gpu=uuid,memory.used,memory.free --format=csv,noheader,nounits 2>/dev/null | grep '^GPU-')
+  [ -n "$row" ] || { say "GPU $g does not answer: skipped"; continue; }
+  uuid=$(echo "$row" | cut -d, -f1); used=$(echo "$row" | cut -d, -f2 | tr -d ' '); free=$(echo "$row" | cut -d, -f3 | tr -d ' ')
+  say "GPU $g: $uuid, $used MiB in use, $free MiB free"
+  [ "$used" -lt 1000 ] && { PICK=$uuid; break; }
+  [ "$free" -ge "${SHARE_MIB:-30000}" ] && SHARE="${SHARE:+$SHARE,}$uuid"
+done
+if [ -z "$PICK" ] && [ "${SHARED:-0}" = 1 ] && [ "$(echo "$SHARE" | tr ',' '\n' | grep -c '^GPU-')" -ge 2 ]; then
+  PICK=$SHARE; say "no idle GPU: sharing $PICK, the model split across them"
+fi
+[ -n "$PICK" ] || stop "no idle, healthy GPU among ${CUDA_VISIBLE_DEVICES:-none} (SHARED=${SHARED:-0})"
+export CUDA_VISIBLE_DEVICES=$PICK
+say "using $PICK"
+
+# 3. Ollama, its libraries read first
+export OLLAMA_HOME=/scratch/chikhala/ollama
+export OLLAMA_MODELS=$OLLAMA_HOME/models
+export PATH=$OLLAMA_HOME/bin:$PATH
+export LD_LIBRARY_PATH=$OLLAMA_HOME/lib/ollama:${LD_LIBRARY_PATH:-}
+T0=$(date +%s)
+timeout 180 find "$OLLAMA_HOME/lib/ollama" -type f -exec cat {} + > /dev/null || stop "reading Ollama's libraries took over 180 s: scratch is slow"
+say "libraries read in $(( $(date +%s) - T0 )) s"
+
+# 4. the server, and what it computes on
+OLLAMA_HOST=127.0.0.1:$PORT OLLAMA_CONTEXT_LENGTH=8192 OLLAMA_NUM_PARALLEL=1 nohup ollama serve > "$SLOG" 2>&1 &
+SERVER=$!
+for i in $(seq 60); do
+  grep -q 'msg="inference compute"' "$SLOG" 2>/dev/null && curl -s "$HOST/api/version" > /dev/null && break
+  sleep 5
+done
+grep 'msg="inference compute"' "$SLOG" | grep -q 'library=CUDA' || stop "the server found no CUDA GPU: $(grep 'inference compute' "$SLOG")"
+grep 'msg="inference compute"' "$SLOG" | grep -q 'library=cpu' && stop "the server reports the CPU"
+say "server $(curl -s "$HOST/api/version") on CUDA: $(grep -o 'pci_id=[^ ]*' "$SLOG" | head -1)"
+
+# 5. warm-up
+curl -s "$HOST/api/generate" -d '{"model":"llama3.3:70b","prompt":"ready","stream":false,"options":{"num_ctx":8192,"num_predict":1,"temperature":0,"seed":0}}' \
+  | grep -q '"done":true' || stop "the warm-up request failed"
+OLLAMA_HOST=127.0.0.1:$PORT ollama ps | tee /dev/stderr | grep -q '100% GPU' || stop "the model is not wholly on the GPU"
+say "model warm"
+
+# 6. the team flight
+mkdir -p "$OUT"
+$PY scripts/nav_team.py --drones "$DRONES" --policy ollama --ollama-host "$HOST" --mission "$MISSION" \
+    --block "$BLOCK" --out "$OUT" ${SEED:+--seed "$SEED"} ${START:+--start-seed "$START"} < /dev/null
+say "flight ended, exit $?; records: $(ls -t "$OUT"/*"$BLOCK"* 2>/dev/null | head -3 | tr '\n' ' ')"
+cp "$SLOG" "$OUT"/ && say "server log copied to $OUT/$(basename "$SLOG")"
+kill "$SERVER" 2>/dev/null
+say "done"

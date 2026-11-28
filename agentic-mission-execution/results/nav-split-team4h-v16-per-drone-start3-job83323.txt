@@ -1,0 +1,24 @@
+[21:07:00] job 83323 on gpu01, GPU(s) 3,2,1,0; mission agentic_nav/missions/team_patrol_4h.toml
+[21:07:00] one flight: 4 drones, block team4h-v16-t10-4-start3-per-drone, start seed 3; thinking 10 s; 4 servers
+[21:07:00] code a0c1614f, clean
+[21:07:00] cards given: gpu01-gpu/3+gpu01-gpu/2+gpu01-gpu/1+gpu01-gpu/0
+[21:07:00] gpu01 GPU 3: GPU-a41af134-bd51-e267-715b-b4df7b4aa9c6, 0 MiB in use
+[21:07:00] gpu01 GPU 2: GPU-bdd6c61a-366b-c0fb-6b6f-b6513ee56717, 0 MiB in use
+[21:07:00] gpu01 GPU 1: GPU-d8d03785-cfd6-71c9-4926-fee1818abbbf, 0 MiB in use
+[21:07:00] gpu01 GPU 0: GPU-f3c0c8e0-beef-6777-d2bf-b5466ea2c30b, 0 MiB in use
+[21:07:04] server A on gpu01, port 12221, pid 3850456
+[21:07:04] server B on gpu01, port 12231, pid 3850461
+[21:07:04] server C on gpu01, port 12261, pid 3850465
+[21:07:04] server D on gpu01, port 12281, pid 3850469
+[21:07:19] server A {"version":"0.40.6"} on CUDA, card GPU-a41af134-bd51-e267-715b-b4df7b4aa9c6
+[21:07:19] server B {"version":"0.40.6"} on CUDA, card GPU-bdd6c61a-366b-c0fb-6b6f-b6513ee56717
+[21:07:19] server C {"version":"0.40.6"} on CUDA, card GPU-d8d03785-cfd6-71c9-4926-fee1818abbbf
+[21:07:19] server D {"version":"0.40.6"} on CUDA, card GPU-f3c0c8e0-beef-6777-d2bf-b5466ea2c30b
+[21:09:36] all 4 models warm
+[23:36:56] flight (team4h-v16-t10-4-start3-per-drone) ended, exit 0; records: /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-210947-team4h-v16-t10-4-start3-per-drone.jsonl /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-210947-team4h-v16-t10-4-start3-per-drone.md /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-210947-team4h-v16-t10-4-start3-per-drone.progress.jsonl 
+14711 s of the mock's clock.
+
+**Mission: MET** — every place visited, every drone to the end with its battery above its reserve, nothing touched but the ground, no two drones nearer than 3.6 m in the air, all landed on their pads.
+raw     : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-210947-team4h-v16-t10-4-start3-per-drone.jsonl
+summary : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-210947-team4h-v16-t10-4-start3-per-drone.md
+[23:36:56] done

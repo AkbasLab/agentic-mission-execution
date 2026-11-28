@@ -1,0 +1,32 @@
+# A mixed team's patrol, thirty minutes (2026-11-23): two drones in the air and one car on the roads, on ONE mission
+# (scripts/nav_team.py --drones 2 --cars 1 --sectors). The same places, battery and times as team_patrol_30min.
+#
+# Read strictly by agentic_nav/nav_mission.py (parse_mission). The text is what every navigator is given, the car's
+# too. It says what is wanted and nothing of who does what: that is the team's own business. With --sectors the drones
+# are also shown the town in two halves, as a suggestion (nav_team_flight.halves).
+#
+# THE BATTERY IS THE DRONES' (a model, not a measurement); the car has none. The car drives the roads only
+# (agentic_nav/roads.py, agentic_nav/car.py) and is never in the air.
+
+[mission]
+name = "mixed_patrol_30min"
+kind = "patrol"
+text = """
+You are a team of two drones and one car. Patrol the town together for thirty minutes. The places to watch are P01,
+P02, P05, P07, P09, P10, P12 and P13: between you, keep visiting them, so that no place goes long without a visit by
+one of you. The drones fly anywhere; the car drives on the roads. Each drone's battery charges only on its own pad at
+home, so a drone comes home to charge when it needs to, and goes on. Divide the town between you as you see fit.
+When the time is up, come home -- the drones land, the car parks at its depot -- and report.
+"""
+targets = ["P01", "P02", "P05", "P07", "P09", "P10", "P12", "P13"]
+speeds_mps = [3.0, 5.0, 8.0]
+speed_mps = 8.0             # the rule navigator's speed, and the speed route times are quoted at
+patrol_s = 1800.0
+deadline_s = 2700.0
+place_spacing_m = 60.0
+
+[battery]
+hover_drain_per_s = 0.03
+move_drain_per_m = 0.004
+reserve = 20.0
+charge_per_s = 0.5

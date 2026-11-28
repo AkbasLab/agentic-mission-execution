@@ -1,0 +1,101 @@
+#!/bin/bash
+# Map-navigation track: can one server answer several drones at once without changing the answers?
+# Recorded asks of a past team flight are asked again (scripts/replay_asks.py) on two servers, one card each:
+#   server A, OLLAMA_NUM_PARALLEL=1 (as every flight so far):  one at a time      -> are the records reproduced?
+#   server B, OLLAMA_NUM_PARALLEL=$PAR:                         one at a time      -> does the setting alone change them?
+#                                                               $PAR at a time     -> do answers made side by side change, and how much faster?
+# Nothing is flown. Modelled on nav_team_pair.pbs (2026-11-22). Uses its own checkout ($ROOT/auv-replay) so that a
+# queued flight job, which checks $ROOT/auv's commit when it starts, is never disturbed.
+#
+#   cd /scratch/chikhala
+#   qsub -l nodes=1:ppn=16:gpus=2,mem=128gb,walltime=03:00:00 \
+#        -v EXPECT=<commit>,RECORDS=/scratch/chikhala/auv-runs/nav-team/<run>.progress.jsonl,N=200,PAR=4 replay_parallel.pbs
+#
+#PBS -N replay-par
+#PBS -q gpuq
+#PBS -l nodes=1:ppn=16:gpus=2,mem=128gb,walltime=03:00:00
+#PBS -m abe
+#PBS -M chikhala@my.erau.edu
+#PBS -j oe
+
+set -u
+EXPECT=${EXPECT:?give EXPECT=<commit>}
+RECORDS=${RECORDS:?give RECORDS=<a team flight .progress.jsonl>}
+N=${N:-200}; PAR=${PAR:-4}; A_PORT=${A_PORT:-11681}; B_PORT=${B_PORT:-11691}
+JOB=${PBS_JOBID%%.*}
+ROOT=${ROOT:-/scratch/$USER}
+PY=${PY:-$ROOT/auv-venv/bin/python}
+OUT=${OUT:-$ROOT/auv-runs/replay}
+export OLLAMA_HOME=${OLLAMA_HOME:-/scratch/chikhala/ollama}
+export OLLAMA_MODELS=$OLLAMA_HOME/models
+export PATH=$OLLAMA_HOME/bin:$PATH
+export LD_LIBRARY_PATH=$OLLAMA_HOME/lib/ollama:${LD_LIBRARY_PATH:-}
+SERVERS=""
+say() { echo "[$(date +%H:%M:%S)] $*"; }
+stop() { say "STOPPED: $*"; [ -n "$SERVERS" ] && kill $SERVERS 2>/dev/null; exit 1; }
+
+say "job $JOB on $(hostname), GPU(s) ${CUDA_VISIBLE_DEVICES:-?}; records $RECORDS, $N asks, parallel $PAR"
+[ -f "$RECORDS" ] || stop "no records at $RECORDS"
+
+# 1. the code: its own checkout
+cd "$ROOT/auv-replay" || stop "no $ROOT/auv-replay"
+HEAD=$(git rev-parse HEAD); DIRTY=$(git status --porcelain)
+case "$HEAD" in "$EXPECT"*) ;; *) stop "the code is at $HEAD, not $EXPECT" ;; esac
+[ -z "$DIRTY" ] || stop "the tree is not clean: $DIRTY"
+say "code ${HEAD:0:8}, clean"
+
+# 2. two idle, healthy GPUs among those given
+PICKED=()
+for g in ${CUDA_VISIBLE_DEVICES//,/ }; do
+  row=$(nvidia-smi --id="$g" --query-gpu=uuid,memory.used --format=csv,noheader,nounits 2>/dev/null | grep '^GPU-')
+  [ -n "$row" ] || { say "GPU $g does not answer: skipped"; continue; }
+  uuid=$(echo "$row" | cut -d, -f1); used=$(echo "$row" | cut -d, -f2 | tr -d ' ')
+  say "GPU $g: $uuid, $used MiB in use"
+  [ "$used" -lt 1000 ] && PICKED+=("$uuid")
+done
+[ "${#PICKED[@]}" -ge 2 ] || stop "two idle, healthy GPUs are needed; found ${#PICKED[@]}"
+GA=${PICKED[0]}; GB=${PICKED[1]}
+
+# 3. Ollama's libraries, read first
+timeout 180 find "$OLLAMA_HOME/lib/ollama" -type f -exec cat {} + > /dev/null || stop "reading Ollama's libraries took over 180 s"
+
+# 4. the two servers
+serve() {   # serve <uuid> <port> <log> <parallel>
+  CUDA_VISIBLE_DEVICES=$1 OLLAMA_HOST=127.0.0.1:$2 OLLAMA_CONTEXT_LENGTH=8192 OLLAMA_NUM_PARALLEL=$4 \
+    nohup ollama serve > "$3" 2>&1 &
+  echo $!
+}
+ALOG=$OLLAMA_HOME/serve-replay-p1-$JOB.log
+BLOG=$OLLAMA_HOME/serve-replay-p$PAR-$JOB.log
+SA=$(serve "$GA" "$A_PORT" "$ALOG" 1); SB=$(serve "$GB" "$B_PORT" "$BLOG" "$PAR"); SERVERS="$SA $SB"
+check_server() {   # check_server <name> <port> <log> <uuid>
+  for i in $(seq 60); do
+    grep -q 'msg="inference compute"' "$3" 2>/dev/null && curl -s "http://127.0.0.1:$2/api/version" > /dev/null && break
+    sleep 5
+  done
+  grep 'msg="inference compute"' "$3" | grep -q 'library=CUDA' || stop "server $1 found no CUDA GPU"
+  grep 'msg="inference compute"' "$3" | grep -q 'library=cpu' && stop "server $1 reports the CPU"
+  grep 'msg="inference compute"' "$3" | grep -q "filter_id=$4" || stop "server $1 is not on its card $4"
+  say "server $1 $(curl -s "http://127.0.0.1:$2/api/version") on CUDA, card $4"
+}
+check_server A "$A_PORT" "$ALOG" "$GA"
+check_server B "$B_PORT" "$BLOG" "$GB"
+for p in "$A_PORT" "$B_PORT"; do
+  curl -s "http://127.0.0.1:$p/api/generate" -d '{"model":"llama3.3:70b","prompt":"ready","stream":false,"options":{"num_ctx":8192,"num_predict":1,"temperature":0,"seed":0}}' \
+    | grep -q '"done":true' || stop "the warm-up request to port $p failed"
+  OLLAMA_HOST=127.0.0.1:$p ollama ps | grep -q '100% GPU' || stop "the model on port $p is not wholly on its GPU"
+done
+say "both models warm"
+
+# 5. the replays: A and B one at a time side by side, then B $PAR at a time
+mkdir -p "$OUT"
+R() { $PY scripts/replay_asks.py --records "$RECORDS" --n "$N" --ollama-host "http://127.0.0.1:$1" --concurrency "$2" --out "$OUT/replay-$3-$JOB.json"; }
+R "$A_PORT" 1 p1-c1 & RA=$!
+R "$B_PORT" 1 p$PAR-c1; EB1=$?
+wait $RA; EA=$?
+say "A one at a time: exit $EA; B one at a time: exit $EB1"
+R "$B_PORT" "$PAR" p$PAR-c$PAR; EBP=$?
+say "B $PAR at a time: exit $EBP"
+cp "$ALOG" "$BLOG" "$OUT"/
+kill $SERVERS 2>/dev/null
+say "done; results in $OUT/replay-*-$JOB.json"

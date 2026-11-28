@@ -1,0 +1,944 @@
+"""What a navigating agent can do, whoever chooses: the tools, the procedure, and the book it keeps.
+
+    core = NavCore(nav, mission, places)
+    core.note(belief, events)                     # what just happened, written into the book (safe to call twice)
+    decision = procedure(core, belief, events)    # what is not a choice: take off, carry on, land over home
+    problems = core.check(tool, params, belief)   # can this tool be used now, as given?
+    decision = core.execute(tool, params, belief, reason)
+    core.options(belief)                          # the routes from here to what is left, COMPUTED
+    core.between(belief)                          # and between every two of them, and home: for a whole tour
+
+THE SPLIT is Phase 12's (`agentic_uav.agents.llm_policy`), for the same
+reason: the rule navigator and the model must differ ONLY in who chooses. So
+both choose a TOOL, and a tool runs here, on one set of primitives.
+
+THE TOOLS, one per decision:
+
+    go_to           target: a place id | "home" | [x, y];  speed_mps: one of the mission's;
+                    altitude_m (optional): the height to arrive at; left out, the place's own
+    hold            duration_s: 1 to 30
+    return_home     speed_mps -- fly home; the landing then follows as procedure
+    land            only over home
+    finish_mission  report: words -- only on the ground, after landing
+
+A tool names WHERE and HOW FAST. It never carries a route. `go_to` asks the
+planner (`StaticNav.route`) for the route from where the drone is to the
+target at that speed, at whatever heights are quickest, and flies it as one
+FOLLOW_WAYPOINTS. A target with no clear route at that speed is a PROBLEM,
+with the planner's reason, and nothing is flown.
+
+WHAT IS PROCEDURE, never asked of anyone: the take-off when the mission is
+given; carrying on while a skill is flying (so the model is only ever asked
+with the drone holding still or on the ground -- see `nav_policy`); and the
+landing once `return_home` has brought the drone over its pad.
+
+THE BOOK: which places have been visited, what the last skill did, what was
+refused and why. A place counts as VISITED when a flight to it ended with the
+drone within `ARRIVED_M` of it -- judged from where the drone is, not from
+what was commanded, because the guardian may have flown something else. And
+a place the drone is over when ANY skill ends is visited too: the pad can be
+a place, and the take-off ends over it.
+
+A PATROL (`mission.kind`, 2026-11-14) is the same loop for hours. The places
+are visited again and again until `patrol_s` has passed, so the book counts:
+how often each place has been visited, when last, and the longest it went
+without -- an arrival counts once, however long the drone then stays. The
+battery charges on the pad, so after a landing the mission is not over and
+there are two more tools, on the ground at home only:
+
+    charge          duration_s: 10 to 300 -- stay landed, charging
+    take_off        back into the air
+
+A visit mission has neither, and is told of neither. When the patrol's time
+is up nothing remains, and what is left is to come home, land and finish.
+`end_early(why)` does the same before time: nothing remains from then on.
+
+IN A TEAM (`join`, 2026-11-15; `team.py`) the book also says and hears: it
+posts its drone's status whenever that changes -- with the route it is
+flying -- reads its teammates', takes in the words sent to it, and refuses a
+flight whose route comes too near a teammate in the air. A book that has
+joined nothing is exactly the single drone's.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+from agentic_uav.agents.belief_state import BeliefState
+from agentic_uav.agents.decision import Decision
+from agentic_uav.control.navigation import Waypoint
+from agentic_uav.control.skills import FollowWaypointsCommand, HoldPositionCommand, LandCommand, TakeOffCommand
+from agentic_uav.core.events import Event, Trigger
+
+from .nav_mission import NavMission, ordered
+from .planner import NoRouteError
+from .places import Place, hover_altitude
+
+__all__ = ["NavCore", "procedure", "TOOLS", "PATROL_TOOLS", "PARAMS", "HOME", "ARRIVED_M", "LEG_OVERHEAD_S"]
+
+TOOLS = ("go_to", "hold", "return_home", "land", "finish_mission")
+PATROL_TOOLS = TOOLS + ("charge", "take_off")
+PARAMS: dict[str, dict[str, str]] = {
+    "go_to": {"target": "a place id, \"home\", or [x, y]", "speed_mps": "one of the speeds allowed",
+              "altitude_m": "optional: the height to arrive at"},
+    "hold": {"duration_s": "1 to 30"},
+    "return_home": {"speed_mps": "one of the speeds allowed"},
+    "land": {},
+    "finish_mission": {"report": "what was done, in a sentence or two"},
+    "charge": {"duration_s": "10 to 300: stay landed on the pad, charging"},
+    "take_off": {},
+    "wait_for": {"target": "a place id, or \"home\"", "speed_mps": "one of the speeds allowed",
+                 "max_s": "5 to 120: the longest to wait"},
+}
+OPTIONAL = {"go_to": {"altitude_m"}}
+WAIT_TOOL = "wait_for"
+WAIT_STEP_S = 2.0                # a wait for a route: held this long at a time, the route checked after each
+WAIT_MIN_S, WAIT_MAX_S = 5.0, 120.0
+LAYERS_M = (28.0, 38.0)          # with --layers: the cruising heights offered, 10 m apart (CLEAR_M) under the 40 m ceiling
+AGREE_WAIT_S = 120.0             # the opening round: the longest a drone waits for the claims due before its own
+HOME = "home"
+ARRIVED_M = 2.5                 # a flight to a place ended this close to it, on the ground plane: visited
+OVER_HOME_M = 3.0               # within the guardian's landing radius (5 m), with room
+HOLD_MAX_S = 30.0
+CHARGE_MIN_S, CHARGE_MAX_S = 10.0, 300.0
+MAX_TAKEOFFS = 3
+MAX_FAILURES = 2                # flights to one target that failed: after this the rule leaves it
+TEAM_INBOX_N, TEAM_SAY_MAX = 8, 2  # as team.INBOX_N and team.SAY_MAX: the words kept, and sent in one reply
+MIN_STEP_M = 4.0                # two waypoints closer than this are one, where the route stays clear (see `thin`)
+LEG_OVERHEAD_S = 0.8            # measured 2026-11-14: a leg costs about this much more than its length at cruise
+
+GROUND, TAKING_OFF, IDLE, FLYING, HOLDING, OVER_HOME, LANDING, LANDED = (
+    "ground", "taking_off", "idle", "flying", "holding", "over_home", "landing", "landed")
+BUSY = (TAKING_OFF, FLYING, HOLDING, LANDING)
+
+
+def thin(nav: Any, route: list[tuple[float, float, float]], speed: float,
+         min_m: float = MIN_STEP_M) -> list[tuple[float, float, float]]:
+    """`route` without the waypoints that make a step shorter than `min_m`, wherever it stays clear without them.
+
+    Added 2026-11-15 after the four-hour live flight: of 8 legs with two waypoints under 4 m apart, 7 ended
+    NOT_REACHED. A drone at 5 m/s cannot stop within the 1 m tolerance over so short a step, and the skill reads
+    its position once, as the move returns. Of 301 legs with no such pair, 2 failed.
+
+    The first point (where the drone is) and the last (the goal) are never dropped. A waypoint is dropped only
+    if the route without it passes `nav.problems` at this speed, the guardian's own check; otherwise it stays,
+    short step and all. The one nearest its neighbours goes first.
+    """
+    route = list(route)
+    while len(route) > 2:
+        short = sorted((min(math.dist(route[i - 1], route[i]), math.dist(route[i], route[i + 1])), i)
+                       for i in range(1, len(route) - 1))
+        for step, i in short:
+            if step >= min_m:
+                return route
+            without = route[:i] + route[i + 1:]
+            if not nav.problems(without, speed):
+                route = without
+                break
+        else:
+            return route
+    return route
+
+
+def _number(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+class NavCore:
+    def __init__(self, nav: Any, mission: NavMission, places: dict[str, Place]) -> None:
+        missing = [t for t in mission.targets if t not in places]
+        if missing:
+            raise ValueError(f"the mission names places that are not on this map at this spacing: {missing}")
+        self.nav, self.mission, self.places = nav, mission, places
+        self.patrol = mission.kind == "patrol"
+        self.tools = PATROL_TOOLS if self.patrol else TOOLS
+        self.started_at: float | None = None    # the first the book heard of anything
+        self.now = 0.0
+        self.ended: str | None = None           # why the mission was ended before its time, if it was
+        self.visits: dict[str, int] = {}        # a patrol's count: arrivals at each place
+        self.last_visit: dict[str, float] = {}  # seconds from the start
+        self.longest_gap: dict[str, float] = {}
+        self.charging_until: float | None = None
+        self._at: str | None = None             # the place the drone arrived at and has not left
+        self.stage = GROUND
+        self.target: str | None = None          # what the flight in progress, or just ended, was to
+        self.going_home = False
+        self.takeoffs = 0
+        self.visited: list[str] = []
+        self.failures: dict[str, int] = {}
+        self.refused: dict[str, str] = {}       # target -> the guardian's reason, the last time
+        self.last: dict[str, Any] = {}          # how the last choice went, for the next one's context
+        self.flown: list[dict[str, Any]] = []   # every tool executed: for the report
+        self._before: tuple[str, str | None, bool] | None = None
+        self._seen_serial = 0
+        self._seen_refusals: tuple[float, int] = (-1.0, 0)
+        self._routes: dict[tuple, Any] = {}
+        self._pairs: dict[tuple[str, str], dict[str, Any]] = {}
+        self.team: Any = None                   # a TeamLink, once joined
+        self.heard: list[dict[str, Any]] = []   # the words sent to this drone, the last few
+        self.orders: list[dict[str, Any]] = []  # Command's orders, as heard, with when (S2b)
+        self.said = 0
+        self.think_s = 0.0                      # mission seconds each choice waits for its answer (NavPolicy)
+        self.traffic_wait_s = 0.0               # the guardian's traffic waits, kept in hand by the rule too (v18)
+        self._flying: dict[str, Any] | None = None      # the route in the air, as announced
+        self._posted: tuple | None = None
+        self.guardian_log: list[dict[str, Any]] | None = None   # the guardian's interventions, where a runner gives them
+        self.show_blocked = False               # tell the model which routes the team check refuses now (2026-11-25)
+        self.prompt_order = "sorted"            # or "static-first": the unchanging context first (2026-11-25)
+        self.blocked_lookahead_s = 0.0          # check the routes this far ahead: the answer's time (2026-11-26)
+        self.wait_tool = False                  # offer wait_for: hold until a route is clear, then fly it (2026-11-26)
+        self.share_plans = False                # post the model's plan on the board for the team to see (2026-11-26)
+        self.plan: list[str] = []               # this drone's plan as its model last wrote it: the next places
+        self.waiting: dict[str, Any] | None = None   # a wait_for under way: its target, speed, and when it gives up
+        self.layers = False                     # cruising layers: go_to at a layer climbs, flies level, arrives (2026-11-26)
+        self.layer_clear_first = False          # with layers: a route clear at a layer is shown so, its usual heights' block a detail
+        self.layer: float | None = None         # with --layers and --agree: the layer this drone's model claimed (0: none)
+        self.agree = False                      # the team divides the places: each model claims its own (2026-11-26)
+        self.claim: list[str] | None = None     # this drone's places, as its model last claimed them; None: not yet
+        self.agree_order: list[str] = []        # the teammates who claim before this drone in the opening round
+        self.claim_dropped: list[Any] = []      # what its last claim named that is not a place to watch: told next ask
+        self.opening = False                    # the opening ask is under way: on the pad, before the first take-off
+        self.opened = False                     # the opening round is behind this drone
+        self._opening_since: float | None = None
+        self.bid_round = False                  # with agree: the opening round begins with bids, all at once (2026-11-27)
+        self.bid: dict[str, float] | None = None    # this drone's bids, as its model gave them; {}: it gave none
+        self.bidding = False                    # the bid ask is due: the model's policy asks it
+        self.bid_mates: list[str] = []          # the other drones, who bid too (a car does not)
+        self._claims_since: float | None = None # when the claims began, after the bids
+        self.rebid = False                      # with bid_round: bid again when back on the pad and charged (2026-11-27)
+        self.rebidding = False                  # the bid ask now due is such a bid again, not the opening's
+        self.bid_at: float | None = None        # when this drone last bid (the board's clock)
+        self._bid_flight = -1                   # its flights when it last bid: one bid again per landing
+        self.flights = 0                        # take-offs, the model's and the procedure's alike
+
+    # ------------------------------------------------------------------ the team
+
+    def join(self, link: Any) -> None:
+        self.team = link
+
+    def _doing(self) -> str:
+        if self.stage == FLYING and self.target is not None:
+            return f"flying to {self.target}"
+        if self.charging_until is not None:
+            return "charging on its pad"
+        return {GROUND: "on its pad", LANDED: "landed on its pad", TAKING_OFF: "taking off", HOLDING: "holding",
+                OVER_HOME: "over its pad", LANDING: "landing", IDLE: f"hovering at {self._at}" if self._at else
+                "hovering"}.get(self.stage, self.stage)
+
+    def _post(self, me: Any) -> None:
+        """This drone's status onto the board, when anything a teammate would want to know has changed."""
+        if self.team is None:
+            return
+        if self.stage == TAKING_OFF and self._flying is None:     # a take-off is a flight too: straight up to its height
+            self._flying = {"route": [(me.x, me.y, me.altitude_m), (me.x, me.y, self.nav.cfg.floor_altitude_m)],
+                            "speed_mps": self.mission.speed_mps, "at": me.updated_at}
+        key = (self.stage, self.target, self._at, me.airborne, self.charging_until, sum(self.visits.values()),
+               None if self._flying is None else self._flying["at"], round(me.x), round(me.y), round(me.altitude_m),
+               tuple(self.plan) if self.share_plans else (),
+               tuple(self.claim) if self.agree and self.claim is not None else None, self.layer,
+               tuple(sorted(self.bid.items())) if self.bid_round and self.bid is not None else None, self.bid_at)
+        if key == self._posted:
+            return
+        self._posted = key
+        began = self.started_at or 0.0
+        self.team.post({"at": me.updated_at, "x": me.x, "y": me.y, "altitude_m": me.altitude_m,
+                        "airborne": bool(me.airborne) or self.stage == TAKING_OFF, "battery": me.battery,
+                        "doing": self._doing(), "target": self.target if self.stage == FLYING else None,
+                        "at_place": self._at, "flying": self._flying,
+                        "visits": {n: [self.visits[n], began + self.last_visit[n]] for n in self.visits},
+                        **({"plan": list(self.plan)} if self.share_plans else {}),
+                        **({"claim": list(self.claim)} if self.agree and self.claim is not None else {}),
+                        **({"layer_m": self.layer} if self.layer is not None else {}),
+                        **({"bid": dict(self.bid), "bid_at": self.bid_at}
+                           if self.bid_round and self.bid is not None else {})})
+
+    def traffic(self, route: list[tuple[float, float, float]], speed: float, now: float, home: bool) -> str | None:
+        """The guardian's question about a fallback of its own (`Guardian(traffic=...)`, freeze v14): why this route
+        comes too near a teammate, by the same check as any chosen route (`TeamLink.conflict`); None when it does not.
+        A route that passes is then the drone's ANNOUNCED route, like a chosen one, so the teammates plan round it
+        (the four-hour patrol on v13: Drone2 was sent home by the guardian, was on the board with no route, and came
+        1.74 m from Drone3 going home to the next pad)."""
+        if self.team is None:
+            return None
+        why = self.team.conflict(list(route), speed, now, home=home)
+        if why is None:
+            self._flying = {"route": [tuple(p) for p in route], "speed_mps": float(speed), "at": now, "home": home}
+        return why
+
+    def announce(self, belief: BeliefState) -> None:
+        """After a step of the procedure, which changes what the drone is doing without anyone choosing: a drone
+        taking off must be on the board as in the air BEFORE it has climbed (the first team flight: a teammate
+        flew 3 m past one still shown on its pad)."""
+        self._post(belief.self_)
+
+    def _hear(self) -> None:
+        if self.team is not None:
+            self.heard = (self.heard + self.team.take())[-TEAM_INBOX_N:]
+            for order in self.team.orders_due(self.now):    # Command's: heard, and the mission is as it now says
+                self.orders.append({"heard_at": self.now, **order.as_json()})
+                self.mission = ordered(self.mission, order)
+
+    def say(self, texts: Any, now: float) -> list[str]:
+        """Send a reply's words. The problems with any that could not be sent; the rest are sent."""
+        if not texts:
+            return []
+        if self.team is None:
+            return ["there is no team to say anything to"]
+        problems = []
+        for row in list(texts)[:TEAM_SAY_MAX]:
+            if not isinstance(row, dict) or set(row) != {"to", "text"}:
+                problems.append(f"a text is {{\"to\": ..., \"text\": ...}}, not {row!r}")
+                continue
+            found = self.team.say(row["to"], row["text"], now)
+            problems += found
+            self.said += 0 if found else 1
+        return problems
+
+    def team_visits(self) -> dict[str, dict[str, Any]]:
+        """For each place: the TEAM's visits, and when and by whom the last was -- this drone's own and what it heard."""
+        began = self.started_at or 0.0
+        out = {n: {"visits": self.visits.get(n, 0), "last_at": began + self.last_visit[n] if n in self.last_visit else None,
+                   "last_by": "you" if n in self.last_visit else None} for n in self.mission.targets}
+        for mate, status in sorted((self.team.mates() if self.team is not None else {}).items()):
+            for n, (count, at) in status.get("visits", {}).items():
+                if n not in out:
+                    continue
+                out[n]["visits"] += count
+                if out[n]["last_at"] is None or at > out[n]["last_at"]:
+                    out[n].update(last_at=at, last_by=mate)
+        return out
+
+    def unclaimed_before(self) -> list[str]:
+        """The opening round (2026-11-26): the teammates due to claim before this drone whose claim is not yet
+        on the board."""
+        mates = self.team.mates() if self.team is not None else {}
+        return [m for m in self.agree_order if "claim" not in (mates.get(m) or {})]
+
+    def unbid(self) -> list[str]:
+        """The bidding round (2026-11-27): the teammates whose bids are not yet on the board."""
+        mates = self.team.mates() if self.team is not None else {}
+        return [m for m in self.bid_mates if "bid" not in (mates.get(m) or {})]
+
+    def bids(self) -> dict[str, dict[str, float]]:
+        """Each drone's bids as posted, this drone's own included: drone -> place -> its bid."""
+        out = {m: dict(s["bid"]) for m, s in sorted((self.team.mates() if self.team is not None else {}).items())
+               if isinstance(s.get("bid"), dict)}
+        if self.bid is not None and self.team is not None:
+            out[self.team.drone] = dict(self.bid)
+        return out
+
+    def bid_ages(self, now: float) -> dict[str, float]:
+        """How long ago each drone's bids were made, this drone's own included: drone -> seconds."""
+        out = {m: round(now - float(s["bid_at"]), 1)
+               for m, s in sorted((self.team.mates() if self.team is not None else {}).items())
+               if isinstance(s.get("bid"), dict) and isinstance(s.get("bid_at"), (int, float))}
+        if self.bid is not None and self.bid_at is not None and self.team is not None:
+            out[self.team.drone] = round(now - self.bid_at, 1)
+        return out
+
+    def claims(self) -> dict[str, list[str]]:
+        """Each drone's claim as last posted, this drone's own included: drone -> its places."""
+        out = {m: list(s["claim"]) for m, s in sorted((self.team.mates() if self.team is not None else {}).items())
+               if isinstance(s.get("claim"), list)}
+        if self.claim is not None and self.team is not None:
+            out[self.team.drone] = list(self.claim)
+        return out
+
+    def claimed(self) -> dict[str, str]:
+        """The places a teammate is flying to, or is at: place -> teammate."""
+        out: dict[str, str] = {}
+        for mate, status in sorted((self.team.mates() if self.team is not None else {}).items()):
+            for n in (status.get("target"), status.get("at_place") if status.get("airborne") else None):
+                if n in self.places:
+                    out.setdefault(n, mate)
+        return out
+
+    # ------------------------------------------------------------------ the book
+
+    def elapsed(self) -> float:
+        return 0.0 if self.started_at is None else self.now - self.started_at
+
+    def patrol_left(self) -> float:
+        return max(0.0, self.mission.patrol_s - self.elapsed())
+
+    def remaining(self) -> list[str]:
+        if self.ended is not None:
+            return []
+        if self.patrol:
+            return list(self.mission.targets) if self.patrol_left() > 0 else []
+        return [t for t in self.mission.targets if t not in self.visited]
+
+    def end_early(self, why: str) -> None:
+        """Nothing remains from now on: what is left is home, the landing and the report."""
+        if self.ended is None:
+            self.ended = why
+
+    def _visit(self, name: str) -> None:
+        if not self.patrol:
+            if name not in self.visited:
+                self.visited.append(name)
+            return
+        if self._at == name:                    # still there: one arrival, one visit
+            return
+        t = self.elapsed()
+        self.longest_gap[name] = max(self.longest_gap.get(name, 0.0), t - self.last_visit.get(name, 0.0))
+        self.visits[name] = self.visits.get(name, 0) + 1
+        self.last_visit[name] = t
+        self.visited.append(name)
+        self._at = name
+
+    def gaps(self) -> dict[str, float]:
+        """The longest each place has gone without a visit, counting the wait that is still running."""
+        t = min(self.elapsed(), self.mission.patrol_s) if self.patrol else self.elapsed()
+        return {n: round(max(self.longest_gap.get(n, 0.0), t - self.last_visit.get(n, 0.0)), 1)
+                for n in self.mission.targets}
+
+    def note(self, belief: BeliefState, events: tuple[Event, ...]) -> None:
+        me = belief.self_
+        if self.started_at is None:
+            self.started_at = me.updated_at
+        self.now = me.updated_at
+        self._hear()
+        refusals = [e for e in events if e.trigger is Trigger.GUARD_REJECTED]
+        for e in events:
+            if e.trigger not in (Trigger.SKILL_SUCCEEDED, Trigger.SKILL_FAILED, Trigger.SKILL_ABORTED):
+                continue
+            serial = e.detail.get("serial", 0)
+            if serial <= self._seen_serial:
+                continue
+            self._seen_serial = serial
+            self._ended(me, e.detail.get("skill"), e.trigger is Trigger.SKILL_SUCCEEDED, e.detail)
+        key = (me.updated_at, len(refusals))
+        if refusals and key != self._seen_refusals:
+            self._seen_refusals = key
+            reasons = "; ".join(refusals[-1].detail.get("reasons", [])) or "refused"
+            if self.target is not None and self.stage == FLYING:
+                self.refused[self.target] = reasons
+            self.last = {"result": "refused by the guardian", "why": reasons, "target": self.target}
+            if self._before is not None:        # the command never ran: the book as it was before it
+                self.stage, self.target, self.going_home, self._at = self._before
+                self._before = None
+                self.charging_until = None
+                self._flying = None
+        self._post(me)
+
+    def _ended(self, me: Any, skill: str | None, ok: bool, detail: dict[str, Any]) -> None:
+        self._before = None
+        self._flying = None
+        target, home = self.target, self.going_home
+        self.last = {"skill": skill, "result": "succeeded" if ok else detail.get("status", "failed"), "target": target}
+        if not ok:
+            self.last["why"] = detail.get("message")
+        if not me.airborne:
+            self.stage = LANDED if skill == "LAND" and ok else GROUND
+            return
+        self.stage = IDLE
+        for name in self.remaining():                 # wherever a skill ends, a place the drone is AT is visited:
+            p = self.places[name]                     # the pad may itself be one, and take-off ends over it
+            if (math.hypot(me.x - p.x, me.y - p.y) <= ARRIVED_M
+                    and me.altitude_m >= self.nav.cfg.floor_altitude_m - 0.5):
+                self._visit(name)
+        if self._brought_home(me, skill, home):
+            # The guardian flew it home in place of the last choice (its battery fallback, RETURN_HOME): it lands,
+            # as after the model's own return_home ("the landing follows by itself"). Asked instead, the model
+            # answered `charge` in the air, was corrected, then landed: 10-20 s of thinking time hovering at about
+            # 20.5 %, and every drone of the first run with thinking time under its reserve (job 83173,
+            # 2026-11-23). The user's decision, 2026-11-23.
+            self.stage, self.target, self.going_home = OVER_HOME, HOME, True
+            self.last = {"skill": skill, "result": "the guardian flew the drone home in place of the last choice; "
+                         "it lands on its pad now", "target": HOME, "arrived": True}
+            return
+        if skill != "FOLLOW_WAYPOINTS" or target is None:
+            return
+        tx, ty = self._xy(target, me)
+        near = math.hypot(me.x - tx, me.y - ty)
+        if near <= ARRIVED_M:
+            self.refused.pop(target, None)
+            if target in self.places:
+                self._visit(target)
+            if target == HOME and home:
+                self.stage = OVER_HOME
+            self.last["arrived"] = True
+        else:
+            self.failures[target] = self.failures.get(target, 0) + 1
+            self.last.update(arrived=False, short_by_m=round(near, 1))
+            self.going_home = False
+
+    def _brought_home(self, me: Any, skill: str | None, home: bool) -> bool:
+        """The flight that just ended was the guardian's way home, put in place of this book's last choice, and it
+        has brought the drone over its pad. Known from the guardian's own log (`guardian_log`, given by the team
+        runner): its latest entry ran RETURN_HOME, and the book has commanded nothing since."""
+        log = self.guardian_log
+        if not log or skill != "FOLLOW_WAYPOINTS" or home:
+            return False
+        latest = log[-1]
+        if latest.get("fallback") != "RETURN_HOME" or latest.get("executed") is None:
+            return False
+        if self.flown and self.flown[-1]["at"] > latest["at"] + 1e-6:
+            return False
+        return math.hypot(me.x - me.home[0], me.y - me.home[1]) <= OVER_HOME_M
+
+    def _xy(self, target: str, me: Any) -> tuple[float, float]:
+        if target == HOME:
+            return me.home
+        if target in self.places:
+            return self.places[target].x, self.places[target].y
+        x, y = target.strip("[]").split(",")
+        return float(x), float(y)
+
+    # --------------------------------------------------------------- the routes
+
+    def _goal(self, target: Any, altitude: Any, me: Any) -> tuple[str, tuple[float, float, float] | None, list[str]]:
+        """(label, the point to arrive at, problems)."""
+        c = self.nav.cfg
+        if target == HOME:
+            label, x, y, least = HOME, me.home[0], me.home[1], c.floor_altitude_m
+        elif isinstance(target, str) and target in self.places:
+            p = self.places[target]
+            label, x, y, least = p.id, p.x, p.y, p.altitude_m
+        elif isinstance(target, (list, tuple)) and len(target) == 2 and all(_number(v) for v in target):
+            x, y = float(target[0]), float(target[1])
+            label, least = f"[{x:g}, {y:g}]", hover_altitude(self.nav, x, y)
+            if least is None:
+                return label, None, [f"({x:g}, {y:g}) is outside the mapped town, or beside something too tall "
+                                     f"to arrive at under the {c.ceiling_altitude_m:g} m ceiling"]
+        else:
+            return str(target), None, [f"target {target!r} is not a place id, \"home\" or [x, y]"]
+        if altitude is None:
+            return label, (x, y, least), []
+        if not _number(altitude):
+            return label, None, [f"altitude_m {altitude!r} is not a number"]
+        if not c.floor_altitude_m - 1e-9 <= altitude <= c.ceiling_altitude_m + 1e-9:
+            return label, None, [f"altitude_m {altitude:g} is outside {c.floor_altitude_m:g} to "
+                                 f"{c.ceiling_altitude_m:g} m (left out, {label} is arrived at at {least:g} m)"]
+        return label, (x, y, float(altitude)), []
+
+    def _route(self, me: Any, goal: tuple[float, float, float], speed: float) -> list[tuple[float, float, float]]:
+        c = self.nav.cfg
+        home = getattr(me, "home", None)
+        if getattr(me, "airborne", False) and home is not None and (goal[0], goal[1]) == (home[0], home[1]) \
+                and abs(goal[2] - c.floor_altitude_m) < 1e-6:
+            # Home: over the pad, then straight down its own column (`StaticNav.home_route`, freeze v19), the same
+            # way the guardian's own trip home now flies; where that is not clear, routed as before.
+            height = min(c.ceiling_altitude_m, max(c.floor_altitude_m, me.altitude_m))
+            key = ("home", (round(me.x, 1), round(me.y, 1), round(height, 1)), tuple(me.home), speed)
+            if key not in self._routes:
+                try:
+                    self._routes[key] = list(self.nav.home_route((me.x, me.y, height), me.home, height, speed))
+                except NoRouteError as exc:
+                    self._routes[key] = exc
+            if not isinstance(self._routes[key], NoRouteError):
+                return self._routes[key]
+        if self.layers and goal[2] in LAYERS_M and me.airborne:
+            return self._layered(me, goal, speed)
+        start = (me.x, me.y, min(c.ceiling_altitude_m, max(c.floor_altitude_m, me.altitude_m)))
+        key = (tuple(round(v, 1) for v in start), tuple(round(v, 1) for v in goal), speed)
+        if key not in self._routes:
+            try:
+                self._routes[key] = thin(self.nav, self.nav.route(start, goal, speed), speed)
+            except NoRouteError as exc:
+                self._routes[key] = exc
+        found = self._routes[key]
+        if isinstance(found, NoRouteError):
+            raise found
+        return found
+
+    def _layered(self, me: Any, goal: tuple[float, float, float], speed: float) -> list[tuple[float, float, float]]:
+        """A flight at a cruising layer (`--layers`, 2026-11-26): straight up (or down) to the layer where the drone
+        is, level at the layer to over the place -- the planner's route between two points at one height, over
+        anything taller where it must -- arriving over the place at the layer. A visit counts at any height.
+
+        Why: the team's check keeps drones 10 m apart in THREE dimensions, but left to the planner every drone flies
+        the same lowest heights over the same streets (in 84356 the model set a height on 4 of 802 flights), so a
+        route a teammate is on is refused when a layer above it was free."""
+        here = (me.x, me.y, min(self.nav.cfg.ceiling_altitude_m, max(self.nav.cfg.floor_altitude_m, me.altitude_m)))
+        top = (me.x, me.y, goal[2])
+        key = ("layer", tuple(round(v, 1) for v in top), tuple(round(v, 1) for v in goal), speed)
+        if key not in self._routes:
+            try:
+                self._routes[key] = list(self.nav.route(top, goal, speed))
+            except NoRouteError as exc:
+                self._routes[key] = exc
+        found = self._routes[key]
+        if isinstance(found, NoRouteError):
+            raise found
+        if abs(here[2] - top[2]) <= 0.5:
+            return [here] + found[1:]
+        climb = [here, top]
+        trouble = self.nav.problems(climb, speed)
+        if trouble:
+            raise NoRouteError(f"cannot climb straight to the {goal[2]:g} m layer here: {trouble[0]}")
+        return climb + found[1:]
+
+    def clear_layers(self, belief: BeliefState, blocked: dict[str, dict[str, str]]) -> dict[str, dict[str, list[float]]]:
+        """For each route `blocked_now` found refused, at each refused speed: the cruising layers at which the same
+        flight would be clear (`--layers`). Asked quietly, as `blocked_now`."""
+        me = belief.self_
+        if not self.layers or self.team is None or not me.airborne:
+            return {}
+        out: dict[str, dict[str, list[float]]] = {}
+        self.team.quiet = True
+        try:
+            for target, speeds in blocked.items():
+                if target == HOME:
+                    continue
+                for speed in speeds:
+                    ok = []
+                    for layer in LAYERS_M:
+                        label, goal, problems = self._goal(target, layer, me)
+                        if problems:
+                            continue
+                        try:
+                            route = self._route(me, goal, float(speed))
+                        except NoRouteError:
+                            continue
+                        if self.team.conflict(route, float(speed), me.updated_at + self.blocked_lookahead_s) is None:
+                            ok.append(layer)
+                    if ok:
+                        out.setdefault(target, {})[speed] = ok
+        finally:
+            self.team.quiet = False
+        return out
+
+    def blocked_now(self, belief: BeliefState) -> dict[str, dict[str, str]]:
+        """For each place left, and home: at each allowed speed, why the team's route check (`check`, `TeamLink.conflict`)
+        would refuse flying there NOW; clear speeds are left out. Asked quietly: nothing is reserved or counted.
+
+        Why (2026-11-25): in the v16 set 39 % of the model's choices could not be used, 88 % of them a go_to refused
+        by this check, and the retry was a hold almost every time -- 30-60 s standing still per refusal, paid thinking
+        time included. The model chose blind to a fact the code already computes; this gives it the fact.
+
+        AHEAD (`blocked_lookahead_s`, 2026-11-26): checked as the routes will be when the drone acts on its answer,
+        that many seconds on -- the teammates where their announced routes put them then. Flown checking NOW (84169),
+        295 of the 419 answers still refused were for a route shown clear that had closed during the 10 s of thinking."""
+        me = belief.self_
+        if self.team is None or not me.airborne:
+            return {}
+        out: dict[str, dict[str, str]] = {}
+        self.team.quiet = True
+        try:
+            for target in self.remaining() + [HOME]:
+                label, goal, problems = self._goal(target, None, me)
+                if problems or math.dist((me.x, me.y, me.altitude_m), goal) <= ARRIVED_M:
+                    continue
+                for speed in self.mission.speeds_mps:
+                    try:
+                        route = self._route(me, goal, float(speed))
+                    except NoRouteError:
+                        continue
+                    why = self.team.conflict(route, float(speed), me.updated_at + self.blocked_lookahead_s,
+                                             home=target == HOME)
+                    if why is not None:
+                        out.setdefault(target, {})[f"{speed:g}"] = why
+        finally:
+            self.team.quiet = False
+        return out
+
+    def options(self, belief: BeliefState) -> dict[str, dict[str, Any]]:
+        """From where the drone is, at the mission's speed: the route to each place left, and home. Computed."""
+        me, speed, out = belief.self_, self.mission.speed_mps, {}
+        for target in self.remaining() + [HOME]:
+            label, goal, problems = self._goal(target, None, me)
+            if math.hypot(me.x - goal[0], me.y - goal[1]) <= ARRIVED_M and target == HOME:
+                out[target] = {"reachable": True, "here": True, "route_m": 0.0, "time_s": 0.0}
+                continue
+            try:
+                route = self._route(me, goal, speed)
+            except NoRouteError as exc:
+                out[target] = {"reachable": False, "why": str(exc)}
+                continue
+            legs = list(zip([(me.x, me.y, me.altitude_m)] + route[1:], route[1:]))
+            length = sum(math.dist(a, b) for a, b in legs)
+            seconds = sum(max(math.dist(a, b) / speed, abs(b[2] - a[2]) / self.nav.cfg.climb_mps) + LEG_OVERHEAD_S
+                          for a, b in legs)
+            out[target] = {"reachable": True, "route_m": round(length, 1), "time_s": round(seconds, 1),
+                           "legs": len(legs)}
+            if target in self.refused:
+                out[target]["refused"] = self.refused[target]
+            if self.failures.get(target):
+                out[target]["failed_flights"] = self.failures[target]
+        return out
+
+    def between(self, belief: BeliefState) -> dict[str, dict[str, Any]]:
+        """The route between every two places left, and from each to home, at the mission's speed. Computed.
+
+        Added 2026-11-14 after the real model's first run: told only the routes from where it was, it could not
+        weigh a whole tour, and chose much as nearest-first does. Each pair is planned ONE way (the first named
+        to the second) and stands for both: the way back is the same town, and within a few metres of it. A pair
+        is planned once and kept; the places do not move.
+        """
+        me, speed, c = belief.self_, self.mission.speed_mps, self.nav.cfg
+        points = {t: self.places[t].point for t in self.remaining()}
+        points[HOME] = (me.home[0], me.home[1], c.floor_altitude_m)
+        names, out = list(points), {}
+        for i, a in enumerate(names):
+            for b in names[i + 1:]:
+                if (a, b) not in self._pairs:
+                    try:
+                        route = self.nav.route(points[a], points[b], speed)
+                    except NoRouteError as exc:
+                        self._pairs[(a, b)] = {"reachable": False, "why": str(exc)}
+                        continue
+                    legs = list(zip(route, route[1:]))
+                    self._pairs[(a, b)] = {
+                        "reachable": True, "route_m": round(sum(math.dist(p, q) for p, q in legs), 1),
+                        "time_s": round(sum(max(math.dist(p, q) / speed, abs(q[2] - p[2]) / c.climb_mps)
+                                            + LEG_OVERHEAD_S for p, q in legs), 1)}
+                out[f"{a} - {b}"] = self._pairs[(a, b)]
+        return out
+
+    # ---------------------------------------------------------------- the tools
+
+    def available(self, belief: BeliefState) -> list[str]:
+        me = belief.self_
+        if not me.airborne and self.opening and self.stage == GROUND:
+            return ["take_off"]                       # the opening round: claim, then take off
+        if not me.airborne:
+            on_pad = math.hypot(me.x - me.home[0], me.y - me.home[1]) <= OVER_HOME_M + 2.0
+            if self.patrol and self.stage == LANDED and on_pad and self.remaining():
+                # The patrol's time is not up: the mission is not over, so it cannot be declared over. Until
+                # patrol_over the drone on its pad may charge or take off again, and nothing else (S2b, 2026-11-19:
+                # in all sixteen runs drones landed with patrol time left and chose finish_mission, though the
+                # prompt said only once patrol_over; a mission that says "patrol for N" means N).
+                return ["charge", "take_off"]
+            return ["finish_mission"]
+        return ["go_to", "hold", "return_home", "land"] + ([WAIT_TOOL] if self.wait_tool else [])
+
+    def check(self, tool: str, params: dict[str, Any], belief: BeliefState) -> list[str]:
+        me = belief.self_
+        if tool not in self.tools:
+            return [f"{tool!r} is not a tool"]
+        allowed, optional = PARAMS[tool], OPTIONAL.get(tool, set())
+        problems = [f"{tool} has no parameter {k!r}" for k in params if k not in allowed]
+        problems += [f"{tool} needs {k!r}" for k in allowed if k not in params and k not in optional]
+        if problems:
+            return problems
+        if tool not in self.available(belief):
+            return [f"{tool} cannot be used {'in the air' if me.airborne else 'on the ground'}: "
+                    f"choose from {self.available(belief)}"]
+        if tool == "finish_mission":
+            ok = isinstance(params["report"], str) and params["report"].strip()
+            return [] if ok else ["report must be words"]
+        if tool == WAIT_TOOL:
+            m = params["max_s"]
+            if not (_number(m) and WAIT_MIN_S <= m <= WAIT_MAX_S):
+                return [f"max_s must be {WAIT_MIN_S:g} to {WAIT_MAX_S:g}, got {m!r}"]
+            speed = params["speed_mps"]
+            if not _number(speed) or float(speed) not in self.mission.speeds_mps:
+                return [f"speed_mps must be one of {list(self.mission.speeds_mps)}, got {speed!r}"]
+            target = params["target"]
+            label, goal, problems = self._goal(target, None, me) if (
+                isinstance(target, str) and (target == HOME or target in self.places)) else (
+                str(target), None, [f"wait_for needs a place id or \"home\", got {target!r}"])
+            if problems:
+                return problems
+            if math.dist((me.x, me.y, me.altitude_m), goal) <= ARRIVED_M:
+                return [f"the drone is already at {label}"]
+            try:
+                self._route(me, goal, float(speed))
+            except NoRouteError as exc:
+                return [f"no clear route to {label} at {speed:g} m/s: {exc}"]
+            return []
+        if tool == "hold":
+            d = params["duration_s"]
+            return [] if _number(d) and 1.0 <= d <= HOLD_MAX_S else [f"duration_s must be 1 to {HOLD_MAX_S:g}, got {d!r}"]
+        if tool == "charge":
+            d = params["duration_s"]
+            return [] if _number(d) and CHARGE_MIN_S <= d <= CHARGE_MAX_S else [
+                f"duration_s must be {CHARGE_MIN_S:g} to {CHARGE_MAX_S:g}, got {d!r}"]
+        if tool == "take_off":
+            return []
+        if tool == "land":
+            away = math.hypot(me.x - me.home[0], me.y - me.home[1])
+            return [] if away <= OVER_HOME_M else [f"land only over home: it is {away:.0f} m away -- return_home first"]
+        speed = params["speed_mps"]
+        if not _number(speed) or float(speed) not in self.mission.speeds_mps:
+            return [f"speed_mps must be one of {list(self.mission.speeds_mps)}, got {speed!r}"]
+        label, goal, problems = self._goal(HOME if tool == "return_home" else params["target"], params.get("altitude_m"), me)
+        if problems:
+            return problems
+        if math.dist((me.x, me.y, me.altitude_m), goal) <= ARRIVED_M:
+            return [f"the drone is already at {label}"]
+        try:
+            route = self._route(me, goal, float(speed))
+        except NoRouteError as exc:
+            return [f"no clear route to {label} at {speed:g} m/s: {exc}"]
+        if self.team is not None:                     # and clear of every teammate in the air, along its own route
+            near = self.team.conflict(route, float(speed), me.updated_at, home=tool == "return_home")
+            if near is not None:
+                return [f"{label} cannot be flown to now: {near}"]
+        return []
+
+    def execute(self, tool: str, params: dict[str, Any], belief: BeliefState, reason: str = "") -> Decision:
+        """The tool as a decision. `check` first: this assumes it passed. In a team, the new status is posted."""
+        self._flying = None
+        decision = self._execute(tool, params, belief, reason)
+        self._post(belief.self_)
+        return decision
+
+    def _execute(self, tool: str, params: dict[str, Any], belief: BeliefState, reason: str = "") -> Decision:
+        me = belief.self_
+        self._before = (self.stage, self.target, self.going_home, self._at)
+        self.flown.append({"at": round(me.updated_at, 3), "tool": tool, "parameters": dict(params)})
+        if tool == "finish_mission":
+            return Decision.finish(self.mission.name, f"{reason}: {params['report']}".strip(": "))
+        if tool == WAIT_TOOL:                     # the model's "go there once the way is clear": held a step at a time
+            self.waiting = {"target": params["target"], "speed_mps": float(params["speed_mps"]),
+                            "until": me.updated_at + float(params["max_s"]), "since": me.updated_at}
+            self.stage = HOLDING
+            return Decision.start(HoldPositionCommand(duration_s=WAIT_STEP_S), "hold",
+                                  f"{reason}: waiting for the route to {params['target']}".strip(": "))
+        if tool == "hold":
+            self.stage = HOLDING
+            return Decision.start(HoldPositionCommand(duration_s=float(params["duration_s"])), "hold", reason)
+        if tool == "land":
+            self.stage = LANDING
+            return Decision.start(LandCommand(), "land on the pad", reason)
+        if tool == "charge":                      # nothing is commanded: the drone stays landed, and is asked again
+            self.charging_until = me.updated_at + float(params["duration_s"])
+            return Decision.carry_on(reason=f"{reason}: charging for {float(params['duration_s']):g} s".strip(": "))
+        if tool == "take_off":
+            self.stage = TAKING_OFF
+            self.flights += 1
+            self.opening = False
+            return Decision.start(TakeOffCommand(altitude_m=self.nav.cfg.floor_altitude_m,
+                                                 speed_mps=self.mission.speed_mps), "take off", reason)
+        home = tool == "return_home"
+        label, goal, _ = self._goal(HOME if home else params["target"], params.get("altitude_m"), me)
+        route = self._route(me, goal, float(params["speed_mps"]))
+        target = params.get("target")             # straight up or down where it is: still at the same place
+        stay = (self._at if isinstance(target, list) and len(target) == 2
+                and math.hypot(target[0] - me.x, target[1] - me.y) <= ARRIVED_M else None)
+        self.stage, self.target, self.going_home, self._at = FLYING, label, home, stay
+        self._flying = {"route": [tuple(p) for p in route], "speed_mps": float(params["speed_mps"]),
+                        "at": me.updated_at, "home": home}
+        return Decision.start(FollowWaypointsCommand(tuple(Waypoint(*p) for p in route[1:]),
+                                                     speed_mps=float(params["speed_mps"])),
+                              f"reach {label}", reason)
+
+    def report(self) -> str:
+        if self.patrol:
+            seen = ", ".join(f"{n} x{self.visits.get(n, 0)}" for n in self.mission.targets)
+            return (f"patrolled {self.elapsed():.0f} s of {self.mission.patrol_s:g}: {seen}"
+                    + (f"; ended early: {self.ended}" if self.ended else "") + "; landed at home")
+        left = self.remaining()
+        return (f"visited {', '.join(self.visited) or 'nothing'}"
+                + (f"; not reached: {', '.join(left)}" if left else "; every place named") + "; landed at home")
+
+    def as_json(self) -> dict[str, Any]:
+        out = {"stage": self.stage, "visited": list(self.visited), "remaining": self.remaining(),
+               "failures": dict(self.failures), "refused": dict(self.refused), "flown": list(self.flown)}
+        if self.ended is not None:
+            out["ended"] = self.ended
+        if self.patrol:
+            out.update(visits={n: self.visits.get(n, 0) for n in self.mission.targets}, longest_gap_s=self.gaps(),
+                       elapsed_s=round(self.elapsed(), 1))
+        if self.team is not None:
+            out["team"] = {"said": self.said, "heard": len(self.heard)}
+        return out
+
+
+def procedure(core: NavCore, belief: BeliefState, events: tuple[Event, ...]) -> Decision | None:
+    """What is not a choice. None: somebody must choose."""
+    me = belief.self_
+    if any(e.trigger is Trigger.GUARD_REJECTED for e in events):
+        core.waiting = None
+        return None                                   # a refusal is always answered by choosing again
+    if core.waiting is not None:
+        decision = _waiting(core, belief)
+        if decision is not None:
+            return decision
+    if core.stage in BUSY:
+        if me.current_skill is not None:
+            return Decision.carry_on(reason="procedure: a skill is flying")
+        # The book says a skill is flying and none is: the guardian ran a fallback in the choice's place that
+        # started nothing. The book is put right, and somebody chooses again.
+        core.stage = IDLE if me.airborne else GROUND
+        core.last = {"result": "the last choice did not fly: the guardian put a fallback in its place",
+                     "target": core.target}
+    if not me.airborne:
+        if core.opening:                              # the opening ask was answered without a take-off
+            core.opening = False
+        if core.agree and not core.opened and core.stage == GROUND:
+            # The opening round (2026-11-26): before the first take-off each drone's model claims its places, in
+            # the team's start order, so that each sees the claims made before its own. Waits at most AGREE_WAIT_S
+            # for those before it: a claim lost or never made holds nobody up for good.
+            if core._opening_since is None:
+                core._opening_since = me.updated_at
+            if core.bid_round:
+                # The bidding round (2026-11-27): first every drone's model bids, all at once -- for each place, how
+                # costly it is for this drone to look after -- then the claims, in turn, each seeing every bid. Waits
+                # at most AGREE_WAIT_S for the teammates' bids, then AGREE_WAIT_S for the claims due before its own.
+                if core.bid is None:
+                    core.bidding = True
+                    return None                       # the model bids
+                missing = core.unbid()
+                if missing and me.updated_at - core._opening_since < AGREE_WAIT_S:
+                    return Decision.carry_on(reason=f"procedure: the bidding round: {', '.join(missing)} to bid")
+                if core._claims_since is None:
+                    core._claims_since = me.updated_at
+            since = core._claims_since if core._claims_since is not None else core._opening_since
+            before = core.unclaimed_before()
+            if before and me.updated_at - since < AGREE_WAIT_S:
+                return Decision.carry_on(reason=f"procedure: the opening round: {', '.join(before)} to claim first")
+            core.opened = core.opening = True
+            return None                               # the model claims its places, and takes off
+        if core.charging_until is not None:
+            if me.updated_at < core.charging_until - 1e-9:
+                return Decision.carry_on(reason="procedure: charging on the pad")
+            core.charging_until = None
+            core.last = {"result": "charged", "battery_percent": round(me.battery, 1)}
+            if core.rebid and core.bid_round and core.opened and core._bid_flight != core.flights:
+                # Bidding again (2026-11-27): the opening bids were the same for every drone in all five bidding
+                # runs -- on the pads, 4 m apart and fully charged, every drone is equally placed, so honest bids
+                # cannot tell them apart. Back on its pad and charged, mid-patrol, a drone IS placed apart from its
+                # teammates: in the air elsewhere, on other batteries, with places visited at other times. Its model
+                # bids again, once per landing; the teammates see the new bid beside theirs and how old each is.
+                core.bidding = core.rebidding = True
+                return None                           # the model bids
+        if core.stage == LANDED:
+            return None                               # the report is a choice
+        if core.takeoffs >= MAX_TAKEOFFS:
+            core.stage = LANDED
+            return None
+        core.takeoffs += 1
+        core.flights += 1
+        core.stage = TAKING_OFF
+        return Decision.start(TakeOffCommand(altitude_m=core.nav.cfg.floor_altitude_m, speed_mps=core.mission.speed_mps),
+                              "take off", "procedure: the mission was given")
+    if core.stage == OVER_HOME:
+        core.stage = LANDING
+        return Decision.start(LandCommand(), "land on the pad", "procedure: home was reached")
+    return None
+
+
+def _waiting(core: NavCore, belief: BeliefState) -> Decision | None:
+    """A wait_for under way (2026-11-26): while its hold step flies, carry on; when a step ends, fly the route if the
+    team's check now clears it -- the model's own choice, made when it chose to wait -- else hold another step; when
+    its time is up, or the drone is not where a wait leaves it, the model is asked (None), told how the wait went.
+
+    Why: in 84169 the model chose 415 holds of 10-30 s, each followed by another 10 s ask, mostly because the place
+    it wanted was blocked by a teammate's route. A wait asks once and goes the moment the way is clear."""
+    me, w = belief.self_, core.waiting
+    if not me.airborne or core.ended or not core.remaining() and w["target"] != HOME:
+        core.waiting = None
+        return None
+    if core.stage in BUSY and me.current_skill is not None:
+        return Decision.carry_on(reason=f"procedure: waiting for the route to {w['target']}")
+    params = {"target": w["target"], "speed_mps": w["speed_mps"]}
+    tool = "return_home" if w["target"] == HOME else "go_to"
+    if tool == "return_home":
+        params = {"speed_mps": w["speed_mps"]}
+    waited = round(me.updated_at - w["since"])
+    if not core.check(tool, params, belief):
+        core.waiting = None
+        decision = core.execute(tool, params, belief, f"waited {waited} s for the route: clear")
+        core.last = {"result": f"waited {waited} s; the route to {w['target']} cleared and it was flown",
+                     "target": w["target"]}
+        return decision
+    if me.updated_at >= w["until"] - 1e-9:
+        core.waiting = None
+        core.last = {"result": f"waited {waited} s for the route to {w['target']}; still blocked", "target": w["target"]}
+        return None
+    return core.execute("hold", {"duration_s": WAIT_STEP_S}, belief, f"waiting for the route to {w['target']}")

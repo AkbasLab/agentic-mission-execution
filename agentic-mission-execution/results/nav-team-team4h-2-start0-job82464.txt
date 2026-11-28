@@ -1,0 +1,1355 @@
+NAME            ID              SIZE     PROCESSOR    CONTEXT    RUNNER      UNTIL              
+llama3.3:70b    a6eb4748fd29    45 GB    100% GPU     8192       llamacpp    4 minutes from now    
+[07:25:10] model warm
+reading the static map ...
+asking llama3.3:70b at http://127.0.0.1:11610, seed 0 ...
+2 drones, mission team_patrol_4h, routes quoted at 8 m/s ...
+[      6 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 99.8 %  asked 9.3 s
+[      6 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 99.8 %  asked 8.4 s
+[     46 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 97.8 %  asked 8.3 s
+[     65 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 96.9 %  asked 8.4 s
+[     76 s] Drone1 corrected hold {"duration_s": 30}  battery 96.3 %  asked 13.0 s
+[    106 s] Drone1 corrected hold {"duration_s": 10}  battery 95.4 %  asked 13.5 s
+[    106 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 94.8 %  asked 9.1 s
+[    116 s] Drone1 corrected hold {"duration_s": 10}  battery 95.1 %  asked 14.2 s
+[    124 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 93.9 %  asked 9.1 s
+[    126 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 94.8 %  asked 9.4 s
+[    136 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 93.3 %  asked 9.4 s
+[    168 s] Drone2 corrected hold {"duration_s": 10}  battery 91.7 %  asked 13.3 s
+[    172 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 92.5 %  asked 9.7 s
+[    178 s] Drone2 corrected hold {"duration_s": 10}  battery 91.4 %  asked 14.6 s
+[    188 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 91.1 %  asked 9.7 s
+[    196 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 91.3 %  asked 9.4 s
+[    197 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 90.7 %  asked 9.8 s
+[    205 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 90.3 %  asked 10.4 s
+[    209 s] Drone1 corrected hold {"duration_s": 10}  battery 90.7 %  asked 14.9 s
+[    219 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 90.4 %  asked 10.1 s
+[    251 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 88.8 %  asked 10.1 s
+[    256 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 87.8 %  asked 10.1 s
+[    276 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 86.8 %  asked 10.2 s
+[    292 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 86.7 %  asked 10.2 s
+[    310 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 85.9 %  asked 10.0 s
+[    313 s] Drone2 corrected hold {"duration_s": 20}  battery 84.9 %  asked 15.2 s
+[    328 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 85.0 %  asked 9.6 s
+[    333 s] Drone2 corrected hold {"duration_s": 10}  battery 84.3 %  asked 15.2 s
+[    343 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 84.0 %  asked 10.4 s
+[    346 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 84.1 %  asked 10.4 s
+[    356 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 83.4 %  asked 10.2 s
+[    358 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 83.4 %  asked 10.5 s
+[    374 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 82.5 %  asked 10.2 s
+[    390 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 81.9 %  asked 10.0 s
+[    399 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 81.4 %  asked 9.7 s
+[    414 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 80.5 %  asked 10.3 s
+[    424 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 80.2 %  asked 9.8 s
+[    434 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 79.5 %  asked 10.1 s
+[    436 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 79.6 %  asked 9.7 s
+[    468 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 78.0 %  asked 10.0 s
+[    472 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 77.6 %  asked 10.3 s
+[    485 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 77.0 %  asked 10.1 s
+[    503 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 76.1 %  asked 10.0 s
+[    515 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 75.5 %  asked 9.8 s
+[    519 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 75.5 %  asked 10.3 s
+[    539 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 74.5 %  asked 10.2 s
+[    547 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 73.9 %  asked 10.2 s
+[    556 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 73.4 %  asked 10.0 s
+[    576 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 72.6 %  asked 10.2 s
+[    590 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 72.0 %  asked 9.7 s
+[    598 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 71.4 %  asked 10.3 s
+[    608 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 71.1 %  asked 10.3 s
+[    618 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 70.4 %  asked 10.3 s
+[    626 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 70.2 %  asked 10.3 s
+[    644 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 69.3 %  asked 10.1 s
+[    655 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 68.5 %  asked 10.3 s
+[    656 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 68.7 %  asked 10.5 s
+[    668 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 67.8 %  asked 10.2 s
+[    686 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 67.0 %  asked 10.0 s
+[    688 s] Drone1 corrected hold {"duration_s": 30}  battery 67.1 %  asked 13.9 s
+[    711 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 65.7 %  asked 9.8 s
+[    718 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 66.2 %  asked 10.5 s
+[    736 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 64.5 %  asked 9.8 s
+[    754 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 63.6 %  asked 9.8 s
+[    768 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 63.6 %  asked 10.3 s
+[    796 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 61.5 %  asked 9.8 s
+[    798 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 62.1 %  asked 10.5 s
+[    812 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 61.5 %  asked 10.2 s
+[    816 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 60.5 %  asked 10.3 s
+[    830 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 60.6 %  asked 10.1 s
+[    836 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 59.5 %  asked 10.5 s
+[    848 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 59.7 %  asked 10.1 s
+[    866 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 58.8 %  asked 10.3 s
+[    874 s] Drone2 corrected hold {"duration_s": 15}  battery 57.6 %  asked 15.3 s
+[    884 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 57.9 %  asked 10.4 s
+[    889 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 57.2 %  asked 10.2 s
+[    919 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 56.2 %  asked 9.8 s
+[    926 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 55.3 %  asked 10.2 s
+[    963 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 54.0 %  asked 9.7 s
+[    967 s] Drone2 corrected hold {"duration_s": 30}  battery 53.3 %  asked 15.2 s
+[    988 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 52.7 %  asked 9.8 s
+[    997 s] Drone2 corrected hold {"duration_s": 15}  battery 52.4 %  asked 14.9 s
+[   1000 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 52.1 %  asked 10.3 s
+[   1012 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 51.9 %  asked 10.2 s
+[   1030 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 51.0 %  asked 10.2 s
+[   1032 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 50.5 %  asked 10.2 s
+[   1042 s] Drone2 corrected hold {"duration_s": 15}  battery 50.4 %  asked 14.9 s
+[   1057 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 50.0 %  asked 10.0 s
+[   1083 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 48.0 %  asked 10.1 s
+[   1089 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 48.4 %  asked 10.3 s
+[   1098 s] Drone2 corrected hold {"duration_s": 15}  battery 48.0 %  asked 14.7 s
+[   1103 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 47.0 %  asked 10.3 s
+[   1113 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 47.5 %  asked 10.5 s
+[   1140 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 45.1 %  asked 10.3 s
+[   1154 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 44.5 %  asked 10.2 s
+[   1155 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 45.4 %  asked 10.5 s
+[   1172 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 43.6 %  asked 10.2 s
+[   1175 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 44.4 %  asked 10.3 s
+[   1190 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 42.7 %  asked 10.2 s
+[   1208 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 41.8 %  asked 10.2 s
+[   1212 s] Drone2 corrected hold {"duration_s": 15}  battery 42.6 %  asked 15.5 s
+[   1226 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 40.9 %  asked 10.2 s
+[   1227 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 42.1 %  asked 10.2 s
+[   1244 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 40.0 %  asked 9.8 s
+[   1257 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 40.6 %  asked 10.3 s
+[   1262 s] Drone1 corrected hold {"duration_s": 10}  battery 39.1 %  asked 14.8 s
+[   1272 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 38.8 %  asked 10.1 s
+[   1277 s] Drone2 corrected hold {"duration_s": 15}  battery 39.6 %  asked 15.2 s
+[   1284 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 38.2 %  asked 10.2 s
+[   1292 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 39.2 %  asked 10.4 s
+[   1298 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 37.5 %  asked 10.4 s
+[   1316 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 36.7 %  asked 10.2 s
+[   1317 s] Drone2 corrected hold {"duration_s": 15}  battery 37.9 %  asked 15.0 s
+[   1328 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 36.0 %  asked 10.4 s
+[   1332 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 37.5 %  asked 10.1 s
+[   1357 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 36.2 %  asked 10.1 s
+[   1360 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 34.4 %  asked 10.2 s
+[   1368 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 34.0 %  asked 10.1 s
+[   1375 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 35.3 %  asked 10.4 s
+[   1393 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 34.4 %  asked 10.1 s
+[   1410 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 31.9 %  asked 10.5 s
+[   1411 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 33.5 %  asked 10.1 s
+[   1424 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 32.9 %  asked 10.2 s
+[   1430 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 30.9 %  asked 10.5 s
+[   1437 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 32.3 %  asked 10.2 s
+[   1450 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 29.9 %  asked 10.2 s
+[   1455 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 31.4 %  asked 10.3 s
+[   1470 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 28.9 %  asked 10.2 s
+[   1473 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 30.5 %  asked 10.2 s
+[   1491 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 29.6 %  asked 10.1 s
+[   1508 s] Drone1 corrected hold {"duration_s": 15}  battery 27.1 %  asked 15.5 s
+[   1509 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 28.7 %  asked 10.5 s
+[   1523 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 26.6 %  asked 10.2 s
+[   1527 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 27.8 %  asked 10.2 s
+[   1540 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 27.2 %  asked 10.3 s
+[   1553 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 25.1 %  asked 10.3 s
+[   1572 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 25.6 %  asked 10.2 s
+[   1573 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 24.1 %  asked 10.2 s
+[   1580 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 25.2 %  asked 10.1 s
+[   1589 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 24.7 %  asked 10.1 s
+[   1610 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 22.3 %  asked 10.2 s
+[   1610 s] Drone1 llm       return_home {"speed_mps": 5.0}  battery 22.3 %  asked 9.1 s
+[   1639 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 22.2 %  asked 10.1 s
+[   1639 s] Drone2 llm       return_home {"speed_mps": 5.0}  battery 22.2 %  asked 9.1 s
+[   1642 s] Drone1 llm       charge {"duration_s": 300}  battery 21.0 %  asked 7.0 s
+[   1683 s] Drone2 llm       charge {"duration_s": 300}  battery 20.4 %  asked 6.8 s
+[   1942 s] Drone1 llm       take_off {}  battery 100.0 %  asked 6.7 s
+[   1948 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 99.8 %  asked 9.8 s
+[   1983 s] Drone2 llm       take_off {}  battery 100.0 %  asked 7.2 s
+[   1986 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 97.9 %  asked 10.1 s
+[   1988 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 99.8 %  asked 10.0 s
+[   2004 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 97.0 %  asked 10.0 s
+[   2016 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 96.4 %  asked 10.3 s
+[   2028 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 97.8 %  asked 10.3 s
+[   2048 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 96.8 %  asked 10.2 s
+[   2048 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 94.8 %  asked 10.3 s
+[   2057 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 94.4 %  asked 10.1 s
+[   2082 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 93.1 %  asked 10.5 s
+[   2086 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 95.0 %  asked 10.2 s
+[   2094 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 92.5 %  asked 10.4 s
+[   2099 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 94.3 %  asked 10.4 s
+[   2117 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 93.4 %  asked 10.4 s
+[   2126 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 90.9 %  asked 10.4 s
+[   2129 s] Drone2 corrected hold {"duration_s": 10}  battery 92.8 %  asked 15.2 s
+[   2135 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 90.5 %  asked 10.5 s
+[   2139 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 92.5 %  asked 10.4 s
+[   2171 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 90.9 %  asked 10.3 s
+[   2177 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 88.4 %  asked 10.3 s
+[   2180 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 90.5 %  asked 10.1 s
+[   2197 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 87.4 %  asked 10.3 s
+[   2205 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 89.2 %  asked 10.3 s
+[   2223 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 88.4 %  asked 10.3 s
+[   2234 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 85.5 %  asked 10.3 s
+[   2248 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 84.9 %  asked 10.2 s
+[   2258 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 86.6 %  asked 10.3 s
+[   2266 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 84.0 %  asked 10.0 s
+[   2278 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 85.6 %  asked 10.2 s
+[   2284 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 83.1 %  asked 10.1 s
+[   2316 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 83.7 %  asked 10.3 s
+[   2319 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 81.3 %  asked 10.5 s
+[   2329 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 83.1 %  asked 10.3 s
+[   2339 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 80.3 %  asked 10.2 s
+[   2347 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 82.2 %  asked 9.6 s
+[   2365 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 81.3 %  asked 10.2 s
+[   2376 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 78.5 %  asked 10.3 s
+[   2390 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 77.8 %  asked 10.3 s
+[   2406 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 79.2 %  asked 10.2 s
+[   2408 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 76.9 %  asked 10.1 s
+[   2414 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 78.8 %  asked 10.1 s
+[   2420 s] Drone1 corrected hold {"duration_s": 10}  battery 76.3 %  asked 13.6 s
+[   2430 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 76.0 %  asked 10.1 s
+[   2462 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 74.4 %  asked 10.1 s
+[   2465 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 76.3 %  asked 10.2 s
+[   2470 s] Drone1 corrected hold {"duration_s": 10}  battery 74.0 %  asked 14.5 s
+[   2480 s] Drone1 corrected hold {"duration_s": 10}  battery 73.7 %  asked 15.0 s
+[   2485 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 75.3 %  asked 10.5 s
+[   2490 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 73.4 %  asked 10.4 s
+[   2522 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 73.4 %  asked 10.2 s
+[   2532 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 71.3 %  asked 10.3 s
+[   2535 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 72.8 %  asked 10.3 s
+[   2552 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 70.3 %  asked 10.2 s
+[   2553 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 71.9 %  asked 10.2 s
+[   2566 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 71.3 %  asked 10.3 s
+[   2586 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 70.3 %  asked 10.0 s
+[   2590 s] Drone1 corrected hold {"duration_s": 10}  battery 68.4 %  asked 15.2 s
+[   2600 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 68.1 %  asked 10.2 s
+[   2604 s] Drone2 corrected hold {"duration_s": 20}  battery 69.4 %  asked 14.0 s
+[   2613 s] Drone1 corrected hold {"duration_s": 10}  battery 67.5 %  asked 15.5 s
+[   2623 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 67.2 %  asked 10.4 s
+[   2624 s] Drone2 corrected hold {"duration_s": 20}  battery 68.8 %  asked 14.9 s
+[   2644 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 68.2 %  asked 10.2 s
+[   2656 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 67.6 %  asked 10.2 s
+[   2664 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 65.2 %  asked 9.8 s
+[   2688 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 66.0 %  asked 10.4 s
+[   2689 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 63.9 %  asked 10.5 s
+[   2697 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 65.6 %  asked 10.5 s
+[   2707 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 63.0 %  asked 9.9 s
+[   2739 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 63.5 %  asked 10.3 s
+[   2749 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 60.9 %  asked 10.2 s
+[   2769 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 62.0 %  asked 10.2 s
+[   2769 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 59.9 %  asked 10.2 s
+[   2782 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 61.3 %  asked 10.2 s
+[   2789 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 58.9 %  asked 10.4 s
+[   2800 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 60.5 %  asked 10.2 s
+[   2818 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 59.6 %  asked 10.2 s
+[   2826 s] Drone1 corrected hold {"duration_s": 10}  battery 57.1 %  asked 15.5 s
+[   2836 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 58.7 %  asked 10.5 s
+[   2836 s] Drone1 corrected hold {"duration_s": 20}  battery 56.8 %  asked 15.2 s
+[   2854 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 57.8 %  asked 10.5 s
+[   2856 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 56.2 %  asked 10.4 s
+[   2872 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 56.9 %  asked 9.9 s
+[   2884 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 56.3 %  asked 10.2 s
+[   2902 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 53.9 %  asked 10.1 s
+[   2916 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 54.7 %  asked 10.3 s
+[   2925 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 54.3 %  asked 9.8 s
+[   2928 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 52.6 %  asked 10.4 s
+[   2946 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 51.7 %  asked 10.7 s
+[   2967 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 52.2 %  asked 10.3 s
+[   2988 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 49.7 %  asked 10.2 s
+[   2997 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 50.7 %  asked 10.3 s
+[   3008 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 48.7 %  asked 10.2 s
+[   3010 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 50.0 %  asked 9.8 s
+[   3028 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 47.7 %  asked 10.4 s
+[   3028 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 49.1 %  asked 10.2 s
+[   3040 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 48.5 %  asked 10.1 s
+[   3065 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 45.8 %  asked 10.2 s
+[   3072 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 46.9 %  asked 10.2 s
+[   3078 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 45.2 %  asked 10.2 s
+[   3081 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 46.5 %  asked 10.2 s
+[   3089 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 46.1 %  asked 10.1 s
+[   3096 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 44.3 %  asked 10.1 s
+[   3108 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 43.6 %  asked 10.2 s
+[   3140 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 43.6 %  asked 10.4 s
+[   3140 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 42.0 %  asked 10.2 s
+[   3149 s] Drone1 corrected hold {"duration_s": 10}  battery 41.6 %  asked 14.1 s
+[   3159 s] Drone1 corrected hold {"duration_s": 10}  battery 41.3 %  asked 15.0 s
+[   3160 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 42.6 %  asked 10.5 s
+[   3169 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 41.0 %  asked 10.9 s
+[   3197 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 40.7 %  asked 10.3 s
+[   3210 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 40.1 %  asked 10.1 s
+[   3211 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 38.9 %  asked 10.4 s
+[   3228 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 39.2 %  asked 9.8 s
+[   3231 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 37.9 %  asked 10.2 s
+[   3246 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 38.3 %  asked 10.2 s
+[   3264 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 37.4 %  asked 10.2 s
+[   3268 s] Drone1 corrected hold {"duration_s": 20}  battery 36.1 %  asked 15.2 s
+[   3282 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 36.5 %  asked 9.8 s
+[   3288 s] Drone1 corrected hold {"duration_s": 10}  battery 35.5 %  asked 15.1 s
+[   3298 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 35.2 %  asked 10.4 s
+[   3312 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 34.5 %  asked 10.4 s
+[   3323 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 34.4 %  asked 10.2 s
+[   3330 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 33.6 %  asked 10.4 s
+[   3332 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 34.0 %  asked 10.2 s
+[   3342 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 33.0 %  asked 10.0 s
+[   3374 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 31.4 %  asked 11.0 s
+[   3382 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 31.5 %  asked 10.3 s
+[   3382 s] Drone1 corrected hold {"duration_s": 20}  battery 31.0 %  asked 14.9 s
+[   3402 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 30.5 %  asked 10.3 s
+[   3402 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 30.4 %  asked 10.5 s
+[   3411 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 30.0 %  asked 10.0 s
+[   3420 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 29.6 %  asked 10.1 s
+[   3440 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 28.6 %  asked 10.2 s
+[   3462 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 27.5 %  asked 10.1 s
+[   3477 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 26.8 %  asked 10.2 s
+[   3497 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 25.7 %  asked 10.5 s
+[   3502 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 25.5 %  asked 10.1 s
+[   3511 s] Drone2 corrected hold {"duration_s": 30}  battery 25.1 %  asked 15.2 s
+[   3515 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 24.8 %  asked 9.6 s
+[   3528 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 24.2 %  asked 10.5 s
+[   3541 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 24.2 %  asked 10.2 s
+[   3548 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 23.2 %  asked 10.5 s
+[   3548 s] Drone1 llm       return_home {"speed_mps": 5.0}  battery 23.2 %  asked 9.1 s
+[   3549 s] Drone2 llm       return_home {"speed_mps": 5.0}  battery 23.8 %  asked 9.0 s
+[   3589 s] Drone1 llm       charge {"duration_s": 300}  battery 21.4 %  asked 7.6 s
+[   3624 s] Drone2 llm       charge {"duration_s": 300}  battery 20.4 %  asked 7.2 s
+[   3889 s] Drone1 llm       take_off {}  battery 100.0 %  asked 6.9 s
+[   3894 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 99.8 %  asked 9.7 s
+[   3924 s] Drone2 llm       take_off {}  battery 100.0 %  asked 7.2 s
+[   3929 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 99.8 %  asked 9.7 s
+[   3934 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 97.8 %  asked 10.4 s
+[   3954 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 96.9 %  asked 10.3 s
+[   3959 s] Drone2 corrected hold {"duration_s": 30}  battery 98.3 %  asked 15.1 s
+[   3989 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 97.4 %  asked 10.4 s
+[   3994 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 94.8 %  asked 10.1 s
+[   4012 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 93.9 %  asked 10.6 s
+[   4019 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 95.9 %  asked 10.3 s
+[   4025 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 93.3 %  asked 10.4 s
+[   4039 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 94.9 %  asked 10.4 s
+[   4057 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 91.7 %  asked 10.4 s
+[   4066 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 91.3 %  asked 10.4 s
+[   4080 s] Drone2 corrected hold {"duration_s": 30}  battery 92.9 %  asked 15.2 s
+[   4090 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 90.1 %  asked 10.4 s
+[   4103 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 89.4 %  asked 10.4 s
+[   4110 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 92.0 %  asked 10.4 s
+[   4128 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 91.1 %  asked 10.2 s
+[   4135 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 87.8 %  asked 9.9 s
+[   4140 s] Drone2 corrected hold {"duration_s": 30}  battery 90.5 %  asked 15.0 s
+[   4170 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 89.6 %  asked 10.2 s
+[   4186 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 85.3 %  asked 9.8 s
+[   4202 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 88.0 %  asked 9.9 s
+[   4206 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 84.3 %  asked 10.5 s
+[   4211 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 87.6 %  asked 10.4 s
+[   4243 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 82.5 %  asked 10.3 s
+[   4253 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 85.5 %  asked 10.2 s
+[   4256 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 81.8 %  asked 10.2 s
+[   4273 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 84.5 %  asked 10.4 s
+[   4274 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 80.9 %  asked 10.5 s
+[   4292 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 80.0 %  asked 10.2 s
+[   4310 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 82.6 %  asked 10.2 s
+[   4323 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 82.0 %  asked 10.0 s
+[   4333 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 78.0 %  asked 10.4 s
+[   4341 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 81.1 %  asked 10.5 s
+[   4359 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 80.2 %  asked 10.3 s
+[   4375 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 75.9 %  asked 9.8 s
+[   4377 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 79.3 %  asked 10.0 s
+[   4395 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 74.9 %  asked 10.2 s
+[   4395 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 78.4 %  asked 9.7 s
+[   4432 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 73.0 %  asked 10.1 s
+[   4436 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 76.4 %  asked 10.1 s
+[   4446 s] Drone1 corrected hold {"duration_s": 20}  battery 72.4 %  asked 15.4 s
+[   4461 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 75.1 %  asked 10.5 s
+[   4466 s] Drone1 corrected hold {"duration_s": 20}  battery 71.8 %  asked 15.4 s
+[   4474 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 74.5 %  asked 10.3 s
+[   4486 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 71.2 %  asked 10.4 s
+[   4504 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 70.3 %  asked 10.1 s
+[   4506 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 72.9 %  asked 10.3 s
+[   4516 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 69.7 %  asked 10.4 s
+[   4548 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 68.1 %  asked 11.4 s
+[   4556 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 70.4 %  asked 10.2 s
+[   4556 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 67.7 %  asked 9.9 s
+[   4576 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 69.4 %  asked 10.3 s
+[   4582 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 66.4 %  asked 11.2 s
+[   4594 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 65.8 %  asked 11.8 s
+[   4614 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 67.5 %  asked 10.5 s
+[   4626 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 64.2 %  asked 10.4 s
+[   4627 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 66.9 %  asked 10.3 s
+[   4634 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 63.8 %  asked 10.4 s
+[   4645 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 66.0 %  asked 10.0 s
+[   4663 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 65.1 %  asked 10.4 s
+[   4676 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 61.7 %  asked 10.3 s
+[   4681 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 64.2 %  asked 10.1 s
+[   4696 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 60.7 %  asked 10.3 s
+[   4699 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 63.3 %  asked 10.0 s
+[   4717 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 62.4 %  asked 10.0 s
+[   4734 s] Drone1 corrected hold {"duration_s": 10}  battery 58.8 %  asked 15.7 s
+[   4735 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 61.5 %  asked 10.5 s
+[   4744 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 58.5 %  asked 10.5 s
+[   4774 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 57.0 %  asked 10.3 s
+[   4776 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 59.5 %  asked 9.9 s
+[   4784 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 59.1 %  asked 9.8 s
+[   4794 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 56.0 %  asked 10.3 s
+[   4814 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 55.0 %  asked 10.2 s
+[   4816 s] Drone2 corrected hold {"duration_s": 10}  battery 57.5 %  asked 15.2 s
+[   4826 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 57.2 %  asked 10.4 s
+[   4834 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 54.1 %  asked 10.5 s
+[   4839 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 56.6 %  asked 9.8 s
+[   4857 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 55.7 %  asked 10.3 s
+[   4872 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 52.2 %  asked 10.4 s
+[   4884 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 51.5 %  asked 10.3 s
+[   4898 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 53.6 %  asked 10.6 s
+[   4902 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 50.6 %  asked 10.5 s
+[   4906 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 53.2 %  asked 10.6 s
+[   4915 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 52.8 %  asked 10.4 s
+[   4915 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 50.0 %  asked 10.2 s
+[   4947 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 48.4 %  asked 10.2 s
+[   4956 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 48.0 %  asked 10.1 s
+[   4957 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 50.7 %  asked 10.5 s
+[   4977 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 49.7 %  asked 10.3 s
+[   4980 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 46.8 %  asked 10.3 s
+[   4997 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 48.7 %  asked 10.3 s
+[   4998 s] Drone1 corrected hold {"duration_s": 10}  battery 45.9 %  asked 15.0 s
+[   5008 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 45.6 %  asked 10.2 s
+[   5017 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 47.7 %  asked 10.3 s
+[   5022 s] Drone1 corrected hold {"duration_s": 10}  battery 44.9 %  asked 15.2 s
+[   5032 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 44.6 %  asked 10.2 s
+[   5037 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 46.7 %  asked 10.3 s
+[   5069 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 42.8 %  asked 10.5 s
+[   5072 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 44.9 %  asked 10.2 s
+[   5089 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 41.8 %  asked 10.3 s
+[   5090 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 44.0 %  asked 9.8 s
+[   5108 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 43.2 %  asked 9.8 s
+[   5109 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 40.8 %  asked 10.2 s
+[   5121 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 42.5 %  asked 10.1 s
+[   5134 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 39.5 %  asked 10.1 s
+[   5142 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 39.1 %  asked 10.3 s
+[   5151 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 41.0 %  asked 10.1 s
+[   5171 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 40.0 %  asked 10.2 s
+[   5174 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 37.5 %  asked 10.4 s
+[   5187 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 36.9 %  asked 10.2 s
+[   5191 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 39.0 %  asked 10.3 s
+[   5205 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 36.0 %  asked 10.1 s
+[   5211 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 38.0 %  asked 10.1 s
+[   5218 s] Drone1 corrected hold {"duration_s": 10}  battery 35.4 %  asked 15.1 s
+[   5228 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 35.1 %  asked 10.3 s
+[   5231 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 37.0 %  asked 10.2 s
+[   5266 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 33.2 %  asked 10.2 s
+[   5267 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 35.3 %  asked 10.2 s
+[   5285 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 34.4 %  asked 9.9 s
+[   5286 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 32.2 %  asked 10.3 s
+[   5297 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 33.8 %  asked 10.3 s
+[   5306 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 31.2 %  asked 10.2 s
+[   5329 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 32.2 %  asked 10.1 s
+[   5338 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 31.7 %  asked 10.2 s
+[   5343 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 29.3 %  asked 10.5 s
+[   5356 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 28.7 %  asked 10.2 s
+[   5374 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 27.8 %  asked 10.2 s
+[   5380 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 29.6 %  asked 10.3 s
+[   5386 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 27.2 %  asked 10.4 s
+[   5400 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 28.6 %  asked 10.2 s
+[   5418 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 25.6 %  asked 10.3 s
+[   5427 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 25.2 %  asked 10.2 s
+[   5437 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 26.8 %  asked 10.3 s
+[   5450 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 26.1 %  asked 10.3 s
+[   5468 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 25.2 %  asked 10.2 s
+[   5469 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 23.1 %  asked 10.1 s
+[   5469 s] Drone1 llm       return_home {"speed_mps": 5.0}  battery 23.1 %  asked 9.2 s
+[   5481 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 24.6 %  asked 10.1 s
+[   5481 s] Drone2 llm       return_home {"speed_mps": 5.0}  battery 24.6 %  asked 9.1 s
+[   5513 s] Drone1 llm       charge {"duration_s": 300}  battery 21.2 %  asked 7.1 s
+[   5543 s] Drone2 llm       charge {"duration_s": 300}  battery 21.8 %  asked 7.2 s
+[   5813 s] Drone1 llm       take_off {}  battery 100.0 %  asked 7.0 s
+[   5818 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 99.8 %  asked 10.5 s
+[   5843 s] Drone2 llm       take_off {}  battery 100.0 %  asked 7.2 s
+[   5848 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 99.8 %  asked 9.8 s
+[   5878 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 96.9 %  asked 10.5 s
+[   5888 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 97.8 %  asked 10.3 s
+[   5908 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 96.8 %  asked 10.3 s
+[   5916 s] Drone1 corrected go_to {"speed_mps": 5.0, "target": "P10"}  battery 95.0 %  asked 15.9 s
+[   5943 s] Drone1 corrected hold {"duration_s": 20}  battery 93.6 %  asked 15.1 s
+[   5949 s] Drone2 corrected hold {"duration_s": 10}  battery 94.8 %  asked 15.5 s
+[   5959 s] Drone2 corrected hold {"duration_s": 10}  battery 94.5 %  asked 15.6 s
+[   5963 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 93.0 %  asked 10.4 s
+[   5969 s] Drone2 corrected hold {"duration_s": 10}  battery 94.2 %  asked 15.0 s
+[   5979 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 93.9 %  asked 10.5 s
+[   5997 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 93.0 %  asked 10.3 s
+[   6003 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 91.0 %  asked 10.3 s
+[   6009 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 92.4 %  asked 10.2 s
+[   6023 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 90.0 %  asked 10.2 s
+[   6041 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 90.8 %  asked 10.5 s
+[   6050 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 90.4 %  asked 10.3 s
+[   6064 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 88.0 %  asked 10.2 s
+[   6096 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 88.1 %  asked 10.3 s
+[   6104 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 86.0 %  asked 10.2 s
+[   6126 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 86.6 %  asked 10.3 s
+[   6130 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 84.7 %  asked 9.9 s
+[   6146 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 85.6 %  asked 10.2 s
+[   6148 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 83.8 %  asked 10.1 s
+[   6168 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 82.8 %  asked 9.9 s
+[   6183 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 83.7 %  asked 10.3 s
+[   6196 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 83.1 %  asked 10.1 s
+[   6200 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 81.2 %  asked 10.0 s
+[   6208 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 80.8 %  asked 9.9 s
+[   6214 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 82.2 %  asked 10.3 s
+[   6232 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 81.3 %  asked 10.1 s
+[   6250 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 78.7 %  asked 10.4 s
+[   6250 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 80.4 %  asked 10.1 s
+[   6268 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 79.5 %  asked 10.3 s
+[   6270 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 77.7 %  asked 10.3 s
+[   6281 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 78.9 %  asked 10.2 s
+[   6290 s] Drone1 corrected hold {"duration_s": 10}  battery 76.7 %  asked 15.3 s
+[   6300 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 76.4 %  asked 10.3 s
+[   6319 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 77.0 %  asked 10.1 s
+[   6330 s] Drone1 corrected hold {"duration_s": 30}  battery 74.9 %  asked 15.3 s
+[   6359 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 75.0 %  asked 10.2 s
+[   6360 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 74.0 %  asked 10.1 s
+[   6377 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 74.1 %  asked 10.1 s
+[   6390 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 73.5 %  asked 10.1 s
+[   6390 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 72.5 %  asked 10.2 s
+[   6410 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 71.5 %  asked 10.0 s
+[   6422 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 71.9 %  asked 10.2 s
+[   6430 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 71.4 %  asked 10.1 s
+[   6448 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 69.7 %  asked 10.3 s
+[   6460 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 69.0 %  asked 10.0 s
+[   6472 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 69.4 %  asked 10.3 s
+[   6478 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 68.1 %  asked 10.2 s
+[   6492 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 68.4 %  asked 10.3 s
+[   6496 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 67.2 %  asked 10.5 s
+[   6514 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 66.4 %  asked 10.2 s
+[   6530 s] Drone2 corrected hold {"duration_s": 15}  battery 66.5 %  asked 15.4 s
+[   6532 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 65.5 %  asked 10.4 s
+[   6545 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 66.0 %  asked 10.2 s
+[   6558 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 65.4 %  asked 10.3 s
+[   6574 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 63.4 %  asked 9.9 s
+[   6576 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 64.5 %  asked 9.8 s
+[   6582 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 63.0 %  asked 9.8 s
+[   6614 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 61.4 %  asked 9.9 s
+[   6616 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 62.5 %  asked 10.2 s
+[   6646 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 61.0 %  asked 10.1 s
+[   6659 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 60.4 %  asked 10.3 s
+[   6664 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 58.9 %  asked 10.5 s
+[   6677 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 59.5 %  asked 10.1 s
+[   6684 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 57.9 %  asked 10.5 s
+[   6689 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 58.9 %  asked 10.2 s
+[   6714 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 56.4 %  asked 10.2 s
+[   6721 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 57.3 %  asked 10.2 s
+[   6728 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 55.8 %  asked 10.2 s
+[   6730 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 56.8 %  asked 10.5 s
+[   6738 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 56.4 %  asked 10.1 s
+[   6746 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 54.9 %  asked 9.8 s
+[   6764 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 54.0 %  asked 10.1 s
+[   6782 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 53.1 %  asked 10.1 s
+[   6789 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 53.9 %  asked 10.2 s
+[   6800 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 52.2 %  asked 10.2 s
+[   6809 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 52.9 %  asked 10.3 s
+[   6818 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 51.3 %  asked 10.6 s
+[   6836 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 50.4 %  asked 10.1 s
+[   6846 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 51.0 %  asked 10.1 s
+[   6859 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 50.4 %  asked 10.1 s
+[   6876 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 48.4 %  asked 10.1 s
+[   6877 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 49.5 %  asked 10.0 s
+[   6895 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 48.6 %  asked 10.2 s
+[   6913 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 47.7 %  asked 10.1 s
+[   6918 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 46.3 %  asked 10.2 s
+[   6931 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 46.8 %  asked 9.9 s
+[   6938 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 45.3 %  asked 10.4 s
+[   6972 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 44.8 %  asked 10.1 s
+[   6976 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 43.4 %  asked 10.5 s
+[   6981 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 44.4 %  asked 10.3 s
+[   6989 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 42.8 %  asked 10.1 s
+[   7007 s] Drone1 corrected hold {"duration_s": 15}  battery 41.9 %  asked 15.3 s
+[   7013 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 42.8 %  asked 10.5 s
+[   7022 s] Drone1 corrected hold {"duration_s": 15}  battery 41.4 %  asked 15.0 s
+[   7037 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 41.0 %  asked 10.1 s
+[   7045 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 41.2 %  asked 10.2 s
+[   7053 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 40.8 %  asked 10.2 s
+[   7055 s] Drone1 corrected hold {"duration_s": 30}  battery 40.1 %  asked 15.2 s
+[   7078 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 39.5 %  asked 10.2 s
+[   7085 s] Drone1 corrected hold {"duration_s": 15}  battery 39.2 %  asked 15.3 s
+[   7091 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 38.9 %  asked 10.4 s
+[   7100 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 38.7 %  asked 10.6 s
+[   7118 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 37.8 %  asked 10.4 s
+[   7123 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 37.3 %  asked 10.3 s
+[   7130 s] Drone1 corrected hold {"duration_s": 15}  battery 37.2 %  asked 14.9 s
+[   7131 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 36.9 %  asked 10.6 s
+[   7146 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 36.8 %  asked 10.5 s
+[   7156 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 35.6 %  asked 9.7 s
+[   7174 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 34.7 %  asked 10.2 s
+[   7187 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 34.1 %  asked 10.2 s
+[   7196 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 34.2 %  asked 10.2 s
+[   7225 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 32.2 %  asked 10.2 s
+[   7240 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 32.0 %  asked 10.1 s
+[   7245 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 31.2 %  asked 10.2 s
+[   7265 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 30.2 %  asked 10.2 s
+[   7265 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 30.8 %  asked 10.5 s
+[   7278 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 30.2 %  asked 10.2 s
+[   7285 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 29.2 %  asked 10.4 s
+[   7310 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 28.6 %  asked 10.2 s
+[   7315 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 27.8 %  asked 10.1 s
+[   7318 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 28.2 %  asked 10.1 s
+[   7326 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 27.8 %  asked 10.2 s
+[   7328 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 27.1 %  asked 10.1 s
+[   7335 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 27.3 %  asked 10.3 s
+[   7346 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 26.2 %  asked 10.1 s
+[   7358 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 25.6 %  asked 10.1 s
+[   7377 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 25.2 %  asked 10.1 s
+[   7390 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 24.0 %  asked 10.1 s
+[   7390 s] Drone2 llm       return_home {"speed_mps": 5.0}  battery 24.0 %  asked 9.1 s
+[   7397 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 24.2 %  asked 10.1 s
+[   7434 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 22.4 %  asked 10.1 s
+[   7434 s] Drone1 llm       return_home {"speed_mps": 5.0}  battery 22.4 %  asked 9.1 s
+[   7466 s] Drone1 llm       charge {"duration_s": 300}  battery 21.1 %  asked 7.5 s
+[   7468 s] Drone2 llm       charge {"duration_s": 300}  battery 20.4 %  asked 7.3 s
+[   7766 s] Drone1 llm       take_off {}  battery 100.0 %  asked 6.8 s
+[   7768 s] Drone2 llm       take_off {}  battery 100.0 %  asked 7.2 s
+[   7772 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 99.8 %  asked 10.0 s
+[   7774 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 99.8 %  asked 10.2 s
+[   7811 s] Drone1 corrected hold {"duration_s": 10}  battery 97.8 %  asked 15.6 s
+[   7821 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 97.5 %  asked 10.5 s
+[   7833 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 96.9 %  asked 10.2 s
+[   7851 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 96.1 %  asked 10.5 s
+[   7873 s] Drone2 corrected hold {"duration_s": 20}  battery 94.8 %  asked 15.4 s
+[   7878 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 94.7 %  asked 10.5 s
+[   7891 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 94.1 %  asked 10.5 s
+[   7893 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 94.2 %  asked 10.2 s
+[   7911 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 93.4 %  asked 10.4 s
+[   7923 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 92.5 %  asked 10.5 s
+[   7924 s] Drone2 corrected hold {"duration_s": 20}  battery 92.7 %  asked 15.3 s
+[   7932 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 92.0 %  asked 10.5 s
+[   7944 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 92.1 %  asked 10.3 s
+[   7974 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 90.0 %  asked 10.2 s
+[   7976 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 90.5 %  asked 10.4 s
+[   7984 s] Drone2 corrected hold {"duration_s": 20}  battery 90.1 %  asked 14.5 s
+[   7994 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 89.0 %  asked 10.4 s
+[   8004 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 89.5 %  asked 10.3 s
+[   8031 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 87.1 %  asked 10.4 s
+[   8044 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 86.5 %  asked 10.3 s
+[   8046 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 87.4 %  asked 10.3 s
+[   8062 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 85.6 %  asked 10.1 s
+[   8066 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 86.4 %  asked 10.3 s
+[   8080 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 84.7 %  asked 10.3 s
+[   8098 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 83.8 %  asked 10.2 s
+[   8104 s] Drone2 corrected hold {"duration_s": 20}  battery 84.6 %  asked 15.5 s
+[   8116 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 82.9 %  asked 10.1 s
+[   8124 s] Drone2 corrected hold {"duration_s": 20}  battery 84.0 %  asked 15.2 s
+[   8134 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 82.0 %  asked 10.0 s
+[   8144 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 83.4 %  asked 10.4 s
+[   8146 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 81.4 %  asked 10.1 s
+[   8157 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 82.7 %  asked 10.3 s
+[   8175 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 81.8 %  asked 10.3 s
+[   8178 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 79.8 %  asked 10.1 s
+[   8187 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 79.4 %  asked 9.9 s
+[   8187 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 81.2 %  asked 10.5 s
+[   8219 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 79.6 %  asked 10.1 s
+[   8228 s] Drone2 corrected hold {"duration_s": 20}  battery 79.2 %  asked 15.6 s
+[   8229 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 77.3 %  asked 10.5 s
+[   8248 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 78.6 %  asked 10.2 s
+[   8249 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 76.3 %  asked 10.5 s
+[   8256 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 78.2 %  asked 10.3 s
+[   8265 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 77.8 %  asked 10.3 s
+[   8286 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 74.4 %  asked 10.3 s
+[   8300 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 73.8 %  asked 10.2 s
+[   8307 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 75.7 %  asked 10.2 s
+[   8318 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 72.9 %  asked 9.8 s
+[   8327 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 74.7 %  asked 10.3 s
+[   8336 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 72.0 %  asked 10.2 s
+[   8354 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 71.1 %  asked 10.1 s
+[   8364 s] Drone2 corrected hold {"duration_s": 20}  battery 72.8 %  asked 15.5 s
+[   8372 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 70.2 %  asked 9.8 s
+[   8384 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 72.2 %  asked 10.3 s
+[   8390 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 69.3 %  asked 10.5 s
+[   8397 s] Drone2 corrected hold {"duration_s": 20}  battery 71.6 %  asked 15.3 s
+[   8402 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 68.7 %  asked 10.5 s
+[   8417 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 71.0 %  asked 10.2 s
+[   8434 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 67.1 %  asked 10.3 s
+[   8435 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 70.1 %  asked 10.2 s
+[   8442 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 66.7 %  asked 9.8 s
+[   8448 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 69.5 %  asked 10.4 s
+[   8480 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 67.9 %  asked 10.1 s
+[   8484 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 64.6 %  asked 10.5 s
+[   8488 s] Drone2 corrected hold {"duration_s": 20}  battery 67.4 %  asked 15.1 s
+[   8504 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 63.6 %  asked 10.5 s
+[   8508 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 66.8 %  asked 10.5 s
+[   8542 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 61.7 %  asked 10.3 s
+[   8550 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 64.7 %  asked 10.2 s
+[   8580 s] Drone1 fallback  go_to {"speed_mps": 8.0, "target": "P10"}  battery 59.8 %  asked 15.4 s  PROBLEMS: duration_s must be 1 to 30, got 40
+[   8586 s] Drone2 corrected hold {"duration_s": 20}  battery 63.0 %  asked 16.5 s
+[   8602 s] Drone1 corrected hold {"duration_s": 10}  battery 58.4 %  asked 15.1 s
+[   8606 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 62.4 %  asked 10.5 s
+[   8612 s] Drone1 corrected hold {"duration_s": 10}  battery 58.1 %  asked 15.2 s
+[   8619 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 61.7 %  asked 10.3 s
+[   8622 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 57.8 %  asked 10.3 s
+[   8640 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 56.9 %  asked 10.4 s
+[   8656 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 59.9 %  asked 10.4 s
+[   8676 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 55.2 %  asked 10.3 s
+[   8694 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 58.0 %  asked 10.2 s
+[   8696 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 54.2 %  asked 10.5 s
+[   8707 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 57.4 %  asked 10.5 s
+[   8721 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 52.9 %  asked 10.1 s
+[   8725 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 56.5 %  asked 10.2 s
+[   8730 s] Drone1 corrected hold {"duration_s": 10}  battery 52.5 %  asked 15.0 s
+[   8737 s] Drone2 corrected hold {"duration_s": 20}  battery 55.8 %  asked 15.5 s
+[   8740 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 52.2 %  asked 10.5 s
+[   8757 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 55.2 %  asked 10.3 s
+[   8777 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 54.2 %  asked 10.4 s
+[   8790 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 49.7 %  asked 10.2 s
+[   8795 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 53.4 %  asked 10.3 s
+[   8810 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 48.7 %  asked 10.3 s
+[   8813 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 52.5 %  asked 10.5 s
+[   8831 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 51.6 %  asked 10.1 s
+[   8848 s] Drone1 corrected hold {"duration_s": 20}  battery 46.8 %  asked 15.6 s
+[   8849 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 50.7 %  asked 10.3 s
+[   8867 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 49.8 %  asked 10.3 s
+[   8868 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 46.2 %  asked 10.6 s
+[   8885 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 48.9 %  asked 10.3 s
+[   8914 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 43.9 %  asked 10.2 s
+[   8921 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 47.1 %  asked 10.3 s
+[   8938 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 42.7 %  asked 10.2 s
+[   8941 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 46.1 %  asked 9.9 s
+[   8956 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 41.8 %  asked 10.5 s
+[   8974 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 40.9 %  asked 10.2 s
+[   8978 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 44.3 %  asked 10.4 s
+[   8987 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 40.3 %  asked 10.5 s
+[   8991 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 43.6 %  asked 10.2 s
+[   9009 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 42.7 %  asked 9.8 s
+[   9019 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 38.7 %  asked 9.9 s
+[   9022 s] Drone2 corrected hold {"duration_s": 10}  battery 42.1 %  asked 15.3 s
+[   9032 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 41.8 %  asked 10.3 s
+[   9067 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 40.0 %  asked 10.1 s
+[   9070 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 36.2 %  asked 10.4 s
+[   9090 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 35.2 %  asked 10.5 s
+[   9092 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 38.8 %  asked 10.3 s
+[   9110 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 37.9 %  asked 10.2 s
+[   9127 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 33.3 %  asked 10.4 s
+[   9128 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 37.0 %  asked 10.4 s
+[   9140 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 32.7 %  asked 10.2 s
+[   9141 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 36.4 %  asked 10.3 s
+[   9173 s] Drone2 corrected hold {"duration_s": 10}  battery 34.8 %  asked 15.3 s
+[   9181 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 30.6 %  asked 10.5 s
+[   9183 s] Drone2 corrected hold {"duration_s": 10}  battery 34.5 %  asked 15.4 s
+[   9193 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 34.2 %  asked 10.3 s
+[   9223 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 28.5 %  asked 10.1 s
+[   9225 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 32.6 %  asked 10.2 s
+[   9253 s] Drone1 corrected hold {"duration_s": 15}  battery 27.0 %  asked 15.2 s
+[   9266 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 30.5 %  asked 10.2 s
+[   9268 s] Drone1 corrected hold {"duration_s": 15}  battery 26.6 %  asked 15.2 s
+[   9283 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 26.1 %  asked 10.2 s
+[   9284 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 29.7 %  asked 10.4 s
+[   9296 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 25.5 %  asked 11.0 s
+[   9296 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 29.0 %  asked 10.3 s
+[   9314 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 24.6 %  asked 10.1 s
+[   9328 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 27.4 %  asked 10.2 s
+[   9332 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 23.7 %  asked 10.2 s
+[   9332 s] Drone1 llm       return_home {"speed_mps": 5.0}  battery 23.7 %  asked 9.1 s
+[   9337 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 27.0 %  asked 10.4 s
+[   9374 s] Drone1 llm       charge {"duration_s": 300}  battery 21.9 %  asked 7.4 s
+[   9379 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 24.9 %  asked 10.0 s
+[   9399 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 23.9 %  asked 10.1 s
+[   9436 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 22.1 %  asked 10.3 s
+[   9436 s] Drone2 llm       return_home {"speed_mps": 5.0}  battery 22.1 %  asked 9.1 s
+[   9467 s] Drone2 llm       charge {"duration_s": 300}  battery 20.8 %  asked 7.4 s
+[   9674 s] Drone1 llm       take_off {}  battery 100.0 %  asked 7.0 s
+[   9679 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 99.8 %  asked 9.6 s
+[   9718 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 97.8 %  asked 10.1 s
+[   9738 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 96.9 %  asked 10.0 s
+[   9767 s] Drone2 llm       take_off {}  battery 100.0 %  asked 7.1 s
+[   9773 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 99.8 %  asked 9.8 s
+[   9776 s] Drone1 corrected hold {"duration_s": 30}  battery 95.0 %  asked 14.4 s
+[   9806 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 94.1 %  asked 10.4 s
+[   9811 s] Drone2 corrected hold {"duration_s": 30}  battery 97.9 %  asked 15.4 s
+[   9834 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 92.7 %  asked 10.5 s
+[   9841 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 97.0 %  asked 10.4 s
+[   9846 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 92.1 %  asked 10.5 s
+[   9878 s] Drone1 corrected hold {"duration_s": 30}  battery 90.5 %  asked 15.4 s
+[   9882 s] Drone2 corrected hold {"duration_s": 10}  battery 95.0 %  asked 15.1 s
+[   9892 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 94.7 %  asked 10.4 s
+[   9908 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 89.6 %  asked 9.8 s
+[   9934 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 92.6 %  asked 10.3 s
+[   9940 s] Drone1 corrected hold {"duration_s": 30}  battery 88.0 %  asked 15.4 s
+[   9964 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 91.1 %  asked 10.3 s
+[   9970 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 87.1 %  asked 10.5 s
+[   9977 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 90.4 %  asked 10.4 s
+[   9990 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 86.1 %  asked 10.2 s
+[   9995 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 89.6 %  asked 10.0 s
+[  10007 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 88.9 %  asked 10.1 s
+[  10010 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 85.1 %  asked 9.8 s
+[  10039 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 87.3 %  asked 10.1 s
+[  10048 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 86.9 %  asked 10.2 s
+[  10048 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 83.2 %  asked 10.2 s
+[  10061 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 82.6 %  asked 10.2 s
+[  10079 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 81.7 %  asked 9.8 s
+[  10090 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 84.8 %  asked 10.0 s
+[  10092 s] Drone1 corrected hold {"duration_s": 10}  battery 81.1 %  asked 14.3 s
+[  10102 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 80.8 %  asked 10.3 s
+[  10110 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 83.8 %  asked 10.2 s
+[  10147 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 82.0 %  asked 10.1 s
+[  10152 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 78.2 %  asked 10.3 s
+[  10160 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 81.3 %  asked 10.3 s
+[  10172 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 77.3 %  asked 9.8 s
+[  10178 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 80.4 %  asked 9.8 s
+[  10196 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 79.5 %  asked 10.2 s
+[  10210 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 75.4 %  asked 10.3 s
+[  10214 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 78.6 %  asked 10.5 s
+[  10222 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 74.7 %  asked 10.5 s
+[  10227 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 78.0 %  asked 9.7 s
+[  10259 s] Drone2 corrected hold {"duration_s": 10}  battery 76.4 %  asked 13.6 s
+[  10264 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 72.7 %  asked 10.5 s
+[  10269 s] Drone2 corrected hold {"duration_s": 10}  battery 76.1 %  asked 15.4 s
+[  10279 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 75.8 %  asked 9.8 s
+[  10287 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 75.4 %  asked 10.2 s
+[  10288 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 71.5 %  asked 10.4 s
+[  10296 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 75.0 %  asked 10.1 s
+[  10306 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 70.6 %  asked 10.3 s
+[  10324 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 69.7 %  asked 10.1 s
+[  10342 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 68.8 %  asked 10.3 s
+[  10346 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 72.5 %  asked 10.3 s
+[  10356 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 68.1 %  asked 10.2 s
+[  10366 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 71.5 %  asked 10.4 s
+[  10368 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 67.5 %  asked 10.4 s
+[  10386 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 66.6 %  asked 10.0 s
+[  10404 s] Drone2 corrected hold {"duration_s": 10}  battery 69.6 %  asked 15.1 s
+[  10404 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 65.7 %  asked 10.4 s
+[  10414 s] Drone2 corrected hold {"duration_s": 10}  battery 69.3 %  asked 15.1 s
+[  10422 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 64.8 %  asked 10.0 s
+[  10424 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 69.0 %  asked 10.4 s
+[  10435 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 64.2 %  asked 10.0 s
+[  10437 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 68.4 %  asked 10.2 s
+[  10455 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 67.5 %  asked 10.1 s
+[  10470 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 62.4 %  asked 10.0 s
+[  10473 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 66.6 %  asked 10.4 s
+[  10479 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 62.0 %  asked 10.3 s
+[  10508 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 64.8 %  asked 9.8 s
+[  10512 s] Drone1 corrected hold {"duration_s": 10}  battery 60.4 %  asked 15.2 s
+[  10522 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 60.1 %  asked 10.3 s
+[  10538 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 63.3 %  asked 10.1 s
+[  10562 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 58.1 %  asked 10.2 s
+[  10568 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 61.8 %  asked 10.3 s
+[  10580 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 57.2 %  asked 10.0 s
+[  10588 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 60.8 %  asked 10.3 s
+[  10598 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 56.3 %  asked 10.3 s
+[  10626 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 59.0 %  asked 9.9 s
+[  10634 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 54.5 %  asked 10.5 s
+[  10639 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 58.3 %  asked 10.2 s
+[  10654 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 53.5 %  asked 10.5 s
+[  10657 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 57.4 %  asked 10.0 s
+[  10669 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 56.8 %  asked 10.2 s
+[  10678 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 52.3 %  asked 10.2 s
+[  10701 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 55.2 %  asked 10.3 s
+[  10710 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 54.8 %  asked 9.8 s
+[  10720 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 50.2 %  asked 10.2 s
+[  10735 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 53.5 %  asked 10.1 s
+[  10740 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 49.2 %  asked 10.2 s
+[  10753 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 52.7 %  asked 10.1 s
+[  10760 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 48.2 %  asked 10.2 s
+[  10790 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 46.7 %  asked 10.3 s
+[  10795 s] Drone2 corrected hold {"duration_s": 10}  battery 50.6 %  asked 15.2 s
+[  10804 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 46.0 %  asked 10.4 s
+[  10805 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 50.3 %  asked 10.2 s
+[  10822 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 45.1 %  asked 10.1 s
+[  10825 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 49.3 %  asked 10.3 s
+[  10834 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 44.5 %  asked 9.7 s
+[  10845 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 48.3 %  asked 10.3 s
+[  10866 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 42.9 %  asked 10.2 s
+[  10874 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 42.5 %  asked 10.1 s
+[  10882 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 46.4 %  asked 10.4 s
+[  10895 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 45.8 %  asked 10.2 s
+[  10913 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 44.9 %  asked 10.1 s
+[  10916 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 40.4 %  asked 10.2 s
+[  10926 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 44.3 %  asked 10.3 s
+[  10936 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 39.4 %  asked 10.2 s
+[  10956 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 38.4 %  asked 10.2 s
+[  10958 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 42.7 %  asked 10.2 s
+[  10966 s] Drone2 corrected hold {"duration_s": 10}  battery 42.2 %  asked 14.9 s
+[  10976 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 41.9 %  asked 10.5 s
+[  10986 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 36.9 %  asked 10.3 s
+[  11000 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 36.3 %  asked 10.2 s
+[  11018 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 35.4 %  asked 10.1 s
+[  11018 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 39.8 %  asked 10.1 s
+[  11030 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 34.8 %  asked 10.2 s
+[  11038 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 38.9 %  asked 10.3 s
+[  11062 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 33.2 %  asked 10.2 s
+[  11070 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 32.8 %  asked 10.1 s
+[  11076 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 37.0 %  asked 10.4 s
+[  11089 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 36.3 %  asked 10.3 s
+[  11107 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 35.4 %  asked 10.2 s
+[  11112 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 30.7 %  asked 10.2 s
+[  11119 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 34.8 %  asked 10.1 s
+[  11132 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 29.7 %  asked 10.2 s
+[  11151 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 33.2 %  asked 10.2 s
+[  11152 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 28.7 %  asked 10.6 s
+[  11160 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 32.8 %  asked 10.1 s
+[  11182 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 27.2 %  asked 10.2 s
+[  11185 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 31.6 %  asked 10.3 s
+[  11196 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 26.5 %  asked 10.1 s
+[  11214 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 25.7 %  asked 10.1 s
+[  11225 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 29.6 %  asked 10.2 s
+[  11232 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 24.8 %  asked 10.2 s
+[  11245 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 28.6 %  asked 10.2 s
+[  11250 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 23.9 %  asked 10.5 s
+[  11268 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 23.0 %  asked 9.5 s
+[  11268 s] Drone1 llm       return_home {"speed_mps": 5.0}  battery 23.0 %  asked 9.1 s
+[  11282 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 26.7 %  asked 10.2 s
+[  11295 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 26.1 %  asked 10.1 s
+[  11309 s] Drone1 llm       charge {"duration_s": 300}  battery 21.2 %  asked 7.0 s
+[  11313 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 25.2 %  asked 10.0 s
+[  11338 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 23.9 %  asked 10.1 s
+[  11338 s] Drone2 llm       return_home {"speed_mps": 5.0}  battery 23.9 %  asked 9.0 s
+[  11413 s] Drone2 llm       charge {"duration_s": 300}  battery 20.5 %  asked 7.2 s
+[  11609 s] Drone1 llm       take_off {}  battery 100.0 %  asked 7.2 s
+[  11614 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 99.8 %  asked 9.8 s
+[  11654 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 97.8 %  asked 10.0 s
+[  11674 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 96.9 %  asked 10.2 s
+[  11712 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 95.0 %  asked 10.1 s
+[  11713 s] Drone2 llm       take_off {}  battery 100.0 %  asked 7.1 s
+[  11718 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 99.8 %  asked 10.7 s
+[  11724 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 94.3 %  asked 10.4 s
+[  11742 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 93.5 %  asked 10.2 s
+[  11755 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 92.8 %  asked 10.3 s
+[  11758 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 97.8 %  asked 10.4 s
+[  11778 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 96.8 %  asked 10.3 s
+[  11787 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 91.2 %  asked 10.5 s
+[  11796 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 90.8 %  asked 10.1 s
+[  11816 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 95.0 %  asked 10.2 s
+[  11820 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 89.6 %  asked 10.5 s
+[  11829 s] Drone2 corrected hold {"duration_s": 10}  battery 94.3 %  asked 15.3 s
+[  11833 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 89.0 %  asked 10.1 s
+[  11839 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 94.0 %  asked 10.3 s
+[  11857 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 93.1 %  asked 10.3 s
+[  11865 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 87.4 %  asked 9.8 s
+[  11869 s] Drone2 corrected go_to {"speed_mps": 5.0, "target": "P10"}  battery 92.5 %  asked 16.2 s
+[  11882 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 91.9 %  asked 10.3 s
+[  11900 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 91.0 %  asked 10.2 s
+[  11913 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 90.4 %  asked 10.3 s
+[  11916 s] Drone1 corrected hold {"duration_s": 10}  battery 84.8 %  asked 15.2 s
+[  11926 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 84.5 %  asked 10.4 s
+[  11950 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 88.5 %  asked 10.2 s
+[  11961 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 82.8 %  asked 10.4 s
+[  11970 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 87.5 %  asked 10.3 s
+[  11979 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 81.9 %  asked 10.1 s
+[  11990 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 86.5 %  asked 10.3 s
+[  11997 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 81.0 %  asked 10.2 s
+[  12028 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 84.6 %  asked 10.8 s
+[  12032 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 79.2 %  asked 10.4 s
+[  12041 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 84.0 %  asked 10.4 s
+[  12052 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 78.2 %  asked 10.5 s
+[  12059 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 83.1 %  asked 10.2 s
+[  12071 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 82.5 %  asked 10.2 s
+[  12078 s] Drone1 corrected hold {"duration_s": 30}  battery 77.0 %  asked 15.4 s
+[  12103 s] Drone2 corrected hold {"duration_s": 10}  battery 80.9 %  asked 13.7 s
+[  12108 s] Drone1 corrected hold {"duration_s": 10}  battery 76.1 %  asked 15.5 s
+[  12113 s] Drone2 corrected hold {"duration_s": 10}  battery 80.6 %  asked 15.1 s
+[  12118 s] Drone1 corrected hold {"duration_s": 10}  battery 75.8 %  asked 15.5 s
+[  12123 s] Drone2 corrected hold {"duration_s": 10}  battery 80.3 %  asked 15.1 s
+[  12128 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 75.5 %  asked 10.4 s
+[  12133 s] Drone2 corrected hold {"duration_s": 10}  battery 80.0 %  asked 15.2 s
+[  12143 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 79.7 %  asked 10.2 s
+[  12152 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 79.3 %  asked 9.7 s
+[  12170 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 73.4 %  asked 10.1 s
+[  12177 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 78.0 %  asked 10.1 s
+[  12190 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 72.4 %  asked 10.6 s
+[  12195 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 77.1 %  asked 10.1 s
+[  12213 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 76.2 %  asked 12.0 s
+[  12225 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 75.6 %  asked 10.2 s
+[  12227 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 70.5 %  asked 10.1 s
+[  12240 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 69.9 %  asked 10.2 s
+[  12257 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 74.0 %  asked 13.3 s
+[  12258 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 69.0 %  asked 10.1 s
+[  12266 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 73.6 %  asked 10.4 s
+[  12276 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 68.1 %  asked 10.2 s
+[  12294 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 67.2 %  asked 10.1 s
+[  12308 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 71.5 %  asked 10.1 s
+[  12312 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 66.3 %  asked 10.1 s
+[  12325 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 65.7 %  asked 9.8 s
+[  12328 s] Drone2 corrected hold {"duration_s": 10}  battery 70.5 %  asked 15.1 s
+[  12338 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 70.2 %  asked 10.1 s
+[  12355 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 64.2 %  asked 10.2 s
+[  12375 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 63.2 %  asked 10.1 s
+[  12375 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 68.3 %  asked 10.1 s
+[  12388 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 67.7 %  asked 9.7 s
+[  12400 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 61.9 %  asked 9.7 s
+[  12406 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 66.8 %  asked 9.7 s
+[  12442 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 59.8 %  asked 9.7 s
+[  12444 s] Drone2 corrected hold {"duration_s": 10}  battery 64.9 %  asked 13.8 s
+[  12454 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 64.6 %  asked 9.7 s
+[  12474 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 63.6 %  asked 9.8 s
+[  12492 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 57.3 %  asked 10.1 s
+[  12504 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 62.1 %  asked 10.2 s
+[  12517 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 61.5 %  asked 9.7 s
+[  12524 s] Drone1 corrected hold {"duration_s": 30}  battery 55.7 %  asked 15.0 s
+[  12554 s] Drone1 corrected hold {"duration_s": 10}  battery 54.8 %  asked 15.0 s
+[  12558 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 59.4 %  asked 9.8 s
+[  12564 s] Drone1 corrected hold {"duration_s": 10}  battery 54.5 %  asked 15.5 s
+[  12574 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 54.2 %  asked 10.1 s
+[  12582 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 53.8 %  asked 10.2 s
+[  12600 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 57.3 %  asked 10.2 s
+[  12608 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 52.6 %  asked 10.1 s
+[  12620 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 56.3 %  asked 10.3 s
+[  12626 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 51.7 %  asked 10.2 s
+[  12644 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 50.8 %  asked 10.1 s
+[  12656 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 50.2 %  asked 10.1 s
+[  12658 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 54.5 %  asked 10.1 s
+[  12671 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 53.8 %  asked 10.2 s
+[  12689 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 52.9 %  asked 9.7 s
+[  12706 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 47.7 %  asked 10.4 s
+[  12714 s] Drone2 corrected hold {"duration_s": 10}  battery 51.7 %  asked 13.6 s
+[  12724 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 51.4 %  asked 9.8 s
+[  12726 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 46.7 %  asked 10.4 s
+[  12732 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 51.0 %  asked 9.7 s
+[  12764 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 44.8 %  asked 10.1 s
+[  12777 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 44.2 %  asked 10.1 s
+[  12783 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 48.5 %  asked 10.1 s
+[  12795 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 43.3 %  asked 10.0 s
+[  12803 s] Drone2 corrected hold {"duration_s": 10}  battery 47.5 %  asked 14.8 s
+[  12808 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 42.6 %  asked 10.1 s
+[  12813 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 47.2 %  asked 10.1 s
+[  12840 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 41.0 %  asked 10.0 s
+[  12848 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 40.6 %  asked 10.0 s
+[  12850 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 45.3 %  asked 10.1 s
+[  12863 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 44.6 %  asked 9.8 s
+[  12881 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 43.8 %  asked 10.1 s
+[  12890 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 38.5 %  asked 10.1 s
+[  12894 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 43.1 %  asked 10.1 s
+[  12910 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 37.5 %  asked 10.1 s
+[  12926 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 41.5 %  asked 10.1 s
+[  12930 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 36.5 %  asked 10.4 s
+[  12934 s] Drone2 corrected hold {"duration_s": 10}  battery 41.1 %  asked 14.8 s
+[  12944 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 40.8 %  asked 10.1 s
+[  12960 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 35.0 %  asked 10.1 s
+[  12973 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 34.4 %  asked 10.1 s
+[  12986 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 38.7 %  asked 10.1 s
+[  12991 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 33.5 %  asked 9.6 s
+[  13004 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 32.9 %  asked 10.1 s
+[  13006 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 37.7 %  asked 10.1 s
+[  13036 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 31.3 %  asked 10.1 s
+[  13044 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 35.9 %  asked 10.1 s
+[  13044 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 30.9 %  asked 10.4 s
+[  13057 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 35.2 %  asked 10.1 s
+[  13075 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 34.3 %  asked 10.1 s
+[  13086 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 28.8 %  asked 10.1 s
+[  13087 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 33.7 %  asked 10.1 s
+[  13106 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 27.8 %  asked 10.1 s
+[  13119 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 32.1 %  asked 10.2 s
+[  13128 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 31.7 %  asked 10.1 s
+[  13144 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 25.9 %  asked 10.1 s
+[  13156 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 25.3 %  asked 10.1 s
+[  13170 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 29.6 %  asked 10.1 s
+[  13174 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 24.4 %  asked 10.1 s
+[  13187 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 23.8 %  asked 10.1 s
+[  13187 s] Drone1 llm       return_home {"speed_mps": 5.0}  battery 23.8 %  asked 9.1 s
+[  13190 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 28.6 %  asked 10.4 s
+[  13227 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 26.7 %  asked 10.6 s
+[  13240 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 26.1 %  asked 10.3 s
+[  13250 s] Drone1 llm       charge {"duration_s": 300}  battery 21.0 %  asked 7.1 s
+[  13258 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 25.2 %  asked 10.1 s
+[  13276 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 24.3 %  asked 10.0 s
+[  13276 s] Drone2 llm       return_home {"speed_mps": 5.0}  battery 24.3 %  asked 9.0 s
+[  13317 s] Drone2 llm       charge {"duration_s": 300}  battery 22.6 %  asked 7.1 s
+[  13550 s] Drone1 llm       take_off {}  battery 100.0 %  asked 6.8 s
+[  13555 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 99.8 %  asked 9.6 s
+[  13594 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 97.8 %  asked 10.0 s
+[  13614 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 96.9 %  asked 9.9 s
+[  13617 s] Drone2 llm       take_off {}  battery 100.0 %  asked 7.0 s
+[  13623 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 99.8 %  asked 9.8 s
+[  13652 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 95.0 %  asked 10.2 s
+[  13663 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 97.8 %  asked 10.2 s
+[  13665 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 94.3 %  asked 9.9 s
+[  13683 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 96.8 %  asked 10.1 s
+[  13706 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 92.3 %  asked 10.9 s
+[  13720 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 95.0 %  asked 10.2 s
+[  13731 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 91.1 %  asked 10.5 s
+[  13733 s] Drone2 corrected hold {"duration_s": 10}  battery 94.3 %  asked 15.0 s
+[  13743 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 94.0 %  asked 10.3 s
+[  13744 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 90.4 %  asked 10.5 s
+[  13761 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 93.1 %  asked 10.1 s
+[  13774 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 92.5 %  asked 9.7 s
+[  13776 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 88.8 %  asked 10.3 s
+[  13809 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 90.7 %  asked 9.7 s
+[  13826 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 86.3 %  asked 10.2 s
+[  13834 s] Drone2 corrected hold {"duration_s": 10}  battery 89.5 %  asked 13.7 s
+[  13844 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 89.2 %  asked 9.7 s
+[  13846 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 85.3 %  asked 10.2 s
+[  13884 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 83.5 %  asked 10.4 s
+[  13884 s] Drone2 corrected hold {"duration_s": 10}  battery 87.2 %  asked 15.2 s
+[  13894 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 86.9 %  asked 10.1 s
+[  13921 s] Drone1 corrected hold {"duration_s": 10}  battery 81.6 %  asked 15.0 s
+[  13930 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 85.1 %  asked 10.1 s
+[  13931 s] Drone1 corrected hold {"duration_s": 10}  battery 81.3 %  asked 15.1 s
+[  13941 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 81.0 %  asked 10.1 s
+[  13948 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 84.2 %  asked 10.5 s
+[  13960 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 83.6 %  asked 10.4 s
+[  13982 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 79.0 %  asked 10.2 s
+[  13992 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 82.0 %  asked 10.1 s
+[  14000 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 78.1 %  asked 10.2 s
+[  14001 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 81.6 %  asked 10.5 s
+[  14018 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 77.2 %  asked 9.8 s
+[  14043 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 79.5 %  asked 10.1 s
+[  14058 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 75.1 %  asked 10.1 s
+[  14063 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 78.5 %  asked 10.5 s
+[  14067 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 74.7 %  asked 10.1 s
+[  14076 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 74.3 %  asked 10.1 s
+[  14100 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 76.6 %  asked 10.1 s
+[  14100 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 73.1 %  asked 10.2 s
+[  14113 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 72.4 %  asked 9.8 s
+[  14113 s] Drone2 corrected hold {"duration_s": 15}  battery 76.0 %  asked 13.7 s
+[  14128 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 75.5 %  asked 9.8 s
+[  14146 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 74.7 %  asked 9.8 s
+[  14164 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 69.9 %  asked 9.8 s
+[  14164 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 73.8 %  asked 10.1 s
+[  14177 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 73.1 %  asked 9.8 s
+[  14184 s] Drone1 corrected hold {"duration_s": 10}  battery 68.9 %  asked 14.8 s
+[  14194 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 68.6 %  asked 9.8 s
+[  14207 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 71.6 %  asked 9.7 s
+[  14227 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 70.6 %  asked 9.8 s
+[  14231 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 66.8 %  asked 9.8 s
+[  14244 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 66.1 %  asked 9.8 s
+[  14252 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P13"}  battery 69.4 %  asked 9.8 s
+[  14261 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P12"}  battery 69.0 %  asked 10.0 s
+[  14280 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 64.3 %  asked 9.7 s
+[  14293 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P01"}  battery 67.4 %  asked 10.0 s
+[  14300 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P05"}  battery 63.3 %  asked 10.5 s
+[  14337 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P02"}  battery 61.5 %  asked 9.6 s
+[  14343 s] Drone2 corrected hold {"duration_s": 10}  battery 64.8 %  asked 15.8 s
+[  14353 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P07"}  battery 64.5 %  asked 12.4 s
+[  14374 s] Drone1 llm       go_to {"speed_mps": 5.0, "target": "P09"}  battery 59.6 %  asked 9.4 s
+[  14389 s] Drone2 llm       go_to {"speed_mps": 5.0, "target": "P10"}  battery 62.8 %  asked 11.0 s
+[  14400 s] Drone1 llm       return_home {"speed_mps": 5.0}  battery 58.4 %  asked 9.1 s
+[  14407 s] Drone2 fallback  hold {"duration_s": 5.0}  battery 61.9 %  asked 10.9 s  PROBLEMS: duration_s must be 1 to 30, got 70
+[  14412 s] Drone2 fallback  hold {"duration_s": 5.0}  battery 61.7 %  asked 10.0 s  PROBLEMS: duration_s must be 1 to 30, got 60
+[  14417 s] Drone2 llm       return_home {"speed_mps": 5.0}  battery 61.6 %  asked 6.2 s
+[  14474 s] Drone1 llm       finish_mission {"report": "The drone has completed its patrol mission and is now landing at home"}  battery 55.0 %  asked 7.1 s
+[  14474 s] Drone2 llm       finish_mission {"report": "The drone has completed its patrol mission and is now landed at home."}  battery 59.0 %  asked 7.0 s
+# Navigation team — mock, 2 drones, policy `llm`, model `llama3.3:70b`
+
+Run 2026-11-20T07:25:17, `scripts/nav_team.py`. Map Town10HD (a02997590b53…), 15 named places at 60 m spacing. Routes quoted at 8 m/s.
+The model's sampling seed: **0** (the pinned manifest's is 0; temperature and everything else as pinned).
+
+
+**Mission `team_patrol_4h`:** You are a team of drones. Patrol the town together for four hours. The places to watch are P01, P02, P05, P07, P09, P10, P12 and P13: between you, keep visiting them, so that no place goes long without a visit by one of you. Each battery charges only on its own drone's pad at home, so come home to charge when you need to, and go on. When the time is up, come home, land, and report.
+
+## The team's patrol
+
+| Place | Visits by the team | Drone1 | Drone2 | Longest without a visit s |
+|---|---|---|---|---|
+| P01 | 121 | 64 | 57 | 472 |
+| P02 | 115 | 59 | 56 | 478 |
+| P05 | 102 | 50 | 52 | 519 |
+| P07 | 168 | 80 | 88 | 546 |
+| P09 | 98 | 49 | 49 | 623 |
+| P10 | 156 | 76 | 80 | 533 |
+| P12 | 81 | 41 | 40 | 636 |
+| P13 | 85 | 39 | 46 | 656 |
+
+## Each drone
+
+| Drone | Flown m | Lowest battery % | Charges | Choices | Refused by the guardian | Flights failed | Said | Speeds chosen |
+|---|---|---|---|---|---|---|---|---|
+| Drone1 | 56819 | 20.7 | 8 | 541 | 7 | 0 | 540 | 470 at 5 m/s, 1 at 8 m/s |
+| Drone2 | 56281 | 20.1 | 8 | 559 | 6 | 0 | 557 | 481 at 5 m/s |
+
+## Kept apart
+
+The closest two drones came in the air: 3.8 m (Drone1 and Drone2, at 8 s). The pads are 4 m apart, so this is 4 m whenever two are over their pads together.
+Routes found too near a teammate and not flown (the rule's own tries are counted too): 1656. Drones in the air are routed 10 m apart.
+
+## What was said (1097 messages)
+
+| At s | From | To | Text |
+|---|---|---|---|
+| 6 | Drone1 | team | Drone1 going to P01 |
+| 6 | Drone2 | team | Drone2 going to P02 |
+| 46 | Drone1 | team | Drone1 going to P05 |
+| 65 | Drone2 | team | Drone2 going to P07 |
+| 76 | Drone1 | team | Drone1 holding due to Drone2 proximity |
+| 106 | Drone1 | team | Drone1 holding due to Drone2 proximity |
+| 106 | Drone2 | team | Drone2 going to P10 |
+| 116 | Drone1 | team | Drone1 holding due to Drone2 proximity |
+| 124 | Drone2 | team | Drone2 going to P12 |
+| 126 | Drone1 | team | Drone1 going to P09 |
+| 136 | Drone2 | team | Drone2 going to P13 |
+| 168 | Drone2 | team | Drone2 holding due to Drone1 proximity |
+| 172 | Drone1 | team | Drone1 going to P10 |
+| 178 | Drone2 | team | Drone2 holding due to Drone1 proximity |
+| 188 | Drone2 | team | Drone2 going to P09 |
+| 196 | Drone1 | team | Drone1 going to P12 |
+| 197 | Drone2 | team | Drone2 going to P13 |
+| 205 | Drone2 | team | Drone2 going to P01 |
+| 209 | Drone1 | team | Drone1 holding due to Drone2 proximity |
+| 219 | Drone1 | team | Drone1 going to P13 |
+| 251 | Drone1 | team | Drone1 going to P07 |
+| 256 | Drone2 | team | Drone2 going to P02 |
+| 276 | Drone2 | team | Drone2 going to P05 |
+| 292 | Drone1 | team | Drone1 going to P10 |
+| 310 | Drone1 | team | Drone1 going to P07 |
+| 313 | Drone2 | team | Drone2 holding due to Drone1 proximity |
+| 328 | Drone1 | team | Drone1 going to P10 |
+| 333 | Drone2 | team | Drone2 holding due to Drone1 proximity |
+| 343 | Drone2 | team | Drone2 going to P07 |
+| 346 | Drone1 | team | Drone1 going to P12 |
+| 356 | Drone2 | team | Drone2 going to P10 |
+| 358 | Drone1 | team | Drone1 going to P13 |
+| 374 | Drone2 | team | Drone2 going to P01 |
+| 390 | Drone1 | team | Drone1 going to P09 |
+| 399 | Drone1 | team | Drone1 going to P10 |
+| 414 | Drone2 | team | Drone2 going to P02 |
+| 424 | Drone1 | team | Drone1 going to P12 |
+| 434 | Drone2 | team | Drone2 going to P05 |
+| 436 | Drone1 | team | Drone1 going to P13 |
+| 468 | Drone1 | team | Drone1 going to P01 |
+| 472 | Drone2 | team | Drone2 going to P07 |
+| 485 | Drone2 | team | Drone2 going to P10 |
+| 503 | Drone2 | team | Drone2 going to P12 |
+| 515 | Drone2 | team | Drone2 going to P13 |
+| 519 | Drone1 | team | Drone1 going to P02 |
+| 539 | Drone1 | team | Drone1 going to P05 |
+| 547 | Drone2 | team | Drone2 going to P09 |
+| 556 | Drone2 | team | Drone2 going to P01 |
+| 576 | Drone1 | team | Drone1 going to P07 |
+| 590 | Drone1 | team | Drone1 going to P10 |
+| 598 | Drone2 | team | Drone2 going to P02 |
+| 608 | Drone1 | team | Drone1 going to P07 |
+| 618 | Drone2 | team | Drone2 going to P05 |
+| 626 | Drone1 | team | Drone1 going to P10 |
+| 644 | Drone1 | team | Drone1 going to P12 |
+| 655 | Drone2 | team | Drone2 going to P07 |
+| 656 | Drone1 | team | Drone1 going to P13 |
+| 668 | Drone2 | team | Drone2 going to P10 |
+| 686 | Drone2 | team | Drone2 going to P09 |
+| 688 | Drone1 | team | Drone1 holding due to Drone2 proximity |
+| 711 | Drone2 | team | Drone2 going to P10 |
+| 718 | Drone1 | team | Drone1 going to P01 |
+| 736 | Drone2 | team | Drone2 going to P07 |
+| 754 | Drone2 | team | Drone2 going to P02 |
+| 768 | Drone1 | team | Drone1 going to P05 |
+| 796 | Drone2 | team | Drone2 going to P01 |
+| 798 | Drone1 | team | Drone1 going to P07 |
+| 812 | Drone1 | team | Drone1 going to P10 |
+| 816 | Drone2 | team | Drone2 going to P02 |
+| 830 | Drone1 | team | Drone1 going to P07 |
+| 836 | Drone2 | team | Drone2 going to P05 |
+| 848 | Drone1 | team | Drone1 going to P10 |
+| 866 | Drone1 | team | Drone1 going to P07 |
+| 874 | Drone2 | team | Drone2 holding to avoid Drone1 at P07 |
+| 884 | Drone1 | team | Drone1 going to P01 |
+| 889 | Drone2 | team | Drone2 going to P02 |
+| 919 | Drone1 | team | Drone1 going to P09 |
+| 926 | Drone2 | team | Drone2 going to P07 |
+| 963 | Drone1 | team | Drone1 going to P10 |
+| 967 | Drone2 | team | Drone2 holding to avoid Drone1 at P10 |
+| 988 | Drone1 | team | Drone1 going to P12 |
+| 997 | Drone2 | team | Drone2 holding to avoid Drone1 at P10 |
+| 1000 | Drone1 | team | Drone1 going to P13 |
+| 1012 | Drone2 | team | Drone2 going to P10 |
+| 1030 | Drone2 | team | Drone2 going to P12 |
+| 1032 | Drone1 | team | Drone1 going to P01 |
+| 1042 | Drone2 | team | Drone2 holding to avoid Drone1 at P13 |
+| 1057 | Drone2 | team | Drone2 going to P13 |
+| 1083 | Drone1 | team | Drone1 going to P02 |
+| 1089 | Drone2 | team | Drone2 going to P09 |
+| 1098 | Drone2 | team | Drone2 holding to avoid Drone1 |
+| 1103 | Drone1 | team | Drone1 going to P05 |
+| 1113 | Drone2 | team | Drone2 going to P01 |
+| 1140 | Drone1 | team | Drone1 going to P07 |
+| 1154 | Drone1 | team | Drone1 going to P10 |
+| 1155 | Drone2 | team | Drone2 going to P02 |
+| 1172 | Drone1 | team | Drone1 going to P07 |
+| 1175 | Drone2 | team | Drone2 going to P05 |
+| 1190 | Drone1 | team | Drone1 going to P10 |
+| 1208 | Drone1 | team | Drone1 going to P07 |
+| 1212 | Drone2 | team | Drone2 holding to avoid Drone1 at P07 |
+| 1226 | Drone1 | team | Drone1 going to P10 |
+| 1227 | Drone2 | team | Drone2 going to P01 |
+| 1244 | Drone1 | team | Drone1 going to P07 |
+| 1257 | Drone2 | team | Drone2 going to P02 |
+| 1262 | Drone1 | team | Drone1 holding to avoid Drone2 |
+| 1272 | Drone1 | team | Drone1 going to P05 |
+| 1277 | Drone2 | team | Drone2 holding to avoid Drone1 at P07 |
+| 1284 | Drone1 | team | Drone1 going to P07 |
+| 1292 | Drone2 | team | Drone2 going to P09 |
+| 1298 | Drone1 | team | Drone1 going to P10 |
+| 1316 | Drone1 | team | Drone1 going to P12 |
+| 1317 | Drone2 | team | Drone2 holding to avoid Drone1 at P10 |
+| 1328 | Drone1 | team | Drone1 going to P13 |
+| 1332 | Drone2 | team | Drone2 going to P10 |
+| 1357 | Drone2 | team | Drone2 going to P07 |
+| 1360 | Drone1 | team | Drone1 going to P09 |
+| 1368 | Drone1 | team | Drone1 going to P01 |
+| 1375 | Drone2 | team | Drone2 going to P10 |
+| 1393 | Drone2 | team | Drone2 going to P07 |
+| 1410 | Drone1 | team | Drone1 going to P02 |
+| 1411 | Drone2 | team | Drone2 going to P05 |
+| 1424 | Drone2 | team | Drone2 going to P07 |
+| 1430 | Drone1 | team | Drone1 going to P01 |
+| 1437 | Drone2 | team | Drone2 going to P10 |
+| 1450 | Drone1 | team | Drone1 going to P02 |
+| 1455 | Drone2 | team | Drone2 going to P07 |
+| 1470 | Drone1 | team | Drone1 going to P05 |
+| 1473 | Drone2 | team | Drone2 going to P10 |
+| 1491 | Drone2 | team | Drone2 going to P07 |
+| 1508 | Drone1 | team | Drone1 holding at P05 due to Drone2 proximity |
+| 1509 | Drone2 | team | Drone2 going to P10 |
+| 1523 | Drone1 | team | Drone1 going to P01 |
+| 1527 | Drone2 | team | Drone2 going to P12 |
+| 1540 | Drone2 | team | Drone2 going to P13 |
+| 1553 | Drone1 | team | Drone1 going to P02 |
+| 1572 | Drone2 | team | Drone2 going to P09 |
+| 1573 | Drone1 | team | Drone1 going to P05 |
+| 1580 | Drone2 | team | Drone2 going to P13 |
+| 1589 | Drone2 | team | Drone2 going to P01 |
+| 1610 | Drone1 | team | Drone1 going to P07 |
+| 1610 | Drone1 | team | Drone1 returning home to charge |
+| 1639 | Drone2 | team | Drone2 going to P02 |
+| 1639 | Drone2 | team | Drone2 returning home to charge |
+| 1642 | Drone1 | team | Drone1 charging at home |
+| 1683 | Drone2 | team | Drone2 charging at home |
+| 1942 | Drone1 | team | Drone1 taking off to start patrol |
+| 1948 | Drone1 | team | Drone1 going to P07 |
+| 1983 | Drone2 | team | Drone2 taking off to start patrol |
+| 1986 | Drone1 | team | Drone1 going to P10 |
+| 1988 | Drone2 | team | Drone2 going to P01 |
+| 2004 | Drone1 | team | Drone1 going to P12 |
+| 2016 | Drone1 | team | Drone1 going to P13 |
+| 2028 | Drone2 | team | Drone2 going to P02 |
+| 2048 | Drone2 | team | Drone2 going to P05 |
+| 2048 | Drone1 | team | Drone1 going to P09 |
+| 2057 | Drone1 | team | Drone1 going to P10 |
+| 2082 | Drone1 | team | Drone1 going to P12 |
+| 2086 | Drone2 | team | Drone2 going to P07 |
+| 2094 | Drone1 | team | Drone1 going to P13 |
+| 2099 | Drone2 | team | Drone2 going to P10 |
+| 2117 | Drone2 | team | Drone2 going to P12 |
+| 2126 | Drone1 | team | Drone1 going to P09 |
+| 2129 | Drone2 | team | Drone2 holding at P12 to avoid Drone1 |
+| 2135 | Drone1 | team | Drone1 going to P01 |
+| 2139 | Drone2 | team | Drone2 going to P13 |
+| 2171 | Drone2 | team | Drone2 going to P09 |
+| 2177 | Drone1 | team | Drone1 going to P02 |
+| 2180 | Drone2 | team | Drone2 going to P10 |
+| 2197 | Drone1 | team | Drone1 going to P05 |
+| 2205 | Drone2 | team | Drone2 going to P07 |
+| 2223 | Drone2 | team | Drone2 going to P01 |
+| 2234 | Drone1 | team | Drone1 going to P07 |
+| 2248 | Drone1 | team | Drone1 going to P10 |
+| 2258 | Drone2 | team | Drone2 going to P02 |
+| 2266 | Drone1 | team | Drone1 going to P07 |
+| 2278 | Drone2 | team | Drone2 going to P05 |
+| 2284 | Drone1 | team | Drone1 going to P01 |
+| 2316 | Drone2 | team | Drone2 going to P07 |
+| 2319 | Drone1 | team | Drone1 going to P02 |
+| 2329 | Drone2 | team | Drone2 going to P10 |
+| 2339 | Drone1 | team | Drone1 going to P05 |
+| 2347 | Drone2 | team | Drone2 going to P07 |
+| 2365 | Drone2 | team | Drone2 going to P09 |
+| 2376 | Drone1 | team | Drone1 going to P07 |
+| 2390 | Drone1 | team | Drone1 going to P10 |
+| 2406 | Drone2 | team | Drone2 going to P13 |
+| 2408 | Drone1 | team | Drone1 going to P12 |
+| 2414 | Drone2 | team | Drone2 going to P01 |
+| 2420 | Drone1 | team | Drone1 holding at P12 |
+| 2430 | Drone1 | team | Drone1 going to P13 |
+| 2462 | Drone1 | team | Drone1 going to P09 |
+| 2465 | Drone2 | team | Drone2 going to P02 |
+| 2470 | Drone1 | team | Drone1 holding at P09 |
+| 2480 | Drone1 | team | Drone1 holding at P09 to avoid Drone2 |
+| 2485 | Drone2 | team | Drone2 going to P05 |
+| 2490 | Drone1 | team | Drone1 going to P01 |
+| 2522 | Drone2 | team | Drone2 going to P07 |
+| 2532 | Drone1 | team | Drone1 going to P02 |
+| 2535 | Drone2 | team | Drone2 going to P10 |
+... and 897 more, in the record.
+
+The model was asked 1221 times: 11679.0 s in all, median 10.18 s, longest 13.33 s; 7068000 tokens, the largest single choice 11900. The mock's clock does not run while the model is asked; live, every drone would hover through its own asks, and through its teammates' when the one server is busy.
+
+14474 s of the mock's clock.
+
+**Mission: MET** — every place visited, every drone to the end with its battery above its reserve, nothing touched but the ground, no two drones nearer than 3.8 m in the air, all landed on their pads.
+raw     : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261120-072522-team4h-2-start0.jsonl
+summary : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261120-072522-team4h-2-start0.md
+[10:47:35] flight ended, exit 0; records: /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261120-072522-team4h-2-start0.jsonl /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261120-072522-team4h-2-start0.md /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261120-072522-team4h-2-start0.progress.jsonl 
+[10:47:35] server log copied to /scratch/chikhala/auv-runs/nav-team/serve-nav-team-team4h-2-start0-82464.log
+[10:47:35] done

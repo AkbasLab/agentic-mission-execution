@@ -1,0 +1,42 @@
+# The static map a flight may be given: Town10HD as exported from the laptop's CarlaAir on 2026-11-11.
+#
+# Fixed on 2026-11-11, before any flight used it. Read strictly by agentic_uav/control/static_nav.py
+# (parse_static_map): every key required, none unknown. Off unless a flight is given it: every run before this
+# date flew without it, and reproduces without it.
+#
+# The map and the frame are measurements, re-made with scripts/export_map.py and scripts/frame_check.py; a map
+# file whose contents do not have this digest is refused.
+
+[static_map]
+map = "maps/Town10HD.map.json.gz"
+sha256 = "a02997590b536ea37b40b58dad786739e7f3ca6bc23257e6ecf4516fd3408ef1"
+
+# maps/Town10HD.frame.json: where AirSim's zero is in the map's frame (80 of 80 objects within 5 cm), and the
+# drones' ground there (Drone1 on its pad, 1.607 m below the road level). ONE ground height for the whole town.
+airsim_zero = [-172.197, 183.859, 27.638]
+ground_z = -1.607
+
+cell_m = 1.0                    # the grid the obstacles are drawn on
+clearance_m = 2.0               # sideways: the policies' own clearance from a zone
+vertical_clearance_m = 2.0      # above an obstacle's top
+
+floor_altitude_m = 5.0          # routes cruise between the guardian's own limits (configs/guardian/default.toml)
+ceiling_altitude_m = 40.0
+level_step_m = 2.0              # heights a route may choose between are this far apart
+climb_mps = 5.0                 # NOT YET MEASURED: how fast the drone gains height. As the flying speed until it is
+greed = 1.2                     # the any-height search's; 1 is exact and takes seconds on the whole town
+
+# Added 2026-11-11 after the first two live flights (nav-flight-airsim-20261111-212635-live1 and -212940-live1):
+# the route's last leg was 1 m straight down, CarlaAir did not move on it, and the flights stopped 1.41 m and 1.43 m
+# from the goal. No leg of a route is left shorter than this where it can be helped; the shortest leg those flights
+# did fly was 5 m. (This comment first named one flight and gave it the other's 1.43 m; corrected 2026-11-14.)
+min_leg_m = 3.0
+
+# Added 2026-11-14, from the speed test flown that day (phases/map-navigation/results/
+# speed-test-airsim-20261114-001416-s2): [speed commanded in m/s, metres a drone ran on past a waypoint it was to stop
+# at]. The worst of the level and the slanted legs at each speed -- 1.43, 2.55 and 5.76 m -- rounded up to a tenth.
+# ONE FLIGHT, one or two legs of each kind a speed: single measurements, to be flown again before they are leaned on.
+# A path is checked as running on this far past the end of each leg, at the speed it is flown; a speed above the
+# last row is refused. The clearance above is not reduced by it: that is for straying sideways, measured the same
+# day at 0.77, 1.10 and 1.36 m. And climb_mps above was borne out: 3.05 and 5.10 m/s straight up at 3 and 5 commanded.
+overrun = [[3.0, 1.5], [5.0, 2.6], [8.0, 5.8]]

@@ -1,0 +1,32 @@
+# The long patrol: four hours over Town10HD, on a battery that has to be charged.
+#
+# Read strictly by agentic_nav/nav_mission.py (parse_mission). A PATROL: the eight places are visited again and
+# again until patrol_s has passed, and the battery charges only while the drone is landed on its pad, so when to
+# come home is the agent's own business. Eight of the town's fifteen places, spread over it, because the model is
+# told the planned route between every two of them and the context it is given has to fit the pinned model's
+# 8,192 tokens.
+#
+# THE BATTERY IS A MODEL, not a measurement: 0.03 % a second in the air and 0.004 % a metre, so about 27 minutes
+# of flying at 5 m/s from full to the 20 % reserve; 0.5 % a second on the pad, so under three minutes to fill.
+# deadline_s is when the agent loop is stopped whatever is happening: the patrol's time, and time to get home.
+
+[mission]
+name = "patrol_4h"
+kind = "patrol"
+text = """
+Patrol the town for four hours. The places to watch are P01, P02, P05, P07, P09, P10, P12 and P13: keep visiting
+them, so that no place goes long without a visit. The battery charges only on your pad at home, so come home
+to charge when you need to, and go on. When the time is up, come home, land, and report.
+"""
+targets = ["P01", "P02", "P05", "P07", "P09", "P10", "P12", "P13"]
+speeds_mps = [3.0, 5.0, 8.0]
+speed_mps = 5.0             # the rule navigator's speed, and the speed route times are quoted at
+patrol_s = 14400.0
+deadline_s = 15600.0
+place_spacing_m = 60.0
+
+[battery]
+hover_drain_per_s = 0.03
+move_drain_per_m = 0.004
+reserve = 20.0
+charge_per_s = 0.5

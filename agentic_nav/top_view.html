@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Top view</title>
+<style>
+  :root {
+    --bg: #eef1f5; --panel: #ffffff; --panel2: #f6f8fb; --ink: #142030; --muted: #5b6777; --line: #d6dce5;
+    --ground: #e8ecf1; --road: #aab5c3; --grid: rgba(30, 60, 100, 0.13); --gridtext: #66758a;
+    --building-lo: #b8c1ce; --building-hi: #4a5668; --veg-lo: #c3e2bf; --veg-hi: #3f8f4a;
+    --pole: #c77700; --other: #8d6fb5; --parked: #0e8a8a;
+    --drone: #0a6fd6; --car: #b5530b; --walker: #b0306a; --select: #d6336c;
+    --red: #d92d20; --yellow: #d99a00; --green: #1e8e3e; --off: #9aa3b0; --ok: #1e8e3e;
+    --accent: #0a6fd6; --place: #6b3fd6; --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace;
+  }
+  /* Dark: chosen in the panel (data-theme="dark"), or the system's when the choice is Auto (no data-theme). */
+  :root { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  :root[data-theme="dark"] {
+      --bg: #07090d; --panel: #0d1117; --panel2: #121821; --ink: #d9e2ec; --muted: #7d8a99; --line: #1f2833;
+      --ground: #0a0e13; --road: #34465c; --grid: rgba(90, 160, 220, 0.10); --gridtext: #5b6b7d;
+      --building-lo: #1c2531; --building-hi: #4f5f73; --veg-lo: #0f2418; --veg-hi: #2f7a45;
+      --pole: #d68a2a; --other: #8b72c4; --parked: #2aa3a3;
+      --drone: #36c2ff; --car: #ffb547; --walker: #ff7eb6; --select: #ff4f8b;
+      --red: #ff4d4d; --yellow: #ffc233; --green: #3ddc84; --off: #4a5666; --ok: #3ddc84;
+      --accent: #36c2ff; --place: #b18cff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { color-scheme: dark; }
+    :root:not([data-theme="light"]) {
+      --bg: #07090d; --panel: #0d1117; --panel2: #121821; --ink: #d9e2ec; --muted: #7d8a99; --line: #1f2833;
+      --ground: #0a0e13; --road: #34465c; --grid: rgba(90, 160, 220, 0.10); --gridtext: #5b6b7d;
+      --building-lo: #1c2531; --building-hi: #4f5f73; --veg-lo: #0f2418; --veg-hi: #2f7a45;
+      --pole: #d68a2a; --other: #8b72c4; --parked: #2aa3a3;
+      --drone: #36c2ff; --car: #ffb547; --walker: #ff7eb6; --select: #ff4f8b;
+      --red: #ff4d4d; --yellow: #ffc233; --green: #3ddc84; --off: #4a5666; --ok: #3ddc84;
+      --accent: #36c2ff; --place: #b18cff;
+    }
+  }
+  * { box-sizing: border-box; }
+  /* Scrollbars: thin, in the theme's colours, never the browser's white bars */
+  * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  *:hover { scrollbar-color: var(--muted) transparent; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); background-clip: padding-box; }
+  ::-webkit-scrollbar-corner { background: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 13px/1.45 system-ui, "Segoe UI", sans-serif;
+         display: grid; grid-template-rows: auto minmax(0, 1fr) 26px;
+         grid-template-columns: var(--left-w, 260px) 5px minmax(0, 1fr) 5px var(--side-w, 320px);
+         grid-template-areas: "top top top top top" "left lbar stage rbar side" "foot foot foot foot foot"; }
+  header { grid-area: top; display: flex; align-items: stretch; gap: 0; background: var(--panel); border-bottom: 1px solid var(--line);
+           min-height: 56px; overflow-x: auto; }
+  .brand { display: flex; flex-direction: column; justify-content: center; padding: 0 16px; border-right: 1px solid var(--line); min-width: 150px; }
+  .brand b { font: 700 13px/1.2 var(--mono); letter-spacing: .18em; color: var(--accent); }
+  .brand span { font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+  .tile { flex: none; display: flex; flex-direction: column; justify-content: center; padding: 0 16px; border-right: 1px solid var(--line); white-space: nowrap; }
+  .tile .k { font: 600 10px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .tile .v { font: 650 20px/1.25 var(--mono); font-variant-numeric: tabular-nums; }
+  .tile .v.big { font-size: 24px; }
+  .tile .v small { font: 500 11px var(--mono); color: var(--muted); margin-left: 4px; }
+  .tile.status { min-width: 220px; }
+  .tile.status .mappick { max-width: 330px; margin-top: 4px; }
+  .tile .v.warn { color: var(--yellow); } .tile .v.crit { color: var(--red); } .tile .v.good { color: var(--green); }
+  .spacer { flex: 1; }
+  #left { grid-area: left; background: var(--panel); overflow-y: auto; padding: 12px 14px; min-width: 0; }
+  #lresizer { grid-area: lbar; } #resizer { grid-area: rbar; }
+  #stage { grid-area: stage; } aside { grid-area: side; }
+  footer { grid-area: foot; display: flex; gap: 18px; align-items: center; padding: 0 12px; background: var(--panel);
+           border-top: 1px solid var(--line); font: 11px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; }
+  footer b { color: var(--ink); font-weight: 600; }
+  .bar { cursor: col-resize; background: var(--line); touch-action: none; position: relative; }
+  .bar::after { content: ""; position: absolute; inset: 0 -4px; }                 /* a wider grip than it looks */
+  .bar:hover, .bar.dragging, .bar:focus-visible { background: var(--accent); outline: none; }
+  body.resizing { cursor: col-resize; user-select: none; }
+  body.resizing canvas { cursor: col-resize; }
+  .theme { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; flex: none; }
+  .theme button { background: none; border: 0; padding: 3px 9px; font-size: 12px; color: var(--muted); }
+  .theme button + button { border-left: 1px solid var(--line); }
+  .theme button[aria-pressed=true] { background: var(--bg); color: var(--ink); font-weight: 600; }
+  #stage { position: relative; min-height: 0; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  #readout { position: absolute; left: 12px; bottom: 12px; font: 11.5px var(--mono); background: var(--panel); border: 1px solid var(--line);
+             border-radius: 6px; padding: 6px 10px; font-variant-numeric: tabular-nums; color: var(--muted);
+             max-width: calc(100% - 24px); }
+  #readout b { color: var(--ink); font-weight: 600; }
+  aside { background: var(--panel); padding: 16px; overflow-y: auto; min-width: 0; }
+  h1 { font-size: 17px; margin: 0 0 2px; }
+  h2 { font: 600 10.5px/1.2 var(--mono); text-transform: uppercase; letter-spacing: .16em; color: var(--muted);
+       margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; }
+  h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  h2:first-child { margin-top: 2px; }
+  details.sec { margin: 0 0 4px; }
+  details.sec > summary { list-style: none; cursor: pointer; user-select: none; font: 600 10.5px/1.2 var(--mono);
+                          text-transform: uppercase; letter-spacing: .16em; color: var(--muted); margin: 14px 0 8px;
+                          display: flex; align-items: center; gap: 8px; }
+  details.sec:first-of-type > summary { margin-top: 2px; }
+  details.sec > summary::-webkit-details-marker { display: none; }
+  details.sec > summary::before { content: "\25B8"; font-size: 10px; transition: transform .12s; color: var(--accent); }
+  details.sec[open] > summary::before { transform: rotate(90deg); }
+  details.sec > summary::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  details.sec > summary:hover { color: var(--ink); }
+  details.sec > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  details.sec > summary .n { color: var(--ink); letter-spacing: .04em; }
+  .paneltoggle { font: 600 10.5px var(--mono); letter-spacing: .1em; background: var(--panel2); border: 1px solid var(--line);
+                 border-radius: 5px; padding: 3px 8px; color: var(--muted); margin-top: 3px; }
+  .paneltoggle[aria-pressed=false] { color: var(--ink); border-color: var(--accent); }
+  .paneltoggle + .paneltoggle { margin-left: 4px; }
+  .mappick { font: 600 12px var(--mono); color: var(--ink); background: var(--panel2); border: 1px solid var(--line);
+             border-radius: 5px; padding: 3px 6px; margin-top: 3px; }
+  body.hide-left { grid-template-columns: 0 0 minmax(0, 1fr) 5px var(--side-w, 320px); }
+  body.hide-right { grid-template-columns: var(--left-w, 260px) 5px minmax(0, 1fr) 0 0; }
+  body.hide-left.hide-right { grid-template-columns: 0 0 minmax(0, 1fr) 0 0; }
+  body.hide-left #left, body.hide-left #lresizer, body.hide-right aside, body.hide-right #resizer { display: none; }
+  .sub { color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px;
+          padding: 2px 10px; margin: 0 6px 6px 0; font-size: 12.5px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--off); flex: none; display: inline-block; }
+  .on .dot { background: var(--ok); }
+  .notes { color: var(--muted); font-size: 12.5px; margin: 4px 0 0; padding-left: 16px; }
+  input[type=search] { width: 100%; font: inherit; padding: 7px 10px; color: var(--ink); background: var(--bg);
+                       border: 1px solid var(--line); border-radius: 6px; }
+  button { font: inherit; color: var(--ink); cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--drone); outline-offset: 2px; }
+  #results { list-style: none; margin: 8px 0 0; padding: 0; max-height: 260px; overflow-y: auto; }
+  #results button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 5px 8px;
+                    background: none; border: 0; border-radius: 5px; }
+  #results button:hover, #results button[aria-current=true] { background: var(--bg); }
+  #results .what { color: var(--muted); font-size: 12.5px; margin-left: auto; white-space: nowrap; }
+  #results .name { overflow-wrap: anywhere; }
+  .chip { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--line); flex: none; display: inline-block; }
+  #card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  #card h3 { margin: 0 0 6px; font-size: 15px; overflow-wrap: anywhere; }
+  #card dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+  #card dt { color: var(--muted); }
+  #card dd { margin: 0; overflow-wrap: anywhere; }
+  #card .actions { margin-top: 10px; display: flex; gap: 14px; align-items: center; font-size: 13px; }
+  #card .actions button { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); }
+  .hint { color: var(--muted); font-size: 12.5px; margin: 6px 0 0; }
+  .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 6px; }
+  .legend div { margin: 3px 0; font-size: 12.5px; }
+  /* The mission panel (2026-11-25): where it runs, its clock, its vehicles, and what they say to each other. */
+  .where { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px;
+           padding: 2px 10px; font-size: 12.5px; font-weight: 600; }
+  .where.vega { border-color: var(--drone); }
+  .where.running .dot { background: var(--ok); }
+  .clock { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: .02em; margin: 6px 0 0; }
+  .clock small { font-size: 12.5px; font-weight: 400; color: var(--muted); letter-spacing: 0; margin-left: 6px; }
+  .counts { display: flex; gap: 16px; margin: 6px 0 8px; font-size: 13px; }
+  .counts b { font-size: 18px; font-variant-numeric: tabular-nums; margin-right: 4px; }
+  .vehicles { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .vehicles td { padding: 3px 4px; border-top: 1px solid var(--line); vertical-align: middle; }
+  .vehicles td.name { font-weight: 600; white-space: nowrap; }
+  .vehicles td.doing { color: var(--muted); overflow-wrap: anywhere; }
+  .bat { width: 54px; height: 7px; border-radius: 4px; background: var(--line); overflow: hidden; display: inline-block;
+         vertical-align: middle; margin-right: 5px; }
+  .bat i { display: block; height: 100%; background: var(--ok); }
+  .bat.low i { background: var(--yellow); } .bat.crit i { background: var(--red); }
+  #board { list-style: none; margin: 8px 0 0; padding: 0; max-height: 320px; overflow-y: auto; border: 1px solid var(--line);
+           border-radius: 8px; font-size: 12.5px; }
+  #board li { padding: 5px 8px; border-top: 1px solid var(--line); }
+  #board li:first-child { border-top: 0; }
+  #board .meta { color: var(--muted); font-variant-numeric: tabular-nums; }
+  #board .from { font-weight: 600; color: var(--ink); }
+  #board .to { color: var(--drone); }
+  #board .empty { color: var(--muted); }
+  .boardbar { display: flex; gap: 8px; align-items: center; }
+  .boardbar input { flex: 1; }
+  /* assets: one card per vehicle */
+  .asset { width: 100%; text-align: left; display: grid; grid-template-columns: 10px 1fr auto; gap: 2px 8px; align-items: center;
+           background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; margin: 0 0 6px; }
+  .asset:hover { border-color: var(--accent); }
+  .asset[aria-current=true] { border-color: var(--select); box-shadow: inset 3px 0 0 var(--select); }
+  .asset .sym { width: 10px; height: 10px; border-radius: 50%; background: var(--drone); }
+  .asset.car .sym { border-radius: 2px; background: var(--car); }
+  .asset .nm { font: 650 12.5px var(--mono); }
+  .asset .st { font: 11px var(--mono); color: var(--muted); text-align: right; }
+  .asset .row2 { grid-column: 2 / 4; display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); }
+  .asset .row2 .bat { flex: none; }
+  .asset .row2 .pct { font: 11px var(--mono); color: var(--ink); min-width: 42px; }
+  .asset .row2 .ch { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .placegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+  .place { border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; background: var(--panel2); }
+  .place b { font: 650 12px var(--mono); }
+  .place span { display: block; font: 10.5px var(--mono); color: var(--muted); }
+  .place.old { border-color: var(--yellow); } .place.stale { border-color: var(--red); }
+  .layers label { display: flex; gap: 8px; align-items: center; font-size: 12.5px; margin: 3px 0; }
+  #board li { font-size: 12px; }
+  #board .meta { font: 10.5px var(--mono); }
+  @media (max-width: 760px) {
+    body { grid-template-columns: 1fr; grid-template-rows: auto 60vh auto auto 26px;
+           grid-template-areas: "top" "stage" "left" "side" "foot"; }
+    .bar { display: none; }
+    aside, #left { border-top: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><b>AUV OPS</b><span id="title">Top view</span></div>
+  <div class="tile status"><span class="k">Mission</span><span class="v" style="font-size:13px"><span class="where" id="m-where"><span class="dot"></span><span id="m-where-text">looking…</span></span></span>
+    <select id="m-pick" class="mappick" aria-label="Which mission to follow"><option value="auto">AUTO · newest</option></select></div>
+  <div class="tile"><span class="k">Mission time</span><span class="v big" id="m-clock">–:––:––</span></div>
+  <div class="tile"><span class="k">Drones</span><span class="v" id="m-drones">0</span></div>
+  <div class="tile"><span class="k">Cars</span><span class="v" id="m-cars">0</span></div>
+  <div class="tile"><span class="k">Decisions</span><span class="v" id="m-decisions">0</span></div>
+  <div class="tile"><span class="k">Messages</span><span class="v" id="m-messages">0</span></div>
+  <div class="tile"><span class="k">Lowest battery</span><span class="v" id="m-lowbat">–</span></div>
+  <div class="tile"><span class="k">Longest unvisited</span><span class="v" id="m-stale">–</span></div>
+  <div class="spacer"></div>
+  <div class="tile"><span class="k">Map</span>
+    <select id="mappick" class="mappick" aria-label="Which town to show"></select>
+  </div>
+  <div class="tile"><span class="k">Panels</span>
+    <div><button type="button" class="paneltoggle" data-panel="left" aria-pressed="true" title="Show or hide the assets panel">ASSETS</button><button type="button" class="paneltoggle" data-panel="right" aria-pressed="true" title="Show or hide the detail and comms panel">DETAIL</button></div>
+  </div>
+  <div class="tile"><span class="k">Theme</span>
+    <div class="theme" role="group" aria-label="Colour theme">
+      <button type="button" data-theme-choice="auto">Auto</button><button type="button" data-theme-choice="light">Light</button><button type="button" data-theme-choice="dark">Dark</button>
+    </div>
+  </div>
+</header>
+
+<section id="left" aria-label="Assets">
+  <details class="sec" data-sec="assets" open><summary>Assets</summary>
+  <div id="m-assets"></div>
+  <div class="hint" id="m-note"></div>
+  </details>
+
+  <details class="sec" data-sec="places" open><summary>Patrol places</summary>
+  <div class="placegrid" id="m-places"></div>
+  </details>
+
+  <details class="sec" data-sec="find" open><summary>Find</summary>
+  <input id="q" type="search" placeholder="Drone1, P07, tesla, light 95…" aria-label="Search drones, cars, places, signals and parked vehicles" autocomplete="off">
+  <ul id="results"></ul>
+  <div class="hint" id="resultNote"></div>
+  </details>
+</section>
+<div id="lresizer" class="bar" role="separator" aria-orientation="vertical" aria-label="Resize the assets panel" tabindex="0"
+     title="Drag to resize · double-click to reset · arrow keys when focused"></div>
+
+<div id="stage">
+  <canvas id="c" aria-label="Top view of the town with the mission's drones, cars and places, and the simulator's"></canvas>
+  <div id="readout">Loading the map…</div>
+</div>
+<div id="resizer" class="bar" role="separator" aria-orientation="vertical" aria-label="Resize the detail panel" tabindex="0"
+     title="Drag to resize · double-click to reset · arrow keys when focused"></div>
+
+<aside>
+  <details class="sec" data-sec="selected" open><summary>Selected</summary>
+  <div id="card" hidden></div>
+  <div class="hint" id="noCard">Click a vehicle, a place or anything on the map, or an asset on the left.</div>
+  </details>
+
+  <details class="sec" data-sec="comms" open><summary>Comms <span class="n" id="m-count"></span></summary>
+  <div class="boardbar"><input id="m-filter" type="search" placeholder="Filter: Drone2, team, P07…" aria-label="Filter the messages" autocomplete="off"></div>
+  <ul id="board" aria-live="polite"></ul>
+  </details>
+
+  <details class="sec" data-sec="layers" open><summary>Layers</summary>
+  <div class="layers">
+    <label><input type="checkbox" data-layer="places" checked> Patrol places, by time since a visit</label>
+    <label><input type="checkbox" data-layer="routes" checked> Where each vehicle is heading</label>
+    <label><input type="checkbox" data-layer="tracks" checked> Tracks: the routes flown and driven (latest brightest)</label>
+    <label><input type="checkbox" data-layer="trails"> Trails (positions at each decision, joined)</label>
+    <label><input type="checkbox" data-layer="labels" checked> Names</label>
+  </div>
+  </details>
+
+  <details class="sec" data-sec="legend"><summary>Legend</summary>
+  <div class="legend">
+    <div><span class="swatch" style="background:var(--drone)"></span>Drone (mission or simulator)</div>
+    <div><span class="swatch" style="background:var(--car)"></span>Car on the roads</div>
+    <div><span class="swatch" style="background:var(--place)"></span>Patrol place: green visited lately, amber over 5 min, red over 10 min</div>
+    <div><span class="swatch" style="background:var(--walker)"></span>Walker</div>
+    <div><span class="swatch" style="background:var(--parked)"></span>Parked vehicle: part of the town, never moves</div>
+    <div><span class="dot" style="background:var(--red)"></span> <span class="dot" style="background:var(--yellow)"></span> <span class="dot" style="background:var(--green)"></span> Traffic signal, with seconds until it changes</div>
+    <div><span class="swatch" style="background:var(--building-hi)"></span>Buildings and structures (lighter = taller)</div>
+    <div><span class="swatch" style="background:var(--veg-hi)"></span>Trees and vegetation</div>
+    <div><span class="swatch" style="background:var(--pole)"></span>Poles, signal posts, signs</div>
+    <div><span class="swatch" style="background:var(--other)"></span>Other static objects</div>
+    <div><span class="swatch" style="background:var(--road)"></span>Roads</div>
+  </div>
+  <div class="hint">Scroll to zoom, drag to move, double-click to fit. North (+x) is up, east (+y) is right. Heights are above road level.</div>
+  </details>
+
+  <details class="sec" data-sec="simulator"><summary>Simulator</summary>
+  <div><span class="pill" id="p-airsim"><span class="dot"></span>AirSim (drones)</span><span class="pill" id="p-carla"><span class="dot"></span>CARLA (cars, signals)</span></div>
+  <div class="sub" id="counts"></div>
+  <ul class="notes" id="notes"></ul>
+  <div class="sub" id="subtitle"></div>
+  </details>
+</aside>
+
+<footer>
+  <span id="f-source">source –</span><span id="f-record"></span><span id="f-updated"></span><span class="spacer"></span><span id="f-local"></span>
+</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const canvas = $("c"), ctx = canvas.getContext("2d");
+const S = { map: null, base: null, view: { cx: 0, cy: 0, scale: 1 }, fitted: false, mouse: null, trails: new Map(),
+            state: { connected: { airsim: false, carla: false }, drones: [], actors: [], lights: [], notes: [] },
+            items: new Map(), selected: null, follow: false, query: "",
+            layers: { places: true, routes: true, tracks: true, trails: false, labels: true } };
+let colours = {};
+
+function readColours() {
+  const cs = getComputedStyle(document.documentElement);
+  const names = ["ground", "road", "grid", "gridtext", "building-lo", "building-hi", "veg-lo", "veg-hi", "pole", "other",
+                 "parked", "drone", "car", "walker", "select", "red", "yellow", "green", "off", "ink", "panel", "muted", "line",
+                 "accent", "place"];
+  colours = Object.fromEntries(names.map(n => [n, cs.getPropertyValue("--" + n).trim()]));
+}
+function rgb(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function mix(a, b, t) { return [0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * t)); }
+function bytes(b64) { const bin = atob(b64), out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+
+// The display frame: the drones' own (AirSim's x north, y east) when the frame file is there, else the map's.
+function shown(x, y) { const f = S.map.frame; return f ? [x - f[0], y - f[1]] : [x, y]; }
+function fromShown(x, y) { const f = S.map && S.map.frame; return f ? [x + f[0], y + f[1]] : [x, y]; }
+function toScreen(x, y) { const v = S.view; return [(y - v.cy) * v.scale + canvas.clientWidth / 2, (v.cx - x) * v.scale + canvas.clientHeight / 2]; }
+function toMap(px, py) { const v = S.view; return [v.cx - (py - canvas.clientHeight / 2) / v.scale, v.cy + (px - canvas.clientWidth / 2) / v.scale]; }
+function cellIndex(x, y) {
+  const m = S.map, ix = Math.floor((x - m.x_min) / m.cell_m), iy = Math.floor((y - m.y_min) / m.cell_m);
+  return ix >= 0 && iy >= 0 && ix < m.nx && iy < m.ny ? ix * m.ny + iy : -1;
+}
+
+function buildBase() {
+  const m = S.map, img = new ImageData(m.ny, m.nx), d = img.data;
+  const ground = rgb(colours.ground), road = rgb(colours.road);
+  const flat = c => [rgb(c), rgb(c), 1];
+  const ramps = [null, [rgb(colours["building-lo"]), rgb(colours["building-hi"]), 40],
+                 [rgb(colours["veg-lo"]), rgb(colours["veg-hi"]), 20], flat(colours.pole), flat(colours.other), flat(colours.parked)];
+  const put = (ix, iy, c) => { const o = ((m.nx - 1 - ix) * m.ny + iy) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; };
+  for (let ix = 0; ix < m.nx; ix++) for (let iy = 0; iy < m.ny; iy++) put(ix, iy, ground);
+  for (let i = 0; i < m.roads.length; i += 2) {
+    const ix = Math.floor((m.roads[i] - m.x_min) / m.cell_m), iy = Math.floor((m.roads[i + 1] - m.y_min) / m.cell_m);
+    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++)         // ~5 m: a street, not a thread
+      if (ix + a >= 0 && iy + b >= 0 && ix + a < m.nx && iy + b < m.ny) put(ix + a, iy + b, road);
+  }
+  for (let ix = 0; ix < m.nx; ix++) for (let iy = 0; iy < m.ny; iy++) {
+    const k = m.kind[ix * m.ny + iy];
+    if (!k) continue;
+    const height = (m.top[ix * m.ny + iy] - 1) / 10, [lo, hi, full] = ramps[k];
+    put(ix, iy, mix(lo, hi, Math.min(1, Math.max(0, height / full))));
+  }
+  S.base = new OffscreenCanvas(m.ny, m.nx);
+  S.base.getContext("2d").putImageData(img, 0, 0);
+}
+
+// A window with no size yet (a hidden tab, a pane not shown) has nothing to fit to: `fitted` stays false and the
+// first resize that gives it a size fits then. Nothing is drawn, and no loop runs, on a canvas of no size.
+function visible() { return canvas.clientWidth > 0 && canvas.clientHeight > 0; }
+function fit() {
+  if (!S.map || !visible()) { S.fitted = false; return; }
+  const m = S.map, w = m.ny * m.cell_m, h = m.nx * m.cell_m;
+  S.view.cx = m.x_min + h / 2; S.view.cy = m.y_min + w / 2;
+  S.view.scale = Math.min(canvas.clientWidth / w, canvas.clientHeight / h) * 0.98;
+  S.fitted = true;
+}
+function resize() {
+  const r = window.devicePixelRatio || 1;
+  canvas.width = Math.round(canvas.clientWidth * r); canvas.height = Math.round(canvas.clientHeight * r);
+  if (!S.fitted) { fit(); readout(); }
+  draw();
+}
+
+// ------------------------------------------------------------------ what can be found
+// One list of everything with a key: drones, cars, walkers, signals, parked vehicles. `text` is what search reads.
+function describe(kind, o) {
+  if (kind === "drone") return { title: o.id, what: "drone", text: `${o.id} drone airsim multirotor` };
+  if (kind === "car" || kind === "walker") {
+    const name = [o.make, o.model].filter(Boolean).join(" ") || o.type || kind;
+    return { title: `${name} #${o.id}`, what: kind === "car" ? (o.colour_name ? `${o.colour_name} car` : "car") : "walker",
+             text: `${o.id} #${o.id} ${kind} ${o.type} ${o.make} ${o.model} ${o.colour_name} ${o.role} vehicle` };
+  }
+  if (kind === "light") return { title: `Signal #${o.id}`, what: o.state.toLowerCase(), text: `${o.id} #${o.id} light signal traffic ${o.state}` };
+  if (kind === "asset") return { title: o.id, what: `mission ${o.vkind}`, text: `${o.id} mission ${o.vkind} asset` };
+  if (kind === "place") return { title: o.id, what: "patrol place", text: `${o.id} place patrol` };
+  return { title: o.name, what: `parked ${o.label.toLowerCase()}`, text: `${o.name} parked static prop ${o.label} vehicle` };
+}
+function rebuildItems() {
+  const items = new Map();
+  const add = (kind, o) => items.set(o.key, Object.assign({ kind, o }, describe(kind, o)));
+  S.state.drones.forEach(o => add("drone", o));
+  S.state.actors.forEach(o => add(o.kind, o));
+  S.state.lights.forEach(o => add("light", o));
+  if (S.map) S.map.parked.forEach(o => add("parked", o));
+  const md = (typeof M !== "undefined" && M.data) || {};
+  if (S.map && S.map.frame) {
+    Object.entries(md.vehicles || {}).forEach(([id, v]) => {
+      if (!v.pos) return;
+      const [x, y] = fromShown(v.pos[0], v.pos[1]);
+      add("asset", { key: "asset:" + id, id, x, y, v, vkind: v.kind });
+    });
+    Object.entries(md.places || {}).forEach(([id, p]) => {
+      const [x, y] = fromShown(p.x, p.y);
+      add("place", { key: "place:" + id, id, x, y, p });
+    });
+  }
+  S.items = items;
+}
+function matches() {
+  const words = S.query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return [...S.items.values()].filter(it => { const t = it.text.toLowerCase(); return words.every(w => t.includes(w)); });
+}
+function chipColour(it) {
+  if (it.kind === "drone") return colours.drone;
+  if (it.kind === "car") return it.o.colour ? `rgb(${it.o.colour.join(",")})` : colours.car;
+  if (it.kind === "walker") return colours.walker;
+  if (it.kind === "asset") return it.o.vkind === "car" ? colours.car : colours.drone;
+  if (it.kind === "place") return colours.place;
+  if (it.kind === "light") return colours[it.o.state.toLowerCase()] || colours.off;
+  return colours.parked;
+}
+function showResults() {
+  const found = matches(), list = $("results");
+  const shape = S.selected + "|" + found.slice(0, 40).map(it => `${it.o.key}/${it.title}/${it.what}`).join("|");
+  if (list.dataset.shape === shape && S.query.trim()) return;          // nothing to redraw: leave the buttons alone
+  list.dataset.shape = shape;
+  list.replaceChildren(...found.slice(0, 40).map(it => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    const chip = document.createElement("span"); chip.className = "chip"; chip.style.background = chipColour(it);
+    const name = document.createElement("span"); name.className = "name"; name.textContent = it.title;
+    const what = document.createElement("span"); what.className = "what"; what.textContent = it.what;
+    b.append(chip, name, what); b.type = "button";
+    if (it.o.key === S.selected) b.setAttribute("aria-current", "true");
+    b.addEventListener("click", () => select(it.o.key, true));
+    li.append(b); return li;
+  }));
+  $("resultNote").textContent = !S.query.trim() ? "Type a name, an ID, a make or model, a colour, or “parked”, “light”, “drone”."
+    : !found.length ? "Nothing on the map matches." : found.length > 40 ? `Showing 40 of ${found.length}; type more to narrow it.` : "";
+}
+
+function select(key, centre) {
+  S.selected = key;
+  const it = key && S.items.get(key);
+  if (it && centre && S.fitted) { S.view.cx = it.o.x; S.view.cy = it.o.y; if (S.view.scale < 3) S.view.scale = 3; }
+  if (!key) S.follow = false;
+  showCard(); showResults(); draw();
+}
+function showCard() {
+  const card = $("card"), it = S.selected && S.items.get(S.selected);
+  $("noCard").hidden = Boolean(S.selected);
+  card.hidden = !S.selected;
+  if (!S.selected) return;
+  const h = document.createElement("h3"), dl = document.createElement("dl");
+  const row = (k, v) => { if (v === "" || v === null || v === undefined) return; const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; dl.append(dt, dd); };
+  if (!it) {
+    h.textContent = S.selected.split(":").slice(1).join(":");
+    row("Status", "no longer on the map (it left, or the simulator stopped)");
+  } else if (it.kind === "asset") {
+    const v = it.o.v;
+    h.textContent = it.o.id;
+    row("Kind", `mission ${v.kind}`);
+    if (v.kind !== "car" && v.battery != null) row("Battery", `${v.battery.toFixed(1)} %`);
+    row("Now", choiceText(v));
+    row("Position (drones' frame)", `x ${v.pos[0].toFixed(1)}, y ${v.pos[1].toFixed(1)}${v.kind !== "car" ? `, ${v.pos[2].toFixed(1)} m up` : ""}`);
+    row("In the air", v.kind === "car" ? "no (on the roads)" : v.airborne ? "yes" : "no");
+    row("Choices so far", String(v.choices));
+    const said = ((M.data || {}).messages || []).filter(m => m.from === it.o.id).slice(-3).map(m => `${hms(m.at_s)} → ${m.to}: ${m.text}`);
+    if (said.length) row("Last said", said.join("  |  "));
+  } else if (it.kind === "place") {
+    const p = it.o.p;
+    h.textContent = it.o.id;
+    row("Kind", "patrol place");
+    row("Team visits", String(p.visits));
+    row("Since the last visit", p.since_s == null ? "not yet visited" : `${p.since_s} s`);
+    row("Held by", p.holder || "nobody now");
+    row("Position (drones' frame)", `x ${p.x.toFixed(1)}, y ${p.y.toFixed(1)}`);
+  } else {
+    const o = it.o, [x, y] = shown(o.x, o.y);
+    h.textContent = it.title;
+    row("ID", it.kind === "parked" ? o.name : String(o.id));
+    row("Kind", it.kind === "parked" ? `parked ${o.label.toLowerCase()} (part of the town; never moves)` : it.kind === "light" ? "traffic signal" : it.kind);
+    if (it.kind === "car" || it.kind === "walker") { row("Make", o.make); row("Model", o.model); row("Colour", o.colour_name ? `${o.colour_name} (${o.colour.join(", ")})` : ""); row("Role", o.role); row("Blueprint", o.type); }
+    if (it.kind === "light") { row("Showing", o.state); row("Changes", o.frozen ? "frozen: it will not change" : o.seconds_left === null ? "not known" : `to ${o.next} in ${o.seconds_left.toFixed(1)} s`); }
+    row(S.map.frame ? "Position (drones' frame)" : "Position (map frame)", `x ${x.toFixed(1)}, y ${y.toFixed(1)}`);
+    if (it.kind === "drone") row("AirSim NED", o.ned.map(v => v.toFixed(1)).join(", "));
+    if (o.height_m !== undefined) row(it.kind === "parked" ? "Top" : "Height", `${o.height_m.toFixed(1)} m above road level`);
+    if (o.speed !== undefined) row("Speed", `${o.speed.toFixed(1)} m/s`);
+    if (it.kind !== "parked" && it.kind !== "light") row("Heading", `${o.yaw.toFixed(0)}°`);
+  }
+  const actions = document.createElement("div"); actions.className = "actions";
+  if (it && (it.kind === "drone" || it.kind === "car" || it.kind === "walker" || it.kind === "asset")) {
+    const label = document.createElement("label"), box = document.createElement("input");
+    box.type = "checkbox"; box.checked = S.follow; box.addEventListener("change", () => { S.follow = box.checked; draw(); });
+    label.append(box, " Keep it centred"); actions.append(label);
+  }
+  const clear = document.createElement("button"); clear.type = "button"; clear.textContent = "Deselect"; clear.addEventListener("click", () => select(null));
+  actions.append(clear);
+  // On a poll only the numbers change: the buttons are left as they are, so a click in progress is never lost.
+  const shape = `${S.selected}|${it ? it.kind : "gone"}`;
+  if (card.dataset.shape === shape && card.children.length === 3) { card.children[0].textContent = h.textContent; card.children[1].replaceWith(dl); }
+  else { card.replaceChildren(h, dl, actions); card.dataset.shape = shape; }
+}
+
+// ------------------------------------------------------------------ drawing
+function drawGrid() {
+  const W = canvas.clientWidth, H = canvas.clientHeight, s = S.view.scale;
+  const step = [5, 10, 20, 50, 100, 200, 500].find(v => v * s >= 70) || 1000;
+  const f = S.map.frame || [0, 0], [xa, ya] = toMap(0, H), [xb, yb] = toMap(W, 0);
+  if (![xa, ya, xb, yb].every(Number.isFinite) || (xb - xa) / step > 500 || (yb - ya) / step > 500) return;
+  ctx.strokeStyle = colours.grid; ctx.fillStyle = colours.gridtext; ctx.lineWidth = 1;
+  ctx.font = "11px system-ui, sans-serif"; ctx.textBaseline = "top";
+  for (let v = Math.ceil((xa - f[0]) / step) * step; v <= xb - f[0]; v += step) {
+    const y = Math.round(toScreen(v + f[0], 0)[1]) + 0.5;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    ctx.fillText("x " + v, 4, y + 2);
+  }
+  for (let v = Math.ceil((ya - f[1]) / step) * step; v <= yb - f[1]; v += step) {
+    const x = Math.round(toScreen(0, v + f[1])[0]) + 0.5;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    ctx.fillText("y " + v, x + 3, 4);
+  }
+}
+function label(text, x, y, colour) {
+  ctx.font = "600 12px system-ui, sans-serif"; ctx.textBaseline = "middle";
+  const w = ctx.measureText(text).width;
+  ctx.fillStyle = colours.panel; ctx.globalAlpha = 0.88; ctx.fillRect(x - 3, y - 9, w + 6, 18); ctx.globalAlpha = 1;
+  ctx.fillStyle = colour; ctx.fillText(text, x, y);
+}
+function box(o, halfLong, halfWide, fill, stroke, width) {          // a rectangle at o, long axis along its heading
+  const [px, py] = toScreen(o.x, o.y), s = S.view.scale;
+  ctx.save(); ctx.translate(px, py); ctx.rotate(o.yaw * Math.PI / 180);      // heading 0 is north = up the screen
+  const l = Math.max(4, halfLong * s), b = Math.max(2.5, halfWide * s);
+  if (fill) { ctx.fillStyle = fill; ctx.fillRect(-b, -l, 2 * b, 2 * l); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.strokeRect(-b, -l, 2 * b, 2 * l); }
+  ctx.restore();
+}
+function draw() {
+  const r = window.devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
+  ctx.setTransform(r, 0, 0, r, 0, 0);
+  ctx.fillStyle = colours.ground; ctx.fillRect(0, 0, W, H);
+  if (!S.map || !S.fitted || !visible()) return;
+  const m = S.map, st = S.state, s = S.view.scale;
+  const sel = S.selected && S.items.get(S.selected);
+  if (sel && S.follow) { S.view.cx = sel.o.x; S.view.cy = sel.o.y; }
+  const [x0, y0] = toScreen(m.x_min + m.nx * m.cell_m, m.y_min);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(S.base, x0, y0, m.ny * m.cell_m * s, m.nx * m.cell_m * s);
+  drawGrid();
+
+  for (const p of m.parked) box(p, p.hx, p.hy, null, colours.parked, 1.5);      // outlined, never filled: it does not move
+
+  for (const l of st.lights) {
+    const [px, py] = toScreen(l.x, l.y), c = colours[l.state.toLowerCase()] || colours.off;
+    ctx.fillStyle = c; ctx.strokeStyle = colours.panel; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(px, py, 5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    if (s >= 2.5 && l.seconds_left !== null) {
+      ctx.font = "600 11px system-ui, sans-serif"; ctx.textBaseline = "middle"; ctx.fillStyle = colours.ink;
+      ctx.fillText(l.seconds_left.toFixed(0), px + 8, py);
+    }
+  }
+  for (const a of st.actors) {
+    if (a.kind === "car") box(a, 2.3, 1.0, a.colour ? `rgb(${a.colour.join(",")})` : colours.car, colours.ink, 1.2);
+    else { const [px, py] = toScreen(a.x, a.y); ctx.fillStyle = colours.walker; ctx.strokeStyle = colours.panel; ctx.lineWidth = 1;
+           ctx.beginPath(); ctx.arc(px, py, 3.5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+  }
+  for (const d of st.drones) {
+    const trail = S.trails.get(d.id) || [];
+    ctx.strokeStyle = colours.drone; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.55; ctx.beginPath();
+    trail.forEach(([x, y], i) => { const [px, py] = toScreen(x, y); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+    ctx.stroke(); ctx.globalAlpha = 1;
+    const [px, py] = toScreen(d.x, d.y);
+    ctx.save(); ctx.translate(px, py); ctx.rotate(d.yaw * Math.PI / 180);
+    ctx.fillStyle = colours.drone; ctx.strokeStyle = colours.panel; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(7, 8); ctx.lineTo(0, 4); ctx.lineTo(-7, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    if (d.key !== S.selected) label(`${d.id}  ${d.height_m.toFixed(1)} m`, px + 12, py, colours.drone);
+  }
+  drawMission();
+  if (sel) {                                                                    // the selected one: a ring and its ID
+    const [px, py] = toScreen(sel.o.x, sel.o.y);
+    ctx.strokeStyle = colours.select; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(px, py, 15, 0, 2 * Math.PI); ctx.stroke();
+    const extra = sel.kind === "drone" ? `  ${sel.o.height_m.toFixed(1)} m` : sel.kind === "light" && sel.o.seconds_left !== null ? `  ${sel.o.state} ${sel.o.seconds_left.toFixed(0)} s` : "";
+    label(sel.title + extra, px + 20, py, colours.select);
+  }
+}
+
+function placeColour(p) {
+  if (p.since_s == null) return colours.off;
+  return p.since_s > 600 ? colours.red : p.since_s > 300 ? colours.yellow : colours.green;
+}
+function drawMission() {
+  const md = (typeof M !== "undefined" && M.data) || {};
+  if (!S.map || !S.map.frame || !md.source || (S.missionMap && S.map.name !== S.missionMap)) return;
+  const places = md.places || {}, L = S.layers;
+  if (L.places) for (const [id, p] of Object.entries(places)) {
+    const [x, y] = fromShown(p.x, p.y), [px, py] = toScreen(x, y), c = placeColour(p);
+    ctx.save(); ctx.translate(px, py); ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = c; ctx.globalAlpha = 0.22; ctx.fillRect(-11, -11, 22, 22); ctx.globalAlpha = 1;
+    ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.strokeRect(-7, -7, 14, 14); ctx.restore();
+    if (L.labels) label(`${id}${p.since_s != null ? "  " + ms(p.since_s) : ""}`, px + 13, py, c);
+  }
+  for (const [id, v] of Object.entries(md.vehicles || {})) {
+    if (!v.pos) continue;
+    const c = v.kind === "car" ? colours.car : colours.drone, [x, y] = fromShown(v.pos[0], v.pos[1]), [px, py] = toScreen(x, y);
+    if (L.tracks && v.tracks && v.tracks.length) {                 // each leg as planned and sent; older ones fainter
+      ctx.strokeStyle = c; ctx.setLineDash([]); ctx.lineJoin = "round";
+      v.tracks.forEach((leg, i) => {
+        const age = (v.tracks.length - 1 - i) / Math.max(1, v.tracks.length - 1);
+        ctx.globalAlpha = i === v.tracks.length - 1 ? 0.9 : 0.12 + 0.38 * (1 - age);
+        ctx.lineWidth = i === v.tracks.length - 1 ? 2.2 : 1.4;
+        ctx.beginPath();
+        leg.forEach(([tx, ty], j) => { const [a, b] = fromShown(tx, ty), [sx, sy] = toScreen(a, b); j ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); });
+        ctx.stroke();
+      });
+      ctx.globalAlpha = 1;
+    }
+    if (L.trails && v.trail && v.trail.length > 1) {
+      ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.globalAlpha = 0.22; ctx.setLineDash([]); ctx.beginPath();
+      v.trail.forEach(([tx, ty], i) => { const [a, b] = fromShown(tx, ty), [sx, sy] = toScreen(a, b); i ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); });
+      ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    const target = v.tool === "go_to" && v.parameters && typeof v.parameters.target === "string" && places[v.parameters.target];
+    if (L.routes && target) {
+      const [tx, ty] = toScreen(...fromShown(target.x, target.y));
+      ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]); ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = c; ctx.strokeStyle = colours.panel; ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (v.kind === "car") ctx.rect(px - 6, py - 6, 12, 12); else ctx.arc(px, py, 7, 0, 2 * Math.PI);
+    ctx.fill(); ctx.stroke();
+    if (v.kind !== "car" && v.airborne) { ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(px, py, 11, 0, 2 * Math.PI); ctx.stroke(); }
+    if (L.labels && "asset:" + id !== S.selected)
+      label(`${id}${v.kind !== "car" && v.battery != null ? "  " + v.battery.toFixed(0) + "%" : ""}`, px + 14, py - 12, c);
+  }
+}
+
+function readout() {
+  if (!S.map || !S.fitted) return;
+  const out = $("readout");
+  if (!S.mouse) { out.textContent = "Move over the map to read a position; click anything to see its ID."; return; }
+  const [x, y] = toMap(S.mouse[0], S.mouse[1]), [dx, dy] = shown(x, y), c = cellIndex(x, y);
+  out.replaceChildren();
+  const add = (text, bold) => { const e = document.createElement(bold ? "b" : "span"); e.textContent = text; out.append(e); };
+  add(`x ${dx.toFixed(1)}, y ${dy.toFixed(1)}`, true);
+  add(S.map.frame ? " (drones' frame)  " : " (map frame)  ");
+  if (c < 0) { add("outside the map"); return; }
+  const top = S.map.top[c];
+  add(top ? `${S.map.kinds[S.map.kind[c]]}, top ${((top - 1) / 10).toFixed(1)} m` : "open ground");
+}
+
+function pick(px, py) {                                    // what is under the pointer: what moves first, then signals, then parked
+  let best = null, bestD = 16;
+  const near = (o, key, bonus) => { const [sx, sy] = toScreen(o.x, o.y), d = Math.hypot(sx - px, sy - py) - bonus; if (d < bestD) { bestD = d; best = key; } };
+  S.state.drones.forEach(o => near(o, o.key, 6));
+  S.state.actors.forEach(o => near(o, o.key, 4));
+  S.state.lights.forEach(o => near(o, o.key, 0));
+  for (const it of S.items.values()) if (it.kind === "asset") near(it.o, it.o.key, 6);
+  if (!best) for (const it of S.items.values()) if (it.kind === "place") near(it.o, it.o.key, 2);
+  if (!best) S.map.parked.forEach(o => { const [sx, sy] = toScreen(o.x, o.y); if (Math.hypot(sx - px, sy - py) <= Math.max(10, Math.max(o.hx, o.hy) * S.view.scale)) best = best || o.key; });
+  return best;
+}
+
+function showState() {
+  const st = S.state;
+  $("p-airsim").classList.toggle("on", st.connected.airsim);
+  $("p-carla").classList.toggle("on", st.connected.carla);
+  $("notes").replaceChildren(...st.notes.map(n => { const li = document.createElement("li"); li.textContent = n; return li; }));
+  const cars = st.actors.filter(a => a.kind === "car").length, walkers = st.actors.length - cars;
+  const by = s => st.lights.filter(l => l.state === s).length;
+  const parts = [`${st.drones.length} drone${st.drones.length === 1 ? "" : "s"}`, `${cars} car${cars === 1 ? "" : "s"}`,
+                 `${walkers} walker${walkers === 1 ? "" : "s"}`,
+                 st.lights.length ? `${st.lights.length} signals (${by("Red")} red, ${by("Yellow")} yellow, ${by("Green")} green)` : "no signals seen",
+                 `${S.map ? S.map.parked.length : 0} parked vehicles`];
+  $("counts").textContent = parts.join(" · ");
+}
+
+async function poll() {
+  try {
+    const st = await (await fetch("state.json")).json();
+    st.lights = st.lights || [];
+    S.state = st;
+    for (const d of st.drones) {
+      const trail = S.trails.get(d.id) || [], last = trail[trail.length - 1];
+      if (!last || Math.hypot(last[0] - d.x, last[1] - d.y) > 0.3) trail.push([d.x, d.y]);
+      if (trail.length > 4000) trail.shift();
+      S.trails.set(d.id, trail);
+    }
+  } catch (e) {
+    S.state = { connected: { airsim: false, carla: false }, drones: [], actors: [], lights: [], notes: ["the viewer's own server (scripts/top_view.py) is not answering"] };
+  }
+  rebuildItems(); showState(); showCard(); if (S.query.trim()) showResults(); draw();
+}
+
+// ------------------------------------------------------------------ input
+let drag = null;
+canvas.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, moved: false }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("pointermove", e => {
+  const r = canvas.getBoundingClientRect(); S.mouse = [e.clientX - r.left, e.clientY - r.top];
+  if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+    if (drag.moved) { S.follow = false; S.view.cy -= dx / S.view.scale; S.view.cx += dy / S.view.scale; drag.x = e.clientX; drag.y = e.clientY; draw(); if (S.selected) showCard(); }
+  }
+  readout();
+});
+canvas.addEventListener("pointerup", e => {
+  const wasDrag = drag && drag.moved; drag = null;
+  if (wasDrag || !S.map || !S.fitted) return;
+  const r = canvas.getBoundingClientRect();
+  select(pick(e.clientX - r.left, e.clientY - r.top), false);
+});
+canvas.addEventListener("pointerleave", () => { S.mouse = null; readout(); });
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  if (!S.fitted) return;
+  const r = canvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, before = toMap(px, py);
+  S.view.scale = Math.max(0.2, Math.min(60, S.view.scale * Math.exp(-e.deltaY * 0.0015)));
+  const after = toMap(px, py);
+  S.view.cx += before[0] - after[0]; S.view.cy += before[1] - after[1];
+  draw(); readout();
+}, { passive: false });
+canvas.addEventListener("dblclick", () => { if (S.map) { S.follow = false; fit(); draw(); } });
+$("q").addEventListener("input", e => { S.query = e.target.value; showResults(); });
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") { const found = matches(); if (found.length) select(found[0].o.key, true); } });
+new ResizeObserver(resize).observe(canvas);       // also fires when a hidden pane is first shown; a window resize does not
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColours(); if (S.map) buildBase(); draw(); });
+
+// ------------------------------------------------------------------ the mission panel (mission.json, from the server)
+const M = { data: null, filter: "" };
+function ms(s) {                                         // minutes and seconds, for short spans: 9:27
+  s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+function hms(s) {
+  if (s == null) return "–:––:––";
+  s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}`;
+}
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function choiceText(v) {
+  if (!v.tool) return v.doing || "";
+  const p = v.parameters || {};
+  const t = Array.isArray(p.target) ? `[${p.target.join(", ")}]` : p.target;
+  return [v.tool.replace(/_/g, " "), t, p.speed_mps != null ? `at ${p.speed_mps} m/s` : "",
+          p.duration_s != null ? `${p.duration_s} s` : ""].filter(Boolean).join(" ");
+}
+function showMission() {
+  const d = M.data || {};
+  const where = $("m-where");
+  where.className = "where" + (d.source === "vega" ? " vega" : "") + (d.running ? " running" : "");
+  let text = "no mission";
+  if (d.source === "vega") {
+    const run = (d.jobs || []).filter(j => j.state === "R" && /^nav/.test(j.name || "")).map(j => `${j.id}${j.node ? " · " + j.node : ""}`);
+    text = `VEGA${run.length ? " · " + run.join(", ") : ""}`;
+  } else if (d.source === "laptop") text = "LAPTOP";
+  $("m-where-text").textContent = text + (d.source ? (d.running ? " · LIVE" : " · ENDED") : "");
+  $("m-clock").textContent = hms(d.mission_time_s);
+  $("m-drones").textContent = d.drones || 0; $("m-cars").textContent = d.cars || 0;
+  $("m-decisions").textContent = (d.decisions || 0).toLocaleString(); $("m-messages").textContent = (d.messages_total || 0).toLocaleString();
+  const vs = Object.entries(d.vehicles || {});
+  const bats = vs.filter(([, v]) => v.kind !== "car" && v.battery != null).map(([, v]) => v.battery);
+  const low = bats.length ? Math.min(...bats) : null, lb = $("m-lowbat");
+  lb.textContent = low == null ? "–" : `${low.toFixed(1)} %`; lb.className = "v" + (low == null ? "" : low < 22 ? " crit" : low < 35 ? " warn" : " good");
+  const ages = Object.values(d.places || {}).map(p => p.since_s).filter(x => x != null);
+  const stale = ages.length ? Math.max(...ages) : null, sv = $("m-stale");
+  sv.textContent = stale == null ? "–" : hms(stale); sv.className = "v" + (stale == null ? "" : stale > 600 ? " crit" : stale > 300 ? " warn" : " good");
+
+  $("m-assets").replaceChildren(...(vs.length ? vs.map(([name, v]) => {
+    const b = el("button", "asset" + (v.kind === "car" ? " car" : "")); b.type = "button";
+    if ("asset:" + name === S.selected) b.setAttribute("aria-current", "true");
+    const state = v.kind === "car" ? "ROAD" : v.airborne ? "AIR" : "PAD";
+    const row2 = el("div", "row2");
+    if (v.kind !== "car" && v.battery != null) {
+      const bar = el("span", "bat" + (v.battery < 22 ? " crit" : v.battery < 35 ? " low" : "")), fill = el("i");
+      fill.style.width = Math.max(0, Math.min(100, v.battery)) + "%"; bar.append(fill);
+      row2.append(bar, el("span", "pct", `${v.battery.toFixed(1)}%`));
+    }
+    row2.append(el("span", "ch", choiceText(v)));
+    b.append(el("span", "sym"), el("span", "nm", name), el("span", "st", state), row2);
+    b.addEventListener("click", () => { rebuildItems(); select("asset:" + name, true); });
+    return b;
+  }) : [el("div", "hint", d.source ? "No vehicle has decided yet." : "No mission running. Start one on the laptop or Vega; it appears here by itself.")]));
+
+  $("m-places").replaceChildren(...Object.entries(d.places || {}).map(([id, p]) => {
+    const c = el("button", "place" + (p.since_s > 600 ? " stale" : p.since_s > 300 ? " old" : "")); c.type = "button";
+    c.append(el("b", null, id), el("span", null, `${p.visits} visits`), el("span", null, p.since_s == null ? "never" : `${hms(p.since_s)} ago`));
+    c.addEventListener("click", () => { rebuildItems(); select("place:" + id, true); });
+    return c;
+  }));
+  $("m-note").textContent = [d.note, S.missionMap && S.map && S.map.name !== S.missionMap && d.source
+    ? `The mission flies in ${S.missionMap}; pick it in Map to see it on the map.` : ""].filter(Boolean).join(" ");
+
+  const board = $("board"), stick = board.scrollTop + board.clientHeight >= board.scrollHeight - 8;
+  const f = M.filter.toLowerCase();
+  const msgs = (d.messages || []).filter(m => !f || `${m.from} ${m.to} ${m.text}`.toLowerCase().includes(f));
+  $("m-count").textContent = d.messages_total ? `${d.messages_total}` : "";
+  board.replaceChildren(...(msgs.length ? msgs.map(m => {
+    const li = el("li");
+    li.append(el("span", "meta", hms(m.at_s)), " ", el("span", "from", m.from), " → ", el("span", "to", m.to),
+              el("br"), String(m.text));
+    return li;
+  }) : [el("li", "empty", d.source ? "No messages yet." : "Messages between the agents appear here when a mission runs.")]));
+  if (stick) board.scrollTop = board.scrollHeight;
+
+  const pick = $("m-pick"), opts = d.options || [];
+  const shape = JSON.stringify([d.selected, opts.map(o => [o.id, o.running])]);
+  if (pick.dataset.shape !== shape && document.activeElement !== pick) {        // never rebuilt while it is open
+    pick.dataset.shape = shape;
+    const label = o => {
+      const m = o.file.replace(/^nav-team-mock-/, "").replace(/\.progress\.jsonl$/, "").match(/^(\d{8})-(\d{2})(\d{2})\d{2}-?(.*)$/);
+      const name = m ? `${m[1].slice(4, 6)}-${m[1].slice(6, 8)} ${m[2]}:${m[3]} ${m[4] || ""}` : o.file;
+      return `${o.source.toUpperCase()} · ${name} · ${o.running ? "LIVE" : "ended"}`;
+    };
+    pick.replaceChildren(el("option", null, "AUTO · newest"), ...opts.map(o => { const e = el("option", null, label(o)); e.value = o.id; return e; }));
+    pick.firstChild.value = "auto";
+    pick.value = d.selected || "auto";
+  }
+  $("f-source").textContent = `SOURCE ${d.source ? d.source.toUpperCase() : "–"}`;
+  $("f-record").textContent = d.file ? `RECORD ${d.file}` : "";
+  $("f-updated").textContent = d.updated_s_ago != null ? `UPDATED ${d.updated_s_ago} s AGO` : "";
+  rebuildItems(); if (S.selected && (S.selected.startsWith("asset:") || S.selected.startsWith("place:"))) showCard();
+  draw();
+}
+async function pollMission() {
+  try { M.data = await (await fetch("mission.json", { cache: "no-store" })).json(); }
+  catch (e) { M.data = { source: null, note: "the viewer's server did not answer" }; }
+  showMission();
+}
+$("m-filter").addEventListener("input", e => { M.filter = e.target.value; showMission(); });
+$("m-pick").addEventListener("change", async e => {
+  try { await fetch("mission/select?id=" + encodeURIComponent(e.target.value), { cache: "no-store" }); } catch (err) { /* shown on the next poll */ }
+  M.data = null; showMission(); setTimeout(pollMission, 300);
+});
+document.querySelectorAll("[data-layer]").forEach(box => box.addEventListener("change", () => { S.layers[box.dataset.layer] = box.checked; draw(); }));
+setInterval(() => { $("f-local").textContent = new Date().toLocaleTimeString([], { hour12: false }) + " LOCAL"; }, 1000);
+pollMission(); setInterval(pollMission, 2000);
+
+// ------------------------------------------------------------------ theme and panel width (remembered in this browser)
+function remember(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* private window: not kept */ } }
+function recall(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+function applyTheme(mode) {
+  if (mode === "light" || mode === "dark") document.documentElement.dataset.theme = mode;
+  else { delete document.documentElement.dataset.theme; mode = "auto"; }
+  document.querySelectorAll("[data-theme-choice]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === mode)));
+  readColours(); if (S.map) buildBase(); draw();
+  remember("topview-theme", mode);
+}
+document.querySelectorAll("[data-theme-choice]").forEach(b => b.addEventListener("click", () => applyTheme(b.dataset.themeChoice)));
+
+// Two panels, each dragged by its inner edge: the assets on the left, the detail and comms on the right.
+const PANELS = { left: { bar: "lresizer", prop: "--left-w", key: "topview-left", def: 260, sign: 1 },
+                 right: { bar: "resizer", prop: "--side-w", key: "topview-side", def: 320, sign: -1 } };
+const PANEL_MIN = 220;
+function widthOf(p) { return parseInt(getComputedStyle(document.body).getPropertyValue(p.prop)) || p.def; }
+function setPanel(p, px) {
+  const w = Math.round(Math.max(PANEL_MIN, Math.min(px, window.innerWidth * 0.45)));
+  document.body.style.setProperty(p.prop, w + "px");
+  $(p.bar).setAttribute("aria-valuenow", String(w));
+  return w;
+}
+for (const p of Object.values(PANELS)) {
+  const bar = $(p.bar);
+  bar.addEventListener("pointerdown", e => {
+    e.preventDefault(); bar.setPointerCapture(e.pointerId);
+    bar.classList.add("dragging"); document.body.classList.add("resizing");
+  });
+  bar.addEventListener("pointermove", e => {
+    if (!bar.hasPointerCapture(e.pointerId)) return;
+    setPanel(p, p.sign > 0 ? e.clientX - 2 : window.innerWidth - e.clientX - 2);
+  });
+  const end = e => {
+    if (!bar.hasPointerCapture(e.pointerId)) return;
+    bar.releasePointerCapture(e.pointerId); bar.classList.remove("dragging"); document.body.classList.remove("resizing");
+    remember(p.key, String(widthOf(p)));
+  };
+  bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
+  bar.addEventListener("dblclick", () => remember(p.key, String(setPanel(p, p.def))));
+  bar.addEventListener("keydown", e => {
+    const step = e.shiftKey ? 60 : 20, grow = p.sign > 0 ? "ArrowRight" : "ArrowLeft", shrink = p.sign > 0 ? "ArrowLeft" : "ArrowRight";
+    if (e.key === grow) remember(p.key, String(setPanel(p, widthOf(p) + step)));
+    else if (e.key === shrink) remember(p.key, String(setPanel(p, widthOf(p) - step)));
+    else return;
+    e.preventDefault();
+  });
+  setPanel(p, Number(recall(p.key)) || p.def);
+}
+window.addEventListener("resize", () => Object.values(PANELS).forEach(p => setPanel(p, widthOf(p))));
+
+document.querySelectorAll("details.sec").forEach(d => {
+  const key = "topview-sec-" + d.dataset.sec, kept = recall(key);
+  if (kept === "open") d.open = true; else if (kept === "closed") d.open = false;
+  d.addEventListener("toggle", () => { remember(key, d.open ? "open" : "closed"); if (d.dataset.sec === "comms" && d.open) showMission(); });
+});
+function showPanel(side, on) {
+  document.body.classList.toggle("hide-" + side, !on);
+  document.querySelector(`[data-panel=${side}]`).setAttribute("aria-pressed", String(on));
+  remember("topview-panel-" + side, on ? "shown" : "hidden");
+}
+document.querySelectorAll("[data-panel]").forEach(b => {
+  b.addEventListener("click", () => showPanel(b.dataset.panel, document.body.classList.contains("hide-" + b.dataset.panel)));
+  showPanel(b.dataset.panel, recall("topview-panel-" + b.dataset.panel) !== "hidden");
+});
+
+async function loadMap(name) {
+  const m = await (await fetch(name ? "map.json?name=" + encodeURIComponent(name) : "map.json")).json();
+  if (m.error) throw new Error(m.error);
+  const raw = bytes(m.top); m.top = new Uint16Array(raw.buffer); m.kind = bytes(m.kind);
+  return m;
+}
+async function pickMap(name) {
+  $("readout").textContent = `Loading ${name}…`;
+  try {
+    const m = await loadMap(name);
+    S.map = m; S.fitted = false; S.selected = null;
+    document.title = `Top view · ${m.name}`;
+    $("title").textContent = `${m.name} · top view`;
+    $("subtitle").textContent = `${m.obstacles.toLocaleString()} static objects · ${m.nx} × ${m.ny} cells of ${m.cell_m} m · map ${m.sha256.slice(0, 12)}` +
+      (m.frame ? "" : " · no frame file: positions are in the map's own frame; drones and the mission are not shown");
+    buildBase(); fit(); resize(); rebuildItems(); showCard(); showResults(); showMission(); readout();
+    remember("topview-map", name);
+  } catch (e) {
+    $("readout").textContent = `${name} could not be loaded.`;
+  }
+}
+$("mappick").addEventListener("change", e => pickMap(e.target.value));
+
+(async function start() {
+  applyTheme(recall("topview-theme") || "auto");
+  try {
+    const list = await (await fetch("maps.json")).json();
+    S.missionMap = list.mission_map;
+    $("mappick").replaceChildren(...list.maps.map(n => { const o = el("option", null, n); o.value = n; return o; }));
+    const wanted = recall("topview-map");
+    $("mappick").value = list.maps.includes(wanted) ? wanted : list.default;
+  } catch (e) { /* an older server: the one map it serves */ }
+  try {
+    const wantedMap = $("mappick").value;
+    const m = await loadMap(wantedMap && wantedMap !== S.missionMap ? wantedMap : null);
+    S.map = m;
+    document.title = `Top view · ${m.name}`;
+    $("title").textContent = `${m.name} · top view`;
+    $("subtitle").textContent = `${m.obstacles.toLocaleString()} static objects · ${m.nx} × ${m.ny} cells of ${m.cell_m} m · map ${m.sha256.slice(0, 12)}` +
+      (m.frame ? "" : " · no frame file: positions are in the map's own frame and drones are not shown");
+    buildBase(); fit(); resize(); rebuildItems(); showState(); showResults(); readout();
+    poll(); setInterval(poll, 500);
+  } catch (e) {
+    $("readout").textContent = "The map could not be loaded from the viewer's server.";
+  }
+})();
+</script>
+</body>
+</html>

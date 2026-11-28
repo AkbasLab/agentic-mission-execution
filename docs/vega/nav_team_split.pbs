@@ -1,0 +1,135 @@
+#!/bin/bash
+# Map-navigation track: ONE team flight on SEVERAL Ollama servers (SERVERS, default 2; 4 = one per drone), one card
+# each, each answering one ask at a time. The drones are split between them in roster order (4 drones on 2: Drone1-2
+# on A, Drone3-4 on B; on 4: one each; agentic_nav.nav_ask SplitAsk), so drones waiting for answers are answered side
+# by side without a server ever answering two asks at once -- which the replay test (job 83088, 2026-11-22) found
+# changes the answers. Needs thinking time (THINK): without it the mock's clock stands still while a drone is asked
+# and no two ever wait at once. Modelled on nav_team_pair.pbs and replay_parallel.pbs (2026-11-23).
+#
+# The cards may be on more than one node (2026-11-23): each server is started on the node that holds its card (the
+# job's exec_gpus), by ssh for a node other than this one, and the flight reaches it by that node's name.
+#
+#   cd /scratch/chikhala
+#   qsub -l nodes=1:ppn=16:gpus=2,mem=128gb,walltime=10:00:00 \
+#        -v EXPECT=<commit>,MISSION=agentic_nav/missions/team_patrol_4h.toml,DRONES=4,BLOCK=<label>,START=0,THINK=10 \
+#        nav_team_split.pbs
+#   a server per drone, one node:  -l nodes=1:ppn=16:gpus=4,...                 -v ...,SERVERS=4
+#   a server per drone, two nodes: -l nodes=gpu01:ppn=8:gpus=3+gpu02:ppn=8:gpus=1,... -v ...,SERVERS=4
+#   a server setting to try:       -v ...,SERVER_ENV=OLLAMA_FLASH_ATTENTION=1
+#   a car in the team:             -v ...,MISSION=agentic_nav/missions/mixed_patrol_30min.toml,DRONES=2,CARS=1,SECTORS=1,SERVERS=3
+#
+#PBS -N nav-split
+#PBS -q gpuq
+#PBS -l nodes=1:ppn=16:gpus=2,mem=128gb,walltime=10:00:00
+#PBS -m abe
+#PBS -M chikhala@my.erau.edu
+#PBS -j oe
+
+set -u
+EXPECT=${EXPECT:?give EXPECT=<commit>}
+MISSION=${MISSION:-agentic_nav/missions/team_patrol_30min.toml}
+DRONES=${DRONES:-4}; BLOCK=${BLOCK:?give BLOCK=<label>}; START=${START:-}
+THINK=${THINK:?give THINK=<seconds>: several servers need thinking time}; AHEAD=${AHEAD:-}
+SERVERS=${SERVERS:-2}; SERVER_ENV=${SERVER_ENV:-}; CARS=${CARS:-0}; SECTORS=${SECTORS:-}; SHOW_BLOCKED=${SHOW_BLOCKED:-}; PROMPT_ORDER=${PROMPT_ORDER:-sorted}; BLOCKED_AT=${BLOCKED_AT:-now}; WAIT_TOOL=${WAIT_TOOL:-}; SHARE_PLANS=${SHARE_PLANS:-}; AGREE=${AGREE:-}; BID=${BID:-}; REBID=${REBID:-}; LAYERS=${LAYERS:-}; NO_LAYERS=${NO_LAYERS:-}; NO_LAYER_CLEAR_FIRST=${NO_LAYER_CLEAR_FIRST:-}
+A_PORT=${A_PORT:-11701}; B_PORT=${B_PORT:-11711}
+LLM=${LLM:-default}; CTX=${CTX:-8192}   # the model manifest in configs/llm/, and its num_ctx for the servers
+PORTS=("$A_PORT" "$B_PORT"); for i in $(seq 2 $((SERVERS - 1))); do PORTS+=($((A_PORT + 20 * i))); done
+JOB=${PBS_JOBID%%.*}
+ROOT=${ROOT:-/scratch/$USER}
+PY=${PY:-$ROOT/auv-venv/bin/python}
+OUT=${OUT:-$ROOT/auv-runs/nav-team}
+export OLLAMA_HOME=${OLLAMA_HOME:-/scratch/chikhala/ollama}
+export OLLAMA_MODELS=$OLLAMA_HOME/models
+export PATH=$OLLAMA_HOME/bin:$PATH
+export LD_LIBRARY_PATH=$OLLAMA_HOME/lib/ollama:${LD_LIBRARY_PATH:-}
+HERE=$(hostname -s)
+PIDS=""; REMOTE=""
+say() { echo "[$(date +%H:%M:%S)] $*"; }
+stop_remote() { for r in $REMOTE; do ssh -o BatchMode=yes "${r%%:*}" "kill ${r##*:}" 2>/dev/null; done; REMOTE=""; }
+stop() { say "STOPPED: $*"; [ -n "$PIDS" ] && kill $PIDS 2>/dev/null; stop_remote; exit 1; }
+on() {   # on <node> <command...>: here, or on that node by ssh
+  local node=$1; shift
+  if [ "$node" = "$HERE" ]; then bash -c "$*"; else ssh -o BatchMode=yes "$node" "$*"; fi
+}
+
+say "job $JOB on $HERE, GPU(s) ${CUDA_VISIBLE_DEVICES:-?}; mission $MISSION"
+say "one flight: $DRONES drones, $CARS cars${SECTORS:+, sectors suggested}, block $BLOCK${START:+, start seed $START}; thinking $THINK s${AHEAD:+, ahead $AHEAD s}; $SERVERS servers${SERVER_ENV:+; server setting $SERVER_ENV}"
+[ "$SERVERS" -le $((DRONES + CARS)) ] || stop "at most one server per vehicle"
+
+# 1. the code
+cd "$ROOT/auv" || stop "no $ROOT/auv"
+HEAD=$(git rev-parse HEAD); DIRTY=$(git status --porcelain)
+case "$HEAD" in "$EXPECT"*) ;; *) stop "the code is at $HEAD, not $EXPECT" ;; esac
+[ -z "$DIRTY" ] || stop "the tree is not clean: $DIRTY"
+say "code ${HEAD:0:8}, clean"
+WANT=$(grep -o "^num_ctx *= *[0-9]*" "configs/llm/$LLM.toml" | grep -o "[0-9]*$")
+[ "$WANT" = "$CTX" ] || stop "configs/llm/$LLM.toml has num_ctx ${WANT:-none}, not CTX=$CTX"
+say "model manifest $LLM, context $CTX"
+
+# 2. SERVERS idle, healthy GPUs among those given, on whichever nodes they are (exec_gpus: gpu01-gpu/2+gpu02-gpu/0)
+GIVEN=$(qstat -f "$PBS_JOBID" 2>/dev/null | tr -d ' \t\n' | grep -o 'exec_gpus=[a-z0-9/+-]*' | sed 's/^exec_gpus=//; s/[^0-9]*$//')
+[ -n "$GIVEN" ] || GIVEN=$(for g in ${CUDA_VISIBLE_DEVICES//,/ }; do echo -n "$HERE-gpu/$g+"; done)
+say "cards given: $GIVEN"
+PICKED=(); PNODE=()
+for spec in ${GIVEN//+/ }; do
+  node=${spec%%-gpu/*}; g=${spec##*/}
+  row=$(on "$node" "nvidia-smi --id=$g --query-gpu=uuid,memory.used --format=csv,noheader,nounits" 2>/dev/null | grep '^GPU-')
+  [ -n "$row" ] || { say "$node GPU $g does not answer: skipped"; continue; }
+  uuid=$(echo "$row" | cut -d, -f1); used=$(echo "$row" | cut -d, -f2 | tr -d ' ')
+  say "$node GPU $g: $uuid, $used MiB in use"
+  [ "$used" -lt 1000 ] && { PICKED+=("$uuid"); PNODE+=("$node"); }
+done
+[ "${#PICKED[@]}" -ge "$SERVERS" ] || stop "$SERVERS idle, healthy GPUs are needed; found ${#PICKED[@]}"
+
+# 3. Ollama's libraries, read first, on every node used
+for node in $(printf '%s\n' "${PNODE[@]:0:$SERVERS}" | sort -u); do
+  on "$node" "timeout 180 find $OLLAMA_HOME/lib/ollama -type f -exec cat {} + > /dev/null" \
+    || stop "reading Ollama's libraries on $node took over 180 s"
+done
+
+# 4. the servers, each answering ONE ask at a time; this node's on 127.0.0.1, another node's on all its addresses
+NAMES=(A B C D E F G H); LOGS=(); ADDR=(); HOSTS=""
+for i in $(seq 0 $((SERVERS - 1))); do
+  node=${PNODE[$i]}; port=${PORTS[$i]}; log=$OLLAMA_HOME/serve-nav-team-$BLOCK-${NAMES[$i]}-$JOB.log
+  bind=127.0.0.1; addr=127.0.0.1
+  [ "$node" = "$HERE" ] || { bind=0.0.0.0; addr=$node; }
+  pid=$(on "$node" "export OLLAMA_HOME=$OLLAMA_HOME OLLAMA_MODELS=$OLLAMA_MODELS PATH=$PATH LD_LIBRARY_PATH=$LD_LIBRARY_PATH; \
+    env $SERVER_ENV CUDA_VISIBLE_DEVICES=${PICKED[$i]} OLLAMA_HOST=$bind:$port OLLAMA_CONTEXT_LENGTH=$CTX OLLAMA_NUM_PARALLEL=1 \
+    nohup ollama serve > $log 2>&1 < /dev/null & echo \$!")
+  if [ "$node" = "$HERE" ]; then PIDS="$PIDS $pid"; else REMOTE="$REMOTE $node:$pid"; fi
+  LOGS+=("$log"); ADDR+=("$addr"); HOSTS="$HOSTS${HOSTS:+,}http://$addr:$port"
+  say "server ${NAMES[$i]} on $node, port $port, pid $pid"
+done
+check_server() {   # check_server <name> <address> <port> <log> <uuid>
+  for i in $(seq 60); do
+    grep -q 'msg="inference compute"' "$4" 2>/dev/null && curl -s "http://$2:$3/api/version" > /dev/null && break
+    sleep 5
+  done
+  grep 'msg="inference compute"' "$4" | grep -q 'library=CUDA' || stop "server $1 found no CUDA GPU"
+  grep 'msg="inference compute"' "$4" | grep -q 'library=cpu' && stop "server $1 reports the CPU"
+  grep 'msg="inference compute"' "$4" | grep -q "filter_id=$5" || stop "server $1 is not on its card $5"
+  say "server $1 $(curl -s "http://$2:$3/api/version") on CUDA, card $5"
+}
+for i in $(seq 0 $((SERVERS - 1))); do check_server "${NAMES[$i]}" "${ADDR[$i]}" "${PORTS[$i]}" "${LOGS[$i]}" "${PICKED[$i]}"; done
+
+# 5. warm-up, each
+for i in $(seq 0 $((SERVERS - 1))); do
+  a=${ADDR[$i]}; p=${PORTS[$i]}
+  curl -s "http://$a:$p/api/generate" -d '{"model":"llama3.3:70b","prompt":"ready","stream":false,"options":{"num_ctx":'"$CTX"',"num_predict":1,"temperature":0,"seed":0}}' \
+    | grep -q '"done":true' || stop "the warm-up request to $a:$p failed"
+  OLLAMA_HOST=$a:$p ollama ps | grep -q '100% GPU' || stop "the model on $a:$p is not wholly on its GPU"
+done
+say "all $SERVERS models warm"
+
+# 6. the flight
+mkdir -p "$OUT"
+$PY scripts/nav_team.py --drones "$DRONES" --policy ollama --ollama-host "$HOSTS" \
+    --mission "$MISSION" --block "$BLOCK" --out "$OUT" ${START:+--start-seed "$START"} --think-s "$THINK" \
+    ${AHEAD:+--ahead-s "$AHEAD"} --cars "$CARS" ${SECTORS:+--sectors} ${SHOW_BLOCKED:+--show-blocked} --prompt-order "$PROMPT_ORDER" --blocked-at "$BLOCKED_AT" ${WAIT_TOOL:+--wait-tool} ${SHARE_PLANS:+--share-plans} ${AGREE:+--agree} ${BID:+--bid} ${REBID:+--rebid} --llm "$LLM" ${LAYERS:+--layers} ${NO_LAYERS:+--no-layers} ${NO_LAYER_CLEAR_FIRST:+--no-layer-clear-first} < /dev/null > "$OUT/.$BLOCK-$JOB.out" 2>&1
+E=$?
+say "flight ($BLOCK) ended, exit $E; records: $(ls -t "$OUT"/*"$BLOCK"* 2>/dev/null | head -3 | tr '\n' ' ')"
+tail -5 "$OUT/.$BLOCK-$JOB.out"
+cp "${LOGS[@]}" "$OUT"/
+[ -n "$PIDS" ] && kill $PIDS 2>/dev/null
+stop_remote
+say "done"

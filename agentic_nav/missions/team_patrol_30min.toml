@@ -1,0 +1,34 @@
+# A team's patrol, thirty minutes: the rehearsal. The same places and the same battery as patrol_30min, flown by
+# several drones at once (scripts/nav_team.py --drones N), each with its own navigator, on ONE mission.
+#
+# Read strictly by agentic_nav/nav_mission.py (parse_mission). The text is what every drone's navigator is given.
+# It says what is wanted and nothing of who does what: that is the team's own business.
+#
+# 8 m/s is the speed routes are quoted at and the rule navigator flies at (the user's direction, 2026-11-15: high
+# speed). It is the fastest the guardian allows: a drone's running on past a waypoint was measured at 3, 5 and
+# 8 m/s and no faster. A navigator may still choose 3 or 5.
+#
+# THE BATTERY IS A MODEL, not a measurement: 0.03 % a second in the air and 0.004 % a metre; 0.5 % a second on the
+# pad. Each drone has its own battery and charges on its own pad.
+
+[mission]
+name = "team_patrol_30min"
+kind = "patrol"
+text = """
+You are a team of drones. Patrol the town together for thirty minutes. The places to watch are P01, P02, P05, P07,
+P09, P10, P12 and P13: between you, keep visiting them, so that no place goes long without a visit by one of you.
+Each battery charges only on its own drone's pad at home, so come home to charge when you need to, and go on.
+When the time is up, come home, land, and report.
+"""
+targets = ["P01", "P02", "P05", "P07", "P09", "P10", "P12", "P13"]
+speeds_mps = [3.0, 5.0, 8.0]
+speed_mps = 8.0             # the rule navigator's speed, and the speed route times are quoted at
+patrol_s = 1800.0
+deadline_s = 2700.0
+place_spacing_m = 60.0
+
+[battery]
+hover_drain_per_s = 0.03
+move_drain_per_m = 0.004
+reserve = 20.0
+charge_per_s = 0.5

@@ -1,0 +1,19 @@
+[12:47:53] job 83256 on gpu01, GPU(s) 3,2,1,0; mission agentic_nav/missions/team_patrol_4h.toml
+[12:47:53] one flight: 4 drones, block team4h-v16-t10-4-start0-per-drone, start seed 0; thinking 10 s; 4 servers on 11821 11831 11861 11881
+[12:47:53] code a0c1614f, clean
+[12:47:53] GPU 3: GPU-a41af134-bd51-e267-715b-b4df7b4aa9c6, 0 MiB in use
+[12:47:53] GPU 2: GPU-bdd6c61a-366b-c0fb-6b6f-b6513ee56717, 0 MiB in use
+[12:47:53] GPU 1: GPU-d8d03785-cfd6-71c9-4926-fee1818abbbf, 0 MiB in use
+[12:47:53] GPU 0: GPU-f3c0c8e0-beef-6777-d2bf-b5466ea2c30b, 0 MiB in use
+[12:48:09] server A {"version":"0.40.6"} on CUDA, card GPU-a41af134-bd51-e267-715b-b4df7b4aa9c6
+[12:48:09] server B {"version":"0.40.6"} on CUDA, card GPU-bdd6c61a-366b-c0fb-6b6f-b6513ee56717
+[12:48:09] server C {"version":"0.40.6"} on CUDA, card GPU-d8d03785-cfd6-71c9-4926-fee1818abbbf
+[12:48:09] server D {"version":"0.40.6"} on CUDA, card GPU-f3c0c8e0-beef-6777-d2bf-b5466ea2c30b
+[12:50:17] all 4 models warm
+[15:13:16] flight (team4h-v16-t10-4-start0-per-drone) ended, exit 0; records: /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-125021-team4h-v16-t10-4-start0-per-drone.jsonl /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-125021-team4h-v16-t10-4-start0-per-drone.md /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-125021-team4h-v16-t10-4-start0-per-drone.progress.jsonl 
+14598 s of the mock's clock.
+
+**Mission: MET** — every place visited, every drone to the end with its battery above its reserve, nothing touched but the ground, no two drones nearer than 3.9 m in the air, all landed on their pads.
+raw     : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-125021-team4h-v16-t10-4-start0-per-drone.jsonl
+summary : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-125021-team4h-v16-t10-4-start0-per-drone.md
+[15:13:16] done

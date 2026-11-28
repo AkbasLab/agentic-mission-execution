@@ -1,0 +1,28 @@
+{
+  "map": "Town04",
+  "airsim_zero_on_map": [
+    138.849,
+    -171.748,
+    2.901
+  ],
+  "rule": "ned = (x - ox, y - oy, -(z - oz))",
+  "objects_compared": 80,
+  "objects_agreeing": 80,
+  "tolerance_m": 0.05,
+  "vehicles_at_measurement": {
+    "Drone1": {
+      "ned": [
+        -0.001,
+        -0.0,
+        2.351
+      ],
+      "map": [
+        138.847,
+        -171.748,
+        0.55
+      ]
+    }
+  },
+  "measured": "2026-11-25T19:20:06-05:00",
+  "script": "scripts/frame_check.py"
+}

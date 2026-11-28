@@ -1,0 +1,1540 @@
+% =====================================================================
+%  Map Navigation in CarlaAir
+%  How the town is loaded, turned into a grid, planned on, guarded and watched
+%  Compile:  pdflatex -interaction=nonstopmode map-navigation.tex   (twice, for the contents and references)
+%  Figures:  python docs/map-navigation/make_figures.py             (no simulator; writes figures/)
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,calc,fit,backgrounds,decorations.pathreplacing,patterns}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepgfplotslibrary{fillbetween}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------------------------------------------------------- colours
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{muted}{HTML}{52514E}
+\definecolor{accent}{HTML}{1F4E79}
+\definecolor{good}{HTML}{2E7D32}
+\definecolor{warn}{HTML}{B36B00}
+\definecolor{bad}{HTML}{B3261E}
+\definecolor{shade}{HTML}{F2F4F7}
+\definecolor{rule}{HTML}{C8CDD4}
+% chart series: a fixed order, checked for colour-blind separation (blue, orange, aqua)
+\definecolor{s1}{HTML}{2A78D6}
+\definecolor{s2}{HTML}{EB6834}
+\definecolor{s3}{HTML}{1BAF7A}
+% the map's own colours, as the top view draws them
+\definecolor{bld}{HTML}{4A5568}
+\definecolor{bldlo}{HTML}{B9C0CC}
+\definecolor{veg}{HTML}{3F8F4A}
+\definecolor{pole}{HTML}{C77700}
+\definecolor{other}{HTML}{8D6FB5}
+\definecolor{parked}{HTML}{0E8A8A}
+\definecolor{road}{HTML}{C9CED7}
+\definecolor{blockedc}{HTML}{E34948}
+
+% ---------------------------------------------------------------- styling
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\large\bfseries\color{ink}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{ink}}{\thesubsubsection}{0.5em}{}
+\setlist[itemize]{leftmargin=1.3em,topsep=3pt,itemsep=2pt}
+\setlist[enumerate]{leftmargin=1.5em,topsep=3pt,itemsep=2pt}
+\captionsetup{font=small,labelfont={bf,color=accent}}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.18}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{accent}Map navigation in CarlaAir}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{14pt}
+
+% ---------------------------------------------------------------- code
+\lstdefinestyle{py}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{accent}\bfseries,
+  commentstyle=\color{muted}\itshape,
+  stringstyle=\color{good},
+  backgroundcolor=\color{shade},
+  frame=single, rulecolor=\color{rule},
+  framesep=5pt, xleftmargin=6pt, xrightmargin=2pt,
+  breaklines=true, showstringspaces=false, keepspaces=true, columns=fullflexible,
+}
+\lstdefinestyle{sh}{
+  language={},
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{shade},
+  frame=single, rulecolor=\color{rule},
+  framesep=5pt, xleftmargin=6pt, xrightmargin=2pt,
+  breaklines=true, showstringspaces=false, keepspaces=true, columns=fullflexible,
+}
+\lstset{style=py}
+\newcommand{\code}[1]{\texttt{\small\detokenize{#1}}}
+
+% ---------------------------------------------------------------- callouts
+\newcommand{\callout}[3]{%
+  \par\medskip\noindent
+  \begin{tikzpicture}
+    \node[inner sep=7pt, align=left, text width=\dimexpr\linewidth-20pt\relax,
+          fill=#1!7, draw=#1, line width=0.9pt, rounded corners=2pt] (box)
+      {\textbf{\color{#1}#2}\\[2pt]#3};
+  \end{tikzpicture}\par\medskip}
+
+\newcommand{\measured}{{\color{good}\textbf{[measured]}}}
+\newcommand{\notyet}{{\color{warn}\textbf{[not yet measured]}}}
+
+\tikzset{
+  box/.style={draw=accent, fill=accent!6, rounded corners=2pt, align=center, inner sep=5pt, font=\small, line width=0.7pt},
+  data/.style={draw=warn, fill=warn!8, rounded corners=2pt, align=center, inner sep=5pt, font=\small, line width=0.7pt},
+  sim/.style={draw=muted, fill=shade, rounded corners=2pt, align=center, inner sep=5pt, font=\small, line width=0.7pt},
+  flow/.style={-{Stealth[length=5pt]}, line width=0.7pt, draw=muted},
+  note/.style={font=\footnotesize, text=muted, align=left},
+}
+\pgfplotsset{
+  clean/.style={
+    axis lines=left, axis line style={draw=rule}, tick style={draw=rule},
+    tick label style={font=\footnotesize, text=muted}, label style={font=\small, text=muted},
+    ymajorgrids, grid style={draw=rule!55, line width=0.3pt},
+    legend style={draw=none, fill=none, font=\footnotesize, text=ink},
+  },
+}
+
+\input{figures/overlay.tex}
+
+% =====================================================================
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{1.6cm}
+{\color{accent}\rule{\linewidth}{1.4pt}}\\[8pt]
+{\Huge\bfseries Map Navigation in CarlaAir\par}
+\vspace{8pt}
+{\Large How a drone learns the town before it takes off\par}
+\vspace{8pt}
+{\color{accent}\rule{\linewidth}{1.4pt}}\\[16pt]
+
+\begin{tikzpicture}
+  \node[anchor=south west, inner sep=0] (img) {\includegraphics[width=0.62\linewidth]{figures/town.png}};
+  \begin{scope}[x={(img.south east)}, y={(img.north west)}]
+    \draw[white, line width=3.2pt, line join=round] \RouteOut;
+    \draw[s1, line width=1.8pt, line join=round] \RouteOut;
+    \draw[white, line width=3.2pt, line join=round, dash pattern=on 4pt off 3pt] \RouteBack;
+    \draw[s2, line width=1.6pt, line join=round, dash pattern=on 4pt off 3pt] \RouteBack;
+    \fill[white, draw=ink, line width=0.9pt] \PadUV circle[radius=2.6pt];
+    \fill[white, draw=ink, line width=0.9pt] \GoalUV circle[radius=2.6pt];
+    \path \PadUV coordinate (pad) \GoalUV coordinate (goal);
+    \node[font=\footnotesize\bfseries, anchor=north west, fill=white, inner sep=1.5pt] at ($(pad)+(0.012,-0.008)$) {pad};
+    \node[font=\footnotesize\bfseries, anchor=south west, fill=white, inner sep=1.5pt] at ($(goal)+(0.012,0.008)$) {goal};
+  \end{scope}
+\end{tikzpicture}
+
+\vspace{10pt}
+{\small Town10HD as the navigation grid sees it: 79{,}000 static objects exported from the simulator.\\
+The flight flown live on 11 November 2026: out (solid) and back (dashed), 570\,m in all.\par}
+
+\vfill
+{\large Agentic UAV coordination study \,\textbullet\, map-navigation track\par}
+\vspace{4pt}
+{\normalsize Theory, design, code and results \,\textbullet\, 12 November 2026\par}
+\vspace{4pt}
+{\small Code state: branch \code{SC}, commit \code{0ec033a}, freeze version 8\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{The idea in one page}
+
+A simulated town is not a surprise. CARLA~\cite{dosovitskiy2017carla} already holds every building, tree, pole, traffic light and bridge of
+Town10HD as geometry. Until this work, nothing in the study \emph{read} that geometry: the drones flew on open
+ground beside their pads, the mock simulator was an empty world, and the safety guardian knew about the mission's
+own lines on the map but not about a single wall.
+
+Map navigation changes that in four moves:
+
+\begin{enumerate}
+  \item \textbf{Load the map once.} A script asks the running simulator for every static object and writes them to
+        one file. From then on the simulator is not needed to know the town.
+  \item \textbf{Turn it into a grid.} The file becomes a grid of 1\,m squares, each holding one number: the height
+        of the tallest thing standing on it.
+  \item \textbf{Plan on the grid.} A route planner (A* and Dijkstra) finds the quickest path that keeps a safe
+        distance from everything, flying over what is low, round what is tall, and on a slant where a slant is
+        quicker.
+  \item \textbf{Check and watch.} The safety guardian refuses any path that is not clear, whoever proposed it; the
+        mock simulator gets the same town; and a separate top-view page shows the map, the drones, the cars and
+        the traffic signals live.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=7mm and 9mm]
+  \node[sim] (sim) {CarlaAir\\\footnotesize CARLA + AirSim\\\footnotesize Town10HD};
+  \node[box, right=of sim] (exp) {Export\\\footnotesize\code{export_map.py}};
+  \node[data, right=of exp] (map) {Map file\\\footnotesize 79{,}000 boxes};
+  \node[box, right=of map] (grid) {Height grid\\\footnotesize 649 $\times$ 542 cells};
+  \node[box, below=10mm of grid] (plan) {Route planner\\\footnotesize A*, Dijkstra, any height};
+  \node[box, left=of plan] (guard) {Guardian check\\\footnotesize\code{static_obstacle}};
+  \node[box, left=of guard] (mock) {Mock town\\\footnotesize same obstacles};
+  \node[box, left=of mock] (view) {Top view\\\footnotesize live monitor};
+  \node[data, below=10mm of guard] (fly) {Navigation flight: pad $\rightarrow$ goal $\rightarrow$ pad};
+  \draw[flow] (sim) -- (exp); \draw[flow] (exp) -- (map); \draw[flow] (map) -- (grid);
+  \draw[flow] (grid) -- (plan);
+  \draw[flow] (grid.south west) -- (guard.north east);
+  \draw[flow] (grid.south west) -- (mock.north east);
+  \draw[flow] (grid.south west) -- (view.north east);
+  \draw[flow] (plan) |- (fly); \draw[flow] (guard) -- (fly); \draw[flow] (mock) |- (fly);
+  \draw[flow, dashed] (sim.west) -- ++(-9mm,0) |- (view.west);
+  \node[note, anchor=east] at ($(sim.west)+(-10mm,-9mm)$) {live\\positions};
+\end{tikzpicture}
+\caption{The whole pipeline. The simulator is asked once for the map (top row); everything in the lower rows
+reads the same grid. The dashed line is the only live link: the top view polling positions.}
+\label{fig:pipeline}
+\end{figure}
+
+\callout{good}{What has been shown so far}{%
+On 11 November 2026 one drone flew from its pad across Town10HD to a road corner 272\,m away and back, on routes
+planned this way, in the real CarlaAir simulator: 570\,m at heights of 13--17\,m, among buildings and trees that
+reach 34\,m. It was flown four times; Section~\ref{sec:flight} tells all four, including the two that failed and why.}
+
+\section{Tools used}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Tool} & \textbf{What it is} & \textbf{What it does here} \\
+\midrule
+CarlaAir v0.1.7 & One Unreal Engine 4.26 world running CARLA 0.9.16 and AirSim 1.8.1 together & The simulator: the town, the cars, the drone \\
+CARLA Python API & Client library for the driving side & Read once for the map (static objects, road points); read live for cars, walkers and traffic signals \\
+AirSim Python API & Client library for the flying side & Flies the drone; read live for its position and collisions \\
+Python 3.10, NumPy & The project's language and array library & All of the code; the grid is a NumPy array \\
+Python standard library & \code{heapq}, \code{gzip}, \code{json}, \code{http.server} & The planner's priority queue, the map file, the top view's small web server \\
+HTML canvas + JavaScript & One page, no libraries & Draws the top view in a browser \\
+\code{unittest} & Python's test framework & 69 tests for this work; 1{,}491 in the whole suite \\
+Git, the freeze & Version control, and a digest of every file that decides a flight & Records exactly which code and which map a flight used \\
+\LaTeX{}, pgfplots, TikZ, Pillow & Typesetting and drawing & This document and its figures \\
+\bottomrule
+\end{tabularx}
+\caption{Everything this work is built from: CarlaAir~\cite{zeng2026carlaair}, which joins
+CARLA~\cite{dosovitskiy2017carla} and AirSim~\cite{shah2018airsim} in Unreal Engine~\cite{unreal}, and
+NumPy~\cite{harris2020numpy}. No third-party planning or navigation code is used: A*, Dijkstra, the grid and the
+smoothing are written from scratch from the published methods cited in Section~\ref{sec:theory} (the project's
+clean-room rule).}
+\end{table}
+
+% =====================================================================
+\section{Step 1: loading the map}
+\label{sec:map}
+
+\subsection{What the simulator is asked}
+
+\code{scripts/export_map.py} connects to the running simulator and makes three read-only requests:
+
+\begin{lstlisting}
+world = client.get_world()
+objects = world.get_environment_objects(carla.CityObjectLabel.Any)   # every static object
+roads = [w.transform.location for w in carla_map.generate_waypoints(2.0)]   # a road point every 2 m
+\end{lstlisting}
+
+It loads no map, spawns nothing and changes no setting. Each \emph{environment object} CARLA returns has a
+\textbf{label} (what kind of thing it is), a \textbf{name}, and a \textbf{bounding box}: a centre, three half-sizes
+and a rotation. That box is all the planner ever knows about the object.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrl@{\hspace{2em}}lrl@{}}
+\toprule
+\textbf{Label} & \textbf{Boxes} & \textbf{Treated as} & \textbf{Label} & \textbf{Boxes} & \textbf{Treated as} \\
+\midrule
+Vegetation & 62{,}187 & obstacle & Static & 680 & obstacle \\
+Buildings & 13{,}352 & obstacle & Dynamic & 679 & obstacle \\
+Poles & 880 & obstacle & Other & 321 & obstacle \\
+Traffic signs & 147 & obstacle & Fences, walls & 182 & obstacle \\
+Traffic lights & 62 & obstacle & Bridge & 10 & obstacle \\
+Cars, trucks, bikes & 47 & obstacle (parked props) & Sidewalks & 288 & ground$^{*}$ \\
+Roads, road lines & 99 & ground & Ground, terrain, water & 44 & ground \\
+\bottomrule
+\end{tabular}
+\caption{Town10HD's 79{,}000 static objects by label \measured. 78{,}552 of them are obstacles.
+$^{*}$One sidewalk and four rail-track boxes stand well above the road and are obstacles too (Section~\ref{sec:fixes}).}
+\end{table}
+
+\subsection{The map file}
+
+The result is one file, \code{maps/Town10HD.map.json.gz}: JSON, compressed, 2.8\,MB (14.5\,MB uncompressed).
+
+\begin{lstlisting}[style=sh]
+{"format": 1, "frame": "carla: x, y, z in metres, z up", "map": "Town10HD",
+ "source": {"exported": "2026-11-11T19:46:51-05:00", "server_version": "7a7fdb3-dirty", ...},
+ "objects": [{"label": "Buildings", "name": "ProceduralBuilding_99_Inst_9_0",
+              "center": [-105.0, -105.0, 5.9], "extent": [19.8, 19.8, 5.8], "rotation": [0.0, -25.0, 0.0]}, ...],
+ "roads": [[x, y, z], ...]}
+\end{lstlisting}
+
+Three design choices matter for a research artifact:
+
+\begin{itemize}
+  \item \textbf{Sorted, so the same town is the same bytes.} Objects are written in a fixed order and the
+        compressed file carries no time stamp.
+  \item \textbf{Named by its fingerprint.} The file's SHA-256 digest (\code{a02997590b53...}) is computed from its
+        contents, so it is the same whether the file is compressed or not. A flight's manifest names this digest,
+        and a map file that does not match is refused.
+  \item \textbf{Read strictly.} \code{agentic_nav/static_map.py} rejects a file with a wrong format number, a wrong
+        frame, a missing label, a negative size or a number that is not finite.
+\end{itemize}
+
+\subsection{From a box to a footprint}
+
+A box seen from above is a rectangle turned by its yaw angle: its \emph{footprint}. Its \emph{top} is its centre
+height plus its half-height. For a box lying level this is exact.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.9]
+  % level box, top view
+  \begin{scope}
+    \draw[rule] (-3.0,-1.9) rectangle (3.0,2.2);
+    \draw[bld, fill=bldlo, rotate=25, line width=0.8pt] (-2.0,-1.0) rectangle (2.0,1.0);
+    \draw[-{Stealth[length=4pt]}, accent, line width=0.8pt, rotate=25] (0,0) -- (2.0,0);
+    \draw[-{Stealth[length=4pt]}, accent, line width=0.8pt, rotate=25] (0,0) -- (0,1.0);
+    \node[font=\scriptsize, text=accent, rotate=25] at (0.75,0.62) {$e_x$};
+    \node[font=\scriptsize, text=accent] at (-0.62,0.45) {$e_y$};
+    \draw[muted, dashed] (0,0) -- (2.7,0);
+    \draw[muted] (2.35,0) arc[start angle=0, end angle=25, radius=2.35];
+    \node[font=\scriptsize, text=muted, anchor=west] at (2.4,0.48) {yaw};
+    \fill[ink] (0,0) circle[radius=1.3pt];
+    \node[font=\small, anchor=north] at (0,-2.0) {(a) a level box, from above};
+  \end{scope}
+  % tilted box, side view
+  \begin{scope}[xshift=7.4cm]
+    \draw[rule] (-3.0,-1.9) rectangle (3.0,2.2);
+    \draw[warn, dashed, line width=0.8pt] (-1.08,-1.42) rectangle (1.08,1.42);
+    \draw[bld, fill=bldlo, rotate=18, line width=0.8pt] (-0.6,-1.2) rectangle (0.6,1.2);
+    \node[font=\scriptsize, text=warn, anchor=east, align=right] at (-1.2,1.0) {upright box\\that holds it};
+    \node[font=\small, anchor=north] at (0,-2.0) {(b) a tilted box, from the side};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a) A level box is its own rectangle. (b) A tilted box is replaced by the upright box that holds all eight
+of its corners, so it can never be treated as smaller than it is.}
+\label{fig:box}
+\end{figure}
+
+For a box tilted by pitch $p$ and roll $r$ as well as yaw $y$, the eight corners are turned by the rotation
+$R = R_z(y)\,R_y(p)\,R_x(r)$ (Unreal's order; the yaw--pitch--roll convention of aircraft~\cite{beard2012small}). The half-sizes of the upright box that holds them are
+\begin{equation}
+  h_i \;=\; \sum_{j} \lvert R_{ij}\rvert \, e_j , \qquad i \in \{x, y, z\},
+\end{equation}
+and the code takes the largest value over both signs of $p$ and of $r$, so that reading a sign convention wrongly
+cannot shrink the box (\code{Box.spread}).
+
+\subsection{Three things the real data taught}
+\label{sec:fixes}
+
+The first version read the file in the obvious way. The real town corrected it three times:
+
+\begin{enumerate}
+  \item \textbf{Sheets stored on end.} Town10HD has meshes named \code{SM_Plane}: flat sheets up to 161\,m long,
+        stored standing upright and then rolled 90$^\circ$ to lie flat. Read naively, one of them was an 80\,m
+        tower blocking a 160\,m square. Read with the rule above, it is a flat sheet at ground level.
+  \item \textbf{Ground that is not on the ground.} A sidewalk mesh sits 9\,m up (a raised walkway) and rail-track
+        pieces at 7\,m. A ground-labelled box whose top is more than 1\,m above the nearest road point is
+        therefore an obstacle.
+  \item \textbf{Cars that never move.} 47 boxes are labelled Car, Truck, Motorcycle or Bicycle. They are parked
+        \emph{props}, part of the level, some of them on a roof 25\,m up. Moving vehicles are CARLA \emph{actors}
+        and are not in this file at all. The props stay on the map as obstacles, and the top view draws them as
+        their own kind so that a parked car is never mistaken for one being driven.
+\end{enumerate}
+
+% =====================================================================
+\section{Step 2: two coordinate frames}
+\label{sec:frames}
+
+The map file is in CARLA's frame. The drone is flown in AirSim's. They are the same Unreal world, so they can
+differ only in where zero is, and in the direction of the vertical axis. AirSim's is the north--east--down (NED)
+frame usual for aircraft~\cite{beard2012small}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.95]
+  % CARLA frame
+  \draw[-{Stealth[length=5pt]}, line width=0.9pt, accent] (0,0) -- (2.2,0) node[right, font=\small] {$y$ (east)};
+  \draw[-{Stealth[length=5pt]}, line width=0.9pt, accent] (0,0) -- (0,2.2) node[above, font=\small] {$x$ (north)};
+  \fill[accent] (0,0) circle[radius=2pt];
+  \node[font=\small, text=accent, anchor=north east, align=right] at (-0.15,-0.1) {CARLA zero\\[-1pt]{\footnotesize $z$ points \textbf{up}}};
+  % AirSim frame
+  \begin{scope}[shift={(7.6,1.7)}]
+    \draw[-{Stealth[length=5pt]}, line width=0.9pt, s2] (0,0) -- (2.2,0) node[right, font=\small] {$y$ (east)};
+    \draw[-{Stealth[length=5pt]}, line width=0.9pt, s2] (0,0) -- (0,2.2) node[above, font=\small] {$x$ (north)};
+    \fill[s2] (0,0) circle[radius=2pt];
+    \node[font=\small, text=s2, anchor=north west, align=left] at (0.15,-0.1) {AirSim zero (29.2\,m above the pad)\\[-1pt]{\footnotesize $z$ points \textbf{down} (NED)}};
+  \end{scope}
+  \draw[-{Stealth[length=5pt]}, line width=0.9pt, muted, dashed] (0,0) -- (7.6,1.7)
+    node[pos=0.55, above, sloped, font=\small, text=ink] {shift $(o_x,\,o_y,\,o_z)$};
+  \node[font=\small, text=ink] at (4.6,-0.75) {$(o_x,\,o_y,\,o_z) = (-172.197,\;183.859,\;27.638)$\,m, measured};
+\end{tikzpicture}
+\caption{The two frames share their horizontal directions. AirSim's zero is directly above the drone's pad, 29.2\,m up
+(27.6\,m above CARLA's zero level), and its vertical axis points down.}
+\label{fig:frames}
+\end{figure}
+
+So converting is a shift and one sign flip (\code{agentic_nav/frame.py}):
+\begin{equation}
+  x_{\text{NED}} = x - o_x, \qquad y_{\text{NED}} = y - o_y, \qquad z_{\text{NED}} = -(z - o_z).
+\end{equation}
+
+\subsection{Measuring the shift instead of assuming it}
+
+That the frames differ \emph{only} by a shift is a claim. \code{scripts/frame_check.py} tests it: it reads the
+position of the same static objects through both programs. Each object implies a shift
+$(x - x_{\text{NED}},\; y - y_{\text{NED}},\; z + z_{\text{NED}})$. If the claim holds, every object implies the
+same one; a flipped or swapped axis would make them disagree by as much as the objects are apart.
+
+\callout{good}{Result \measured}{%
+80 of 80 objects implied the same shift to within 5\,cm. Six examples, exactly as printed:\\[3pt]
+{\scriptsize\ttfamily\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+object & on the map $(x, y, z)$ & AirSim NED $(x, y, z)$ & zero it implies\\
+SM\_A01noBicyc2\_2535 & (114.46, 21.29, 5.68) & (286.65, -162.57, 21.96) & (-172.20, 183.86, 27.64)\\
+SM\_Advertise2\_2608 & (-29.03, 55.49, 0.15) & (143.17, -128.37, 27.49) & (-172.20, 183.86, 27.64)\\
+SM\_AirConditioner\_17 & (13.85, 57.70, 18.25) & (186.05, -126.16, 9.39) & (-172.20, 183.86, 27.64)\\
+SM\_Atm3\_2556 & (52.46, -89.59, 0.06) & (224.65, -273.45, 27.57) & (-172.20, 183.86, 27.64)\\
+SM\_Awning30 & (-128.98, 217.22, 5.23) & (43.22, 33.36, 22.41) & (-172.20, 183.86, 27.64)\\
+SM\_Awning39 & (166.70, 141.05, 16.04) & (338.89, -42.81, 11.60) & (-172.20, 183.86, 27.64)\\
+\end{tabular}}}
+
+\subsection{Altitude}
+
+A mission speaks of \emph{altitude}: metres above the ground the drone stands on, positive up. On its pad the
+drone reads NED $z = 29.245$, which on the map is $z = 27.638 - 29.245 = -1.607$\,m. The pads are 1.6\,m
+\emph{below} the road level. One ground height, $-1.607$\,m, is used for the whole town:
+\begin{equation}
+  z_{\text{map}} \;=\; -1.607 + \text{altitude}.
+\end{equation}
+This is a stated limit, not a hidden one: where the ground is higher or lower than at the pads, the vertical
+clearance has to absorb the difference.
+
+% =====================================================================
+\section{Step 3: the navigation grid}
+\label{sec:grid}
+
+\subsection{One number per square}
+
+The town is covered by a grid of 1\,m squares: 649 by 542 cells. Each cell stores one number, the height of the
+tallest obstacle whose footprint touches it, or ``nothing'' if the cell is empty (\code{agentic_nav/grid.py}).
+It is a deterministic cousin of the occupancy grid used in robot mapping~\cite{elfes1989occupancy}: the map is
+known exactly, so each cell holds a height rather than a probability of being occupied.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.41]
+  % a 4 m x 2 m box turned 22 degrees on a 12 x 9 grid of 1 m cells; each cell's state is worked out, not drawn by hand
+  \newcommand{\cellstate}[2]{%
+    \pgfmathsetmacro{\dxx}{#1+0.5-6}\pgfmathsetmacro{\dyy}{#2+0.5-4.5}%
+    \pgfmathsetmacro{\uu}{abs(\dxx*cos(22)+\dyy*sin(22))}%
+    \pgfmathsetmacro{\vv}{abs(-\dxx*sin(22)+\dyy*cos(22))}%
+    \pgfmathsetmacro{\dd}{sqrt(max(\uu-2.707,0)^2+max(\vv-1.707,0)^2)}%
+    \pgfmathtruncatemacro{\st}{(\uu<=2.707 && \vv<=1.707) ? 2 : (\dd<=1.5 ? 1 : 0)}}
+  \begin{scope}
+    \draw[rule, line width=0.3pt] (0,0) grid (12,9);
+    \draw[bld, line width=0.9pt, rotate around={22:(6,4.5)}, fill=bldlo] (4,3.5) rectangle (8,5.5);
+    \node[font=\small, anchor=north] at (6,-0.3) {(a) the footprint};
+  \end{scope}
+  \begin{scope}[shift={(13.5,0)}]
+    \foreach \x in {0,...,11} \foreach \y in {0,...,8} {
+      \cellstate{\x}{\y}
+      \ifnum\st=2 \fill[bld!70] (\x,\y) rectangle ++(1,1); \fi}
+    \draw[rule, line width=0.3pt] (0,0) grid (12,9);
+    \draw[white, line width=0.9pt, rotate around={22:(6,4.5)}] (4,3.5) rectangle (8,5.5);
+    \node[font=\small, anchor=north] at (6,-0.3) {(b) every cell it touches};
+  \end{scope}
+  \begin{scope}[shift={(27,0)}]
+    \foreach \x in {0,...,11} \foreach \y in {0,...,8} {
+      \cellstate{\x}{\y}
+      \ifnum\st=2 \fill[bld!70] (\x,\y) rectangle ++(1,1); \fi
+      \ifnum\st=1 \fill[blockedc!38] (\x,\y) rectangle ++(1,1); \fi}
+    \draw[rule, line width=0.3pt] (0,0) grid (12,9);
+    \draw[white, line width=0.9pt, rotate around={22:(6,4.5)}] (4,3.5) rectangle (8,5.5);
+    \node[font=\small, anchor=north] at (6,-0.3) {(c) grown by the clearance};
+  \end{scope}
+\end{tikzpicture}
+\caption{From a box to blocked cells: a 4\,m by 2\,m box on 1\,m cells, worked out by the rule in the text. (b) A box marks every cell its footprint touches.
+(c) The clearance then grows every obstacle outward, so that keeping to free cells keeps a drone a safe distance
+from the real box.}
+\label{fig:raster}
+\end{figure}
+
+\subsection{Why it errs on the safe side}
+
+A grid is an approximation, and every step of it is made to err towards the obstacle:
+
+\begin{itemize}
+  \item \textbf{Marking.} The test is made on cell centres against the footprint widened by half a cell's
+        diagonal ($\tfrac{\sqrt2}{2}$ cells), which is guaranteed to mark every cell the box touches.
+  \item \textbf{Growing.} A point within clearance $c$ of an obstacle point can be at most $c + \sqrt2$ cells from
+        it centre-to-centre. So obstacles are grown by $c/\text{cell} + \sqrt{2}$ cells, not by $c$ alone. Growing
+        the obstacles so that the drone can be planned as a point is the configuration-space idea of
+        Lozano-P\'erez~\cite{lozanoperez1983spatial}.
+  \item \textbf{Solid columns.} Everything is solid from its top down to the ground. Nothing flies under a bridge
+        or beneath a tree's branches.
+  \item \textbf{Unknown is blocked.} Outside the grid nothing is known, so nothing there is free.
+\end{itemize}
+
+\subsection{Blocked depends on how high you fly}
+
+Because a cell stores a height, the same grid answers the question for any flight height. A drone flying level at
+height $z$ may cross a cell when
+\begin{equation}
+  z \;\ge\; \underbrace{\text{grown top of the cell}}_{\text{obstacles within 2\,m sideways}} \;+\; \underbrace{2\,\text{m}}_{\text{vertical clearance}} .
+  \label{eq:rule}
+\end{equation}
+This single inequality is \emph{the rule}. The planner plans by it, the guardian checks by it, and nothing else in
+the code decides what is clear (\code{HeightGrid.blocked}):
+
+\begin{lstlisting}
+def blocked(self, level_z, clearance_m=2.0, vertical_clearance_m=2.0):
+    """Where a drone flying level at `level_z` would be within the clearances of an obstacle."""
+    return self.grown(clearance_m) + vertical_clearance_m > level_z
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.92]
+  \draw[muted, line width=0.6pt] (0,0) -- (13,0);
+  \foreach \x/\w/\h/\c in {0.6/1.4/1.1/veg, 2.6/1.8/2.6/bld, 5.0/1.2/0.7/veg, 6.8/2.2/4.1/bld, 9.8/0.25/1.9/pole, 10.9/1.5/1.5/bld}
+    \fill[\c!75] (\x,0) rectangle ++(\w,\h);
+  \foreach \x/\w/\h in {2.6/1.8/2.6, 6.8/2.2/4.1, 10.9/1.5/1.5}
+    \draw[blockedc, dashed, line width=0.6pt] (\x-0.35,0) -- (\x-0.35,\h+0.35) -- (\x+\w+0.35,\h+0.35) -- (\x+\w+0.35,0);
+  \draw[s1, line width=1.3pt] (0,3.2) -- (6.3,3.2);
+  \draw[s1, line width=1.3pt, dash pattern=on 3pt off 2pt] (6.3,3.2) -- (9.5,3.2);
+  \draw[s1, line width=1.3pt] (9.5,3.2) -- (13,3.2);
+  \node[font=\footnotesize, text=s1, anchor=north west] at (0,3.12) {a level route};
+  \node[font=\footnotesize, text=bad, anchor=south] at (7.9,4.5) {must go round this one};
+  \node[font=\footnotesize, text=good, anchor=south] at (3.5,3.3) {passes over this one};
+  \node[font=\footnotesize, text=blockedc, anchor=south] at (11.65,1.9) {clearance};
+  \draw[{Stealth[length=3pt]}-{Stealth[length=3pt]}, muted] (12.7,0) -- (12.7,3.2) node[midway, right, font=\footnotesize] {height};
+\end{tikzpicture}
+\caption{The town from the side. The dashed outline is an obstacle with its clearances added. A route may pass
+wherever it stays outside every dashed outline.}
+\label{fig:skyline}
+\end{figure}
+
+\subsection{What that means in Town10HD}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.31\linewidth}\centering
+  \includegraphics[width=\linewidth]{figures/blocked-10.png}\\[2pt]{\small 10\,m: 28\,\% of road points blocked}
+\end{minipage}\hfill
+\begin{minipage}{0.31\linewidth}\centering
+  \includegraphics[width=\linewidth]{figures/blocked-20.png}\\[2pt]{\small 20\,m: 11\,\%}
+\end{minipage}\hfill
+\begin{minipage}{0.31\linewidth}\centering
+  \includegraphics[width=\linewidth]{figures/blocked-30.png}\\[2pt]{\small 30\,m: none}
+\end{minipage}
+\caption{The centre of Town10HD (275\,m by 260\,m). Red is where a drone at that height above the road may not
+be: within 2\,m sideways of something that reaches to less than 2\,m below it \measured.}
+\label{fig:blocked}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[clean, width=0.86\linewidth, height=6.2cm,
+  xlabel={Flight height above the road (m)}, ylabel={Share blocked (\%)},
+  xmin=4, xmax=50, ymin=0, ymax=85, xtick={5,10,15,20,25,30,35,40,45,50},
+  legend pos=north east, clip=false]
+  \addplot[s1, line width=1.4pt] table[x=height, y=area] {figures/blocked.dat};
+  \addlegendentry{of the town centre's area}
+  \addplot[s2, line width=1.4pt] table[x=height, y=roads] {figures/blocked.dat};
+  \addlegendentry{of the 2{,}996 road points}
+  \node[font=\footnotesize, text=ink, anchor=west] at (axis cs:10.5,63) {town centre};
+  \node[font=\footnotesize, text=ink, anchor=west] at (axis cs:10.5,31.5) {road points};
+  \draw[muted, dashed] (axis cs:28,0) -- (axis cs:28,40);
+  \node[font=\footnotesize, text=muted, anchor=south west] at (axis cs:28,40) {every street open from 28\,m};
+\end{axis}
+\end{tikzpicture}
+\caption{How much of Town10HD is blocked at each flight height, with 2\,m clearances \measured. The streets stay
+partly closed until 28\,m because the street trees are about 15\,m wide and up to 19\,m tall, and each tree is one
+solid box.}
+\label{fig:blockedcurve}
+\end{figure}
+
+\callout{warn}{What this showed about earlier flights}{%
+The pads and the small live scenario sit on open ground about 60\,m outside the town: nothing stands there at all,
+which is why no live flight had ever met a building. The canonical search mission's sectors, flown only on the
+mock, lie over the town: at the 12--16\,m its policies fly, about half of that area is within 2\,m of an obstacle.}
+
+% =====================================================================
+\section{Step 4: finding a route (the theory)}
+\label{sec:theory}
+
+\subsection{The grid as a graph}
+
+A route-finding problem needs places and connections. Here every free cell is a place, and each cell is connected
+to its eight neighbours. A step sideways costs 1 cell; a diagonal step costs $\sqrt2$. This eight-connected
+(``octile'') grid is the standard setting of grid path-finding benchmarks~\cite{sturtevant2012benchmarks}; general
+treatments of discrete and motion planning are in LaValle~\cite{lavalle2006planning}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.85]
+  \begin{scope}
+    \draw[rule] (0,0) grid (3,3);
+    \fill[s1] (1.5,1.5) circle[radius=3pt];
+    \foreach \dx/\dy in {1/0,-1/0,0/1,0/-1}
+      \draw[-{Stealth[length=4pt]}, s1, line width=0.9pt] (1.5,1.5) -- ++(\dx*0.9,\dy*0.9);
+    \foreach \dx/\dy in {1/1,1/-1,-1/1,-1/-1}
+      \draw[-{Stealth[length=4pt]}, s2, line width=0.9pt] (1.5,1.5) -- ++(\dx*0.9,\dy*0.9);
+    \node[font=\footnotesize, text=s1] at (2.5,1.25) {1};
+    \node[font=\footnotesize, text=s2] at (2.62,2.2) {$\sqrt2$};
+    \node[font=\small, anchor=north] at (1.5,-0.2) {(a) eight moves};
+  \end{scope}
+  \begin{scope}[xshift=5.2cm]
+    \fill[bld!70] (1,2) rectangle (2,3); \fill[bld!70] (2,1) rectangle (3,2);
+    \draw[rule] (0,0) grid (3,3);
+    \fill[s1] (1.5,1.5) circle[radius=3pt];
+    \draw[-{Stealth[length=4pt]}, bad, line width=1pt] (1.5,1.5) -- (2.4,2.4);
+    \node[font=\large, text=bad] at (2.0,2.0) {$\times$};
+    \node[font=\small, anchor=north] at (1.5,-0.2) {(b) no squeezing past a corner};
+  \end{scope}
+  \begin{scope}[xshift=10.4cm]
+    \draw[rule] (0,0) grid (5,3);
+    \draw[muted, line width=1pt] (0.5,0.5) -- (1.5,0.5) -- (2.5,1.5) -- (3.5,1.5) -- (4.5,2.5);
+    \draw[s1, line width=1.4pt] (0.5,0.5) -- (4.5,2.5);
+    \fill[white, draw=ink] (0.5,0.5) circle[radius=2.5pt]; \fill[white, draw=ink] (4.5,2.5) circle[radius=2.5pt];
+    \node[font=\small, anchor=north] at (2.5,-0.2) {(c) pulled taut};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a) The eight moves and their costs. (b) A diagonal move is allowed only if both cells beside it are free.
+(c) A grid path turns only in 45$^\circ$ steps (grey); it is then pulled taut into straight legs (blue).}
+\label{fig:moves}
+\end{figure}
+
+\subsection{Dijkstra's algorithm}
+
+Dijkstra's algorithm~\cite{dijkstra1959note} finds the shortest route by spreading out from the start in order
+of distance. It keeps, for
+every cell reached so far, the cost $g$ of the best route found to it, and repeatedly \emph{settles} the unsettled
+cell with the smallest $g$: once settled, a cell's cost is final. It stops when it settles the goal.
+
+It is guaranteed to find a shortest route. Its weakness is that it knows nothing about where the goal is, so it
+spreads in every direction equally, like a ripple.
+
+\subsection{A*}
+
+A*~\cite{hart1968formal} is Dijkstra with one addition: a \emph{guess} $h$ of the cost still to go. It settles cells in order of
+\begin{equation}
+  f \;=\; \underbrace{g}_{\text{cost so far}} \;+\; \underbrace{h}_{\text{guess of the cost left}} .
+\end{equation}
+Cells that lie towards the goal have a small $h$ and are tried first; cells in the wrong direction wait, and
+most are never looked at.
+
+\textbf{The guess must never overestimate.} If $h$ is never more than the true cost left (an \emph{admissible}
+guess), A* still returns a shortest route~\cite{hart1968formal,pearl1984heuristics}. The guess used here is the \emph{octile distance}, which is the exact
+cost on an empty grid with these eight moves:
+\begin{equation}
+  h \;=\; (d_x + d_y) + (\sqrt{2} - 2)\,\min(d_x, d_y), \qquad d_x = \lvert x - x_{\text{goal}}\rvert,\; d_y = \lvert y - y_{\text{goal}}\rvert .
+\end{equation}
+Obstacles can only make the true cost larger, so this never overestimates.
+
+\textbf{Dijkstra is A* with $h = 0$.} That is why the code has one search and a switch
+(\code{agentic_nav/planner.py}):
+
+\begin{lstlisting}
+queue = [(guess(*start) if astar else 0.0, s)]
+while queue:
+    _, i = heapq.heappop(queue)            # the unsettled cell with the smallest g + h
+    if i in done: continue
+    done.add(i)
+    if i == g: break                       # the goal is settled: its route is a shortest one
+    ...
+    for dx, dy, cost in _STEPS:            # the eight neighbours
+        ...
+        if dx and dy and (blocked[jx][iy] or blocked[ix][jy]): continue    # the corner rule
+        nd = d + cost
+        if j not in done and nd < best.get(j, math.inf):
+            best[j] = nd; previous[j] = i
+            heapq.heappush(queue, (nd + guess(jx, jy) if astar else nd, j))
+\end{lstlisting}
+
+\subsection{Pulling the route taut}
+
+The search returns a chain of cells. Flying it as it is would mean a turn every metre or two. So the chain is
+pulled taut: from each point, keep the \emph{farthest} later point that can be reached in a straight line over free
+cells, and drop everything between. The straight line is checked against the same blocked cells, including the
+corner rule, so the result is still clear, and never longer than the grid path. This is the line-of-sight
+smoothing of Botea, M\"uller and Schaeffer~\cite{botea2004near}. Any-angle searches such as
+Theta*~\cite{daniel2010theta} do the straightening during the search instead; that is not used here.
+
+\subsection{The two algorithms on the real town}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.47\linewidth}\centering
+  \includegraphics[width=\linewidth]{figures/search-astar.png}\\[2pt]{\small A*: 7{,}097 cells settled}
+\end{minipage}\hfill
+\begin{minipage}{0.47\linewidth}\centering
+  \includegraphics[width=\linewidth]{figures/search-dijkstra.png}\\[2pt]{\small Dijkstra: 108{,}529 cells settled}
+\end{minipage}
+\caption{The same question asked both ways: road corner to road corner, 268\,m apart, flying level at 30\,m
+\measured. Tinted cells are the ones each search settled before it finished; the black line is the route.}
+\label{fig:search}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[clean, xbar, width=0.82\linewidth, height=3.6cm, bar width=11pt,
+  xmin=0, xmax=128000, ytick={1,2}, yticklabels={Dijkstra, A*}, ymin=0.4, ymax=2.6,
+  xlabel={Cells settled before the route was found}, scaled x ticks=false, bar shift=0pt,
+  xtick={0,25000,50000,75000,100000,125000},
+  xticklabel style={/pgf/number format/fixed, /pgf/number format/1000 sep={,}},
+  ymajorgrids=false, xmajorgrids, nodes near coords, point meta=explicit symbolic,
+  nodes near coords style={font=\footnotesize, text=ink, anchor=west}]
+  \addplot[fill=s2, draw=none] coordinates {(108529,1) [108{,}529 \;(0.54\,s)]};
+  \addplot[fill=s1, draw=none] coordinates {(7097,2) [7{,}097 \;(0.05\,s)]};
+\end{axis}
+\end{tikzpicture}
+\caption{The work each search did \measured. Both found a route of the same length on the grid (288.8\,m before
+pulling taut); A* looked at fifteen times fewer cells.}
+\label{fig:cells}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Algorithm} & \textbf{Grid path} & \textbf{After pulling taut} & \textbf{Cells settled} & \textbf{Search time} \\
+\midrule
+A* & 288.8\,m & 279.8\,m, 5 points & 7{,}097 & 0.05\,s \\
+Dijkstra & 288.8\,m & 281.4\,m, 6 points & 108{,}529 & 0.54\,s \\
+\bottomrule
+\end{tabular}
+\caption{The straight-line distance is 268.4\,m. The grid paths are equally long, as theory says; the taut routes
+differ by 1.6\,m because the two searches return different, equally short, cell chains, and each is straightened
+on its own.}
+\end{table}
+
+\callout{accent}{Which one, when}{%
+Both are fast enough on a town this size. The gap grows with the map: Dijkstra's work grows with the \emph{area}
+around the start, A*'s roughly with the \emph{length} of the route. On a map ten times larger Dijkstra would
+settle about a hundred times more cells. The planner therefore uses A* and keeps Dijkstra as the check that A*
+is still returning shortest routes: the tests hold the two to the same length on dozens of random towns.}
+
+% =====================================================================
+\section{Step 5: routes at any height}
+\label{sec:3d}
+
+\subsection{Why one height is not enough}
+
+A drone held at 10\,m goes round a 12\,m shed it could cross with a short climb. A drone held at 30\,m over
+Town10HD clears every street, but spends 30\,m climbing and 24\,m descending for a goal 6\,m up. The purpose of
+loading the map was to let the drone use whatever height is quickest, and change it on the way.
+
+\subsection{Stacking the grid into levels}
+
+\code{agentic_nav/planner3d.py} stacks the grid into levels 2\,m apart, from a \emph{floor} (the lowest a drone
+may cruise, 5\,m) to a \emph{ceiling} (40\,m): 18 levels over Town10HD. Each cell now has up to 26 neighbours:
+the eight around it, and nine above and nine below. A cell at level $k$ is free by the same rule as before
+(Equation~\ref{eq:rule}), and a step is taken only if every column it passes is clear at the \emph{lower} of its
+two heights. Below the floor a drone may only be within one cell of the start or the goal: that is the take-off
+and the landing.
+
+\subsection{What ``quicker'' means}
+
+The search no longer minimises distance but \emph{time}. A straight leg of length $L$ that changes height by
+$\Delta z$ takes
+\begin{equation}
+  t \;=\; \max\!\left( \frac{L}{v},\; \frac{\lvert \Delta z\rvert}{v_{\text{climb}}} \right),
+  \label{eq:time}
+\end{equation}
+where $v$ is the flying speed and $v_{\text{climb}}$ the rate at which the drone can gain or lose height.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.95]
+  \draw[muted] (0,0) -- (6,0);
+  \draw[s1, line width=1.4pt] (0,0) -- (5,2.2);
+  \draw[muted, dashed] (5,0) -- (5,2.2);
+  \node[font=\small, text=s1, anchor=south east] at (2.3,1.25) {length $L$, flown at $v$};
+  \node[font=\small, text=muted, right] at (5,1.1) {$\Delta z$, at most $v_{\text{climb}}$};
+  \fill[white, draw=ink] (0,0) circle[radius=2.5pt]; \fill[white, draw=ink] (5,2.2) circle[radius=2.5pt];
+  \begin{scope}[xshift=8.2cm]
+    \draw[muted] (0,0) -- (5.2,0);
+    \fill[bld!70] (1.9,0) rectangle (3.3,1.3);
+    \draw[muted, line width=1.1pt] (0,0.5) -- (0,2.0) -- (5,2.0) -- (5,0.5);
+    \draw[s1, line width=1.4pt] (0,0.5) -- (1.7,2.0) -- (3.5,2.0) -- (5,0.5);
+    \node[font=\footnotesize, text=muted, anchor=south] at (2.6,2.05) {up, along, down};
+    \node[font=\footnotesize, text=s1, anchor=north] at (2.6,-0.05) {on a slant: shorter};
+    \fill[white, draw=ink] (0,0.5) circle[radius=2.5pt]; \fill[white, draw=ink] (5,0.5) circle[radius=2.5pt];
+  \end{scope}
+\end{tikzpicture}
+\caption{Left: the time of one leg is the longer of flying its length and climbing its height. Right: a slanted
+leg costs no more than the level leg beneath it until it is steeper than the climb rate allows, so the quickest
+route rises and falls \emph{on the way}.}
+\label{fig:slant}
+\end{figure}
+
+This measure has two useful properties. A drone that climbs slowly is sent round a building that a fast climber
+would cross (a test shows exactly this flip). And because Equation~\ref{eq:time} is a \emph{norm}, the time of the
+straight leg to the goal never overestimates the time left, so A* with that guess is still exact.
+
+\callout{warn}{Not yet measured}{%
+The climb rate is a placeholder. The manifest sets it equal to the flying speed until the real drone's climb and
+descent rates are measured in the speed tests. The planner also treats every leg as a straight line at constant
+speed: it does not yet model acceleration, braking, or curved manoeuvres.}
+
+\subsection{Greed: trading a bounded loss for far less work}
+
+Searching a volume is much more work than searching a plane. The exact search settles about 160{,}000 cells for
+one route across the town. Multiplying the guess by a factor $w > 1$ (\emph{weighted} A*, after Pohl~\cite{pohl1970heuristic}) makes the
+search trust
+its guess more and head for the goal harder. The route found is at worst $w$ times slower than the quickest, and
+pulling it taut usually takes most of that back.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Search} & \textbf{Flight time} & \textbf{Route length} & \textbf{Cells settled} & \textbf{Search time} \\
+\midrule
+Any height, exact ($w = 1$) & 57.9\,s & 289.6\,m & 159{,}392 & 3.6\,s \\
+Any height, greed $w = 1.2$ & 57.5\,s & 287.3\,m & 1{,}751 & 0.22\,s \\
+\midrule
+Level at 30\,m (up, along, down) & 65.2\,s & 326.0\,m & --- & 0.03\,s \\
+Level at 36\,m (up, along, down) & 67.6\,s & 338.0\,m & --- & 0.03\,s \\
+\bottomrule
+\end{tabular}
+\caption{Pad to the goal of the live flight, at 5\,m/s \measured. Flight times are by the speed model, not flown.
+The greedy route happens to come out 0.4\,s quicker than the ``exact'' one after pulling taut: exactness is a
+property of the grid path, and both are straightened afterwards. The manifest uses $w = 1.2$.}
+\label{tab:3d}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[clean, xbar, width=0.8\linewidth, height=4.4cm, bar width=10pt,
+  xmin=0, xmax=80, ytick={1,2,3}, yticklabels={Level at 36\,m, Level at 30\,m, Any height}, ymin=0.4, ymax=3.6,
+  xlabel={Planned flight time, pad to goal (s)}, ymajorgrids=false, xmajorgrids,
+  nodes near coords, point meta=explicit symbolic, nodes near coords style={font=\footnotesize, text=ink, anchor=west}]
+  \addplot[fill=s1, draw=none] coordinates {(67.6,1) [67.6\,s] (65.2,2) [65.2\,s] (57.5,3) [57.5\,s]};
+\end{axis}
+\end{tikzpicture}
+\caption{Choosing the height on the way saves 12\,\% against flying level at 30\,m, about the lowest height at which
+every street is open.}
+\end{figure}
+
+\subsection{The route that was flown, from the side}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[clean, width=0.95\linewidth, height=6.6cm,
+  xlabel={Distance along the route out (m)}, ylabel={Altitude above the pad's ground (m)},
+  xmin=0, xmax=283, ymin=0, ymax=42, legend pos=north west, legend cell align=left]
+  \addplot[draw=none, fill=blockedc!22, forget plot] table[x=s, y=need] {figures/profile-out.dat} \closedcycle;
+  \addplot[draw=none, fill=bld!70, forget plot] table[x=s, y=top] {figures/profile-out.dat} \closedcycle;
+  \addplot[s1, line width=1.6pt] table[x=s, y=route] {figures/profile-out.dat};
+  \addlegendentry{the planned route}
+  \addlegendimage{area legend, fill=bld!70, draw=none}
+  \addlegendentry{what stands in the cell beneath}
+  \addlegendimage{area legend, fill=blockedc!22, draw=none}
+  \addlegendentry{lowest height allowed (with clearances)}
+  \addplot[muted, dashed, domain=0:283, samples=2] {5};
+  \addlegendentry{the floor, 5\,m}
+\end{axis}
+\end{tikzpicture}
+\caption{The outbound route of the live flight, seen from the side \measured. Dark: obstacles directly beneath the
+path. Light red: the lowest height at which the drone may be in that cell, which includes everything within 2\,m
+sideways plus 2\,m above it. The route stays on or above the light red everywhere, and no higher than it needs to.}
+\label{fig:profile}
+\end{figure}
+
+\subsection{No leg too short to fly}
+\label{sec:minleg}
+
+The first live flights exposed a detail the mock could not. The planner's levels are at 5, 7, 9\,\ldots{}m; the
+goal was at 6\,m. So the route arrived over the goal at 7\,m and ended with a leg 1\,m straight down. The
+simulator did not move on that leg, and the flight stopped 1.4\,m from its goal (Section~\ref{sec:flight}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.8]
+  \begin{scope}
+    \draw[muted] (0,0) -- (6,0);
+    \draw[s2, line width=1.4pt] (0,3.6) -- (4.6,1.0) -- (4.6,0.55);
+    \fill[white, draw=ink] (4.6,1.0) circle[radius=2.3pt]; \fill[white, draw=ink] (4.6,0.55) circle[radius=2.3pt];
+    \node[font=\footnotesize, anchor=west] at (4.75,1.05) {7\,m};
+    \node[font=\footnotesize, anchor=west] at (4.75,0.5) {goal, 6\,m};
+    \node[font=\footnotesize, text=bad, anchor=east] at (4.45,0.72) {1\,m leg};
+    \node[font=\small, anchor=north] at (3,-0.2) {(a) before: the last leg is 1\,m};
+  \end{scope}
+  \begin{scope}[xshift=10.5cm]
+    \draw[muted] (0,0) -- (6,0);
+    \draw[s1, line width=1.4pt] (0,3.6) -- (4.0,1.35) -- (4.6,0.55);
+    \fill[white, draw=ink] (4.0,1.35) circle[radius=2.3pt]; \fill[white, draw=ink] (4.6,0.55) circle[radius=2.3pt];
+    \node[font=\footnotesize, anchor=south west] at (4.05,1.4) {8.15\,m};
+    \node[font=\footnotesize, anchor=west] at (4.75,0.5) {goal, 6\,m};
+    \node[font=\footnotesize, text=good, anchor=east] at (4.1,0.75) {3\,m leg};
+    \node[font=\small, anchor=north] at (3,-0.2) {(b) after: the last leg is 3\,m};
+  \end{scope}
+\end{tikzpicture}
+\caption{The end of the route before and after the fix (side view, not to scale). Before: (252, $-$49, 15) $\rightarrow$
+(266, $-$55, 7) $\rightarrow$ (266, $-$55, 6). After: (252, $-$49, 15) $\rightarrow$ (264, $-$54, 8) $\rightarrow$ (266, $-$55, 6). The turn
+is made earlier along the last long leg, so the final leg is 3\,m long.}
+\end{figure}
+
+The fix (\code{_no_short_legs}, switched on by \code{min_leg_m = 3.0} in the manifest) leaves no leg shorter than
+3\,m where it can be helped. It tries three things in order, and takes one only if the legs it creates are clear
+by the same test as every other leg: drop the short leg's middle point; make the turn earlier along the
+neighbouring leg; or replace the leg by one straight down onto the goal. What none of them mends is left as it is.
+
+% =====================================================================
+\section{Step 6: the guardian and the mock town}
+\label{sec:guardian}
+
+\subsection{What the guardian is}
+
+The guardian is a fixed set of rules that sits between whoever decides and the drone. ``Whoever decides'' is a
+rule-based policy today and a language model in the LLM runs; the guardian is the same for both. It sits in two
+places so that it cannot be gone round: it reviews every decision before the agent acts on it, and it is also the
+only door through which a flight skill can be started.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=6mm and 8mm]
+  \node[sim] (pol) {Policy or LLM\\\footnotesize proposes a command};
+  \node[box, right=of pol] (track) {Trace its path\\\footnotesize\code{track3d}};
+  \node[box, right=of track] (checks) {14 checks\\\footnotesize incl.\ \code{static_obstacle}};
+  \node[data, right=of checks, yshift=11mm] (ok) {Approve};
+  \node[data, right=of checks, yshift=3.6mm] (mod) {Approve, modified};
+  \node[data, right=of checks, yshift=-3.8mm] (rej) {Reject and replan};
+  \node[data, right=of checks, yshift=-11.2mm] (fb) {Safe fallback};
+  \draw[flow] (pol) -- (track); \draw[flow] (track) -- (checks);
+  \foreach \n in {ok,mod,rej,fb} \draw[flow] (checks.east) -- (\n.west);
+  \draw[flow, dashed] (rej.east) -- ++(9mm,0) |- ($(pol.south)+(0,-13mm)$) -- (pol.south);
+  \node[note, anchor=north] at ($(track.south)+(8mm,-15mm)$) {refused: the policy is asked again};
+\end{tikzpicture}
+\caption{The guardian. Every command's path is traced as the skill would fly it, then checked. A command can be
+approved, approved with a small fix (a speed or altitude clamped to its limit), rejected so that the policy must
+choose again, or replaced by a safe fallback (hold, return home, land).}
+\label{fig:guardian}
+\end{figure}
+
+Before this work it had 13 checks: the altitude band (5--40\,m), the geofence, restricted zones, speed, battery
+to get home, how old the information is, separation from teammates, the landing site, a keep-out round a silent
+teammate, and several sanity checks. None of them knew about a building.
+
+\subsection{The 14th check}
+
+\code{static_obstacle} is three lines in the guardian, because all of the work is done by the rule of
+Equation~\ref{eq:rule}:
+
+\begin{lstlisting}
+track = track3d(command, view.here, view.home)       # the points the skill flies through, with heights
+...
+if self.static_map is not None:
+    found += [("static_obstacle", r) for r in self.static_map.problems(track)]
+\end{lstlisting}
+
+\code{StaticNav.problems} (in \code{agentic_uav/control/static_nav.py}) walks each straight leg of the track in
+quarter-cell steps, converts each sample to the map's frame, and asks the grid whether it is high enough there.
+It returns the first place it is not, in words a person can read:
+
+\begin{lstlisting}[style=sh]
+the path passes within 2 m of an obstacle reaching 21.9 m up, at (22.8, -14.9), where it flies at
+12.0 m: under the 2 m it must clear it by
+\end{lstlisting}
+
+It also refuses a path that leaves the mapped area, and it turns a fallback that would cross an obstacle into a
+hold.
+
+\callout{accent}{One rule, three users}{%
+The planner \emph{proposes} routes by this rule. The guardian \emph{checks} every path by this rule. The mock
+\emph{flies} in a town built from the same file. Because all three read one grid and one inequality, they cannot
+disagree: a route the planner gives is one the guardian passes and the mock flies without a contact. The tests pin
+exactly that agreement.}
+
+\subsection{Off unless given}
+
+A flight that is not handed the map behaves exactly as it did before. The guardian's new argument defaults to
+none; so does the mock's. Every run of record from Phases 1--18 flew without the map and reproduces without it;
+the recorded reference outputs (the ``goldens'') pass unedited.
+
+\subsection{The mock town}
+
+The mock simulator is the fast stand-in used for thousands of coordination runs. It had no obstacles. It now takes
+one optional function, \code{obstacle_at}, and on every tick asks it whether an airborne drone's position is inside
+something on the map. If so, it records a collision, as AirSim would report a wall.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{The same trip on the mock, with the real map} & \textbf{Check} & \textbf{Result} \\
+\midrule
+Planned route, pad to goal and back, 570\,m & clear & every skill succeeded, nothing touched \\
+Straight line at 12\,m & \textbf{refused} & flown anyway (mock only): 517 contacts with the town \\
+\bottomrule
+\end{tabularx}
+\caption{What the check refuses, and what the town does to a drone that flies it regardless \measured. A refused
+path is never flown in the real simulator; the script does not allow it.}
+\end{table}
+
+% =====================================================================
+\section{Step 7: the navigation flight, there and back}
+\label{sec:flight}
+
+\subsection{What is flown}
+
+\code{scripts/nav_flight.py} flies one drone to a goal and back. No model decides anything: the plan is fixed
+before take-off, and every command is one of the flight skills the study already uses.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=5mm]
+  \node[box] (a) {1. Read map,\\plan routes};
+  \node[box, right=of a] (b) {2. Check plan\\by the guardian's rule};
+  \node[box, right=of b] (c) {3. Take off\\to 5\,m};
+  \node[box, right=of c] (d) {4. Fly route\\out (8 legs)};
+  \node[box, below=9mm of d] (e) {5. Hold 5\,s\\at the goal};
+  \node[box, left=of e] (f) {6. Fly route\\back (5 legs)};
+  \node[box, left=of f] (g) {7. Land\\on the pad};
+  \node[data, left=of g] (h) {8. Verdict and\\record};
+  \draw[flow] (a) -- (b); \draw[flow] (b) -- (c); \draw[flow] (c) -- (d); \draw[flow] (d) -- (e);
+  \draw[flow] (e) -- (f); \draw[flow] (f) -- (g); \draw[flow] (g) -- (h);
+  \node[note, text=bad, anchor=south] at ($(b.north)+(0,1mm)$) {a plan with a problem is not flown};
+\end{tikzpicture}
+\caption{The flight, step by step. If any skill fails, the drone does not carry on: it holds and lands where it
+is, and the remaining steps are recorded as skipped.}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}c l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{\#} & \textbf{Skill} & \textbf{Through (x, y, altitude), in metres from the pad} \\
+\midrule
+0 & TAKE\_OFF & (0, 0, 5) \\
+1 & FOLLOW\_WAYPOINTS & (23, $-$6, 13) $\rightarrow$ (28, $-$7, 13) $\rightarrow$ (65, $-$7, 13) $\rightarrow$ (84, $-$26, 13) $\rightarrow$ (170, $-$35, 17) $\rightarrow$ (252, $-$49, 15) $\rightarrow$ (264, $-$54, 8) $\rightarrow$ (266, $-$55, 6) \\
+2 & HOLD\_POSITION & --- \\
+3 & FOLLOW\_WAYPOINTS & (199, $-$45, 17) $\rightarrow$ (47, $-$18, 17) $\rightarrow$ (37, $-$8, 17) $\rightarrow$ (6, $-$3, 9) $\rightarrow$ (0, 0, 5) \\
+4 & LAND & (0, 0, 0) \\
+\bottomrule
+\end{tabularx}
+\caption{The plan as flown (rounded). The route back is not the route out reversed: it is planned afresh from the
+goal, and finds a higher, straighter line at 17\,m.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \node[anchor=south west, inner sep=0] (img) {\includegraphics[width=0.5\linewidth]{figures/town.png}};
+  \begin{scope}[x={(img.south east)}, y={(img.north west)}]
+    \draw[muted, line width=0.9pt, dash pattern=on 1.5pt off 2pt] \StraightLine;
+    \draw[white, line width=3.4pt, line join=round] \RouteOut;
+    \draw[s1, line width=1.9pt, line join=round] \RouteOut;
+    \draw[white, line width=3.4pt, line join=round, dash pattern=on 4pt off 3pt] \RouteBack;
+    \draw[s2, line width=1.7pt, line join=round, dash pattern=on 4pt off 3pt] \RouteBack;
+    \fill[white, draw=ink, line width=0.9pt] \PadUV circle[radius=2.8pt];
+    \fill[white, draw=ink, line width=0.9pt] \GoalUV circle[radius=2.8pt];
+    \path \PadUV coordinate (pad) \GoalUV coordinate (goal);
+    \node[font=\footnotesize\bfseries, anchor=north west, fill=white, inner sep=1.5pt] at ($(pad)+(0.012,-0.008)$) {pad (0, 0)};
+    \node[font=\footnotesize\bfseries, anchor=south west, fill=white, inner sep=1.5pt] at ($(goal)+(0.014,0.006)$) {goal (266, $-$55)};
+    % scale bar and north arrow
+    \draw[ink, line width=1.6pt] (0.05,0.045) -- ++(\HundredMetresU,0);
+    \node[font=\footnotesize, anchor=south west] at (0.05,0.05) {100\,m};
+    \draw[-{Stealth[length=6pt]}, ink, line width=1pt] (1.06,0.80) -- (1.06,0.90);
+    \node[font=\footnotesize, anchor=south] at (1.06,0.905) {N ($+x$)};
+    % legend, beside the map
+    \draw[s1, line width=1.9pt] (1.04,0.62) -- (1.10,0.62);
+    \node[font=\footnotesize, anchor=west] at (1.11,0.62) {out, 282\,m};
+    \draw[s2, line width=1.7pt, dash pattern=on 4pt off 3pt] (1.04,0.57) -- (1.10,0.57);
+    \node[font=\footnotesize, anchor=west] at (1.11,0.57) {back, 278\,m};
+    \draw[muted, line width=0.9pt, dash pattern=on 1.5pt off 2pt] (1.04,0.52) -- (1.10,0.52);
+    \node[font=\footnotesize, anchor=west, align=left] at (1.11,0.52) {straight line (refused)};
+  \end{scope}
+\end{tikzpicture}
+\caption{The planned routes on the town \measured. The pad is on open ground to the south-east; the goal is a road
+corner on the east side of the ring road.}
+\label{fig:routes}
+\end{figure}
+
+\subsection{The four live flights}
+
+All four were flown in CarlaAir on 11 November 2026, on a fresh simulator launch each time, at 3\,m/s:
+
+\begin{lstlisting}[style=sh]
+python scripts/nav_flight.py --goal 266.4 -54.8 6 --sim airsim --speed 3 --block live2
+\end{lstlisting}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Flight} & \textbf{Code} & \textbf{Result} \\
+\midrule
+21:26 \code{live1} & \code{bba3506} & \textbf{\color{bad}NOT MET.} Seven of the route's eight legs flown, 285\,m. The eighth, 1\,m straight down, was not flown: stopped 1.41\,m from the goal (tolerance 1\,m). The safety hold and landing ran. \\
+21:29 \code{live1} & \code{bba3506} & \textbf{\color{bad}NOT MET}, the same way: 1.43\,m from the goal. \\
+21:59 \code{live1} & \code{2695c42} & \textbf{\color{good}MET.} Every skill succeeded. \\
+22:15 \code{live2} & \code{2695c42} & \textbf{\color{good}MET}, the same. \\
+\bottomrule
+\end{tabularx}
+\caption{The failure reproduced twice before the fix of Section~\ref{sec:minleg}, and the flight succeeded twice
+after it. All four records are kept in \code{agentic-mission-execution/results/}.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[clean, width=0.95\linewidth, height=6.4cm,
+  xlabel={Time since take-off began (s)}, ylabel={Altitude (m)},
+  xmin=0, xmax=220, ymin=0, ymax=21, clip=false]
+  \addplot[s1, line width=1.5pt, mark=*, mark size=1.6pt, mark options={fill=white, draw=s1}] coordinates {
+    (0,0) (10.3,5) (19.7,13) (21.6,13) (34.5,13) (44.1,13) (74.5,17) (103.5,15) (108.8,8.15) (110.1,6)
+    (115.1,6) (140.0,17) (193.0,17) (198.2,17) (209.7,9) (212.7,5) (215.8,0)};
+  \draw[rule] (axis cs:10.3,0) -- (axis cs:10.3,21); \draw[rule] (axis cs:110.1,0) -- (axis cs:110.1,21);
+  \draw[rule] (axis cs:115.1,0) -- (axis cs:115.1,21); \draw[rule] (axis cs:212.7,0) -- (axis cs:212.7,21);
+  \node[font=\footnotesize, text=muted, anchor=south] at (axis cs:5,21) {take off};
+  \node[font=\footnotesize, text=muted, anchor=south] at (axis cs:60,21) {route out, 99.8\,s};
+  \node[font=\footnotesize, text=muted, anchor=south] at (axis cs:113,22.4) {hold};
+  \node[font=\footnotesize, text=muted, anchor=south] at (axis cs:164,21) {route back, 97.6\,s};
+  \node[font=\footnotesize, text=muted, anchor=south] at (axis cs:218,22.4) {land};
+\end{axis}
+\end{tikzpicture}
+\caption{The \code{live2} flight in time. Each dot is a waypoint at the moment the simulator reported it reached;
+the altitudes are the planned ones, and the lines between dots are drawn straight. This is not continuous
+telemetry: the flight records when each leg ended, not the path between.}
+\label{fig:timeline}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+\textbf{Step of \code{live2}} & \textbf{Duration} & \textbf{Ended at} & \textbf{Note} \\
+\midrule
+Take off & 10.3\,s & 5.12\,m & target 5\,m \\
+Route out, 8 legs & 99.8\,s & 6.08\,m & the 3\,m final leg took 1.3\,s \\
+Hold & 5.0\,s & 5.97\,m & drifted 0.13\,m \\
+Route back, 5 legs & 97.6\,s & 5.38\,m & 0.3\,m from the pad's centre \\
+Land & 3.1\,s & on the pad & last contact: the pad's ground mesh \\
+\bottomrule
+\end{tabular}
+\caption{The \code{live2} flight, from its record \measured.}
+\end{table}
+
+\subsection{What these flights prove, and what they do not}
+
+\callout{bad}{A limit of the first four records}{%
+In those flights the script read the drone's collision once, \emph{after} landing. AirSim keeps only the most
+recent collision, and every landing ends touching the ground, so that read could never show a contact made on the
+way. A ``MET'' in those records means the \emph{last} contact was the ground. What supports a clean flight is
+indirect: all thirteen legs arrived within a metre of their waypoints in about the time their lengths take at
+3\,m/s. That is an argument, not a measurement.}
+
+Since commit \code{0ec033a} the script polls the drone's collision record ten times a second for the whole
+flight, using the monitor the study built in Phase~1 for exactly this reason, and judges every contact seen. If
+the polling itself fails, the flight is NOT MET. A flight with this polling has been tested against a stand-in
+simulator; one flown in CarlaAir is still to come.
+
+Further limits, stated plainly:
+\begin{itemize}
+  \item \textbf{One route, one speed, one drone.} Nothing here measures how often a planned route is flown clear.
+  \item \textbf{No agent planned anything.} The rule policies and the search do not plan round buildings yet.
+        Over the town the guardian would refuse their paths, not mend them.
+  \item \textbf{Why the simulator did not move on a 1\,m leg is not established.} The planner no longer asks for
+        one; the cause inside AirSim was not investigated.
+  \item \textbf{Overshoot.} Live drones have overshot by about 2.8\,m on arrival in earlier phases; the sideways
+        clearance is 2\,m. These flights used 3\,m/s for that reason.
+\end{itemize}
+
+% =====================================================================
+\section{Step 8: the top view, a live monitor}
+\label{sec:topview}
+
+The top view is a page in a web browser, separate from CARLA, that shows the town as the navigation grid sees it
+and everything moving on it. It is for \emph{watching} and \emph{finding}; it plans nothing.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.97\linewidth]{figures/top-view-demo.jpg}
+\caption{The top view. \textbf{The drone, cars, walker and signals in this picture are demonstration data placed
+by hand} to show the page's features; the map, the 47 parked vehicles and the layout are real. Left: the grid map
+with a selected car ringed and labelled. Right: connection status, counts, the search box, and the details card.}
+\label{fig:topview}
+\end{figure}
+
+\subsection{How it is built}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=7mm and 10mm]
+  \node[sim] (air) {AirSim\\\footnotesize drone kinematics};
+  \node[sim, below=of air] (car) {CARLA\\\footnotesize actors, signals};
+  \node[box, right=of air, yshift=-7mm] (poll) {Poller thread\\\footnotesize every 0.25\,s, read-only};
+  \node[data, right=of poll] (state) {Latest state\\\footnotesize\code{state.json}};
+  \node[data, below=of state] (mapj) {Grid and parked\\\footnotesize\code{map.json}, once};
+  \node[box, right=of state, yshift=-7mm] (page) {Browser page\\\footnotesize canvas, polls 2$\times$/s};
+  \node[data, left=of mapj] (file) {Map file + frame};
+  \draw[flow] (air) -- (poll); \draw[flow] (car) -- (poll); \draw[flow] (poll) -- (state);
+  \draw[flow] (file) -- (mapj); \draw[flow] (state) -- (page); \draw[flow] (mapj) -- (page);
+  \begin{scope}[on background layer]
+    \node[draw=rule, dashed, rounded corners=3pt, fit=(poll)(state)(mapj)(file), inner sep=6pt,
+          label={[font=\footnotesize, text=muted]above:\code{scripts/top_view.py}, on 127.0.0.1:8765 only}] {};
+  \end{scope}
+\end{tikzpicture}
+\caption{The top view's parts. A small web server on the laptop reads the map file once and asks the simulator
+where everything is four times a second. It takes no control and sends no command, so it can be opened and closed
+during a flight; with no simulator running it says so and keeps trying.}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{The map.} The grid is sent once: each cell's height in tenths of a metre (rounded up, never down)
+        and the kind of its tallest obstacle, which sets its colour. Buildings are shaded darker with height.
+  \item \textbf{Drones.} AirSim's \code{simGetGroundTruthKinematics} gives each drone's NED position, heading and
+        speed; the frame of Section~\ref{sec:frames} puts it on the map. Each drone leaves a trail.
+  \item \textbf{Cars and walkers.} CARLA's actor list gives each vehicle's position, and its blueprint and
+        attributes give its description: \code{vehicle.tesla.model3} with colour \code{200,20,20} becomes make
+        \emph{tesla}, model \emph{model3}, colour \emph{red}. Cars are drawn in their own colour.
+  \item \textbf{Parked vehicles.} The 47 static props from the map file, outlined in teal and never filled,
+        because they never move.
+  \item \textbf{Everything has a key}, the same on every poll. That is what lets one thing stay selected while
+        it moves, and be found by the search box by name, ID, make, model or colour:\\[2pt]
+        \code{drone:Drone1} \quad \code{car:231} \quad \code{walker:240} \quad \code{light:95}\\
+        \code{parked:SM_Tesla_2502_SM_0}
+\end{itemize}
+
+\subsection{Traffic signals and their forecast}
+
+CARLA already knows three things about each traffic light: its state, how long it has been in that state, and how
+long that state lasts. The forecast is their difference:
+\begin{equation}
+  \text{seconds left} \;=\; \max\bigl(0,\; \text{duration of this state} - \text{time in this state}\bigr).
+\end{equation}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=14mm]
+  \node[circle, fill=good, text=white, minimum size=11mm, font=\small\bfseries] (g) {Green};
+  \node[circle, fill=warn!85!yellow, text=white, minimum size=11mm, font=\small\bfseries, right=of g] (y) {Yellow};
+  \node[circle, fill=bad, text=white, minimum size=11mm, font=\small\bfseries, right=of y] (r) {Red};
+  \draw[flow] (g) -- (y); \draw[flow] (y) -- (r);
+  \draw[flow] (r.south) to[bend left=38] (g.south);
+  \node[note, right=6mm of r] {a frozen light, or one that is off,\\has no forecast: the page says so};
+\end{tikzpicture}
+\caption{The cycle the forecast assumes. On the map each signal is a dot in its colour with the seconds until it
+changes; its card says what it changes to.}
+\end{figure}
+
+\callout{warn}{Not yet done}{%
+The reworked top view was checked against a running simulator in its first form (drones and the map). Its newer
+parts (signals, car descriptions, search) have been checked with hand-placed data only. Letting a car choose to
+obey or ignore a signal belongs to the car missions and is not built.}
+
+% =====================================================================
+\section{The code, file by file}
+\label{sec:code}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.62\linewidth}@{}}
+\toprule
+\textbf{File} & \textbf{What it does} \\
+\midrule
+\endhead
+\multicolumn{2}{@{}l}{\textbf{\color{accent}The map and the planners} \quad (\code{agentic_nav/})}\\
+\code{static_map.py} & Reads the map file. \code{Box}: one object, its footprint, its top, the upright box round a tilted one. \code{StaticMap}: all boxes, which are obstacles, the ground height near a point. \code{digest}: the file's fingerprint. \\
+\code{grid.py} & \code{HeightGrid}: the obstacles' tops as a NumPy array. \code{from_map} builds it, \code{grown} adds the sideways clearance, \code{blocked} applies the rule at one height. \\
+\code{planner.py} & \code{find_route}: A* and Dijkstra at one height, then pulled taut. \code{line_clear}, \code{route_clear}: is a straight line, or a list of legs, over free cells. \code{best_route}: the cheapest of several fixed heights. \\
+\code{planner3d.py} & \code{find_route_3d}: the quickest route at any height. \code{leg_time}: the speed model. \code{_no_short_legs}: the fix after the live flights. \code{route_clear_3d}: a guardian-style check in 3D. \\
+\code{frame.py} & \code{Frame}: between the map's frame and AirSim's. \code{implied_zero}, \code{consensus}: how the shift is measured from many objects. \\
+\code{carla_export.py} & Turns CARLA's objects into the map file's records and writes it, compressed and without a time stamp. Imports no simulator, so it is tested without one. \\
+\code{top_view.py} & What the top view is sent: the encoded grid, parked vehicles, vehicle descriptions, signal forecasts, and the live state with a key for everything. \\
+\code{top_view.html} & The page: draws the map on a canvas, polls the state, search box, click to select, details card. No external libraries. \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{\color{accent}In the flying code} \quad (\code{agentic_uav/}, frozen)}\\
+\code{control/static_nav.py} & \code{StaticNav}: the map in the mission's own terms (x, y, altitude). \code{problems}: why a track may not be flown. \code{route}: a clear route. \code{hit}: the mock's obstacle test. Also reads the manifest strictly and refuses a map whose fingerprint does not match. \\
+\code{safety/guardian.py} & The guardian. Gains the check \code{static_obstacle} and one optional argument. \\
+\code{simulator/mock_adapter.py} & The mock simulator. Gains \code{obstacle_at}: a drone inside an obstacle records a collision. \\
+\code{experiments/nav_flight.py} & \code{nav_mission}: builds the there-and-back plan. \code{plan_problems}: checks it by the guardian's rule. \code{verdict}: every skill succeeded and nothing touched but the ground. \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Scripts you run} \quad (\code{scripts/})}\\
+\code{export_map.py} & Reads the running simulator once and writes the map file. Prints a table of boxes per label. \\
+\code{frame_check.py} & Measures the shift between the frames and writes it, or refuses if the frames are not a plain shift. \\
+\code{plan_route.py} & Plans one route on a map file, at any height or level with A* against Dijkstra. No simulator. \\
+\code{nav_flight.py} & The navigation flight, on the mock or in CarlaAir, with collision polling live. \\
+\code{top_view.py} & Serves the top view on this machine only. \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Data and settings}}\\
+\code{maps/Town10HD.map.json.gz} & The exported town: 79{,}000 objects. \\
+\code{maps/Town10HD.frame.json} & The measured shift, with the evidence (80 of 80 objects). \\
+\code{configs/staticmap/town10hd.toml} & The manifest a flight is given: which map (by fingerprint), the frame, the ground height, clearances, floor and ceiling, climb rate, greed, shortest leg. \\
+\code{agentic-mission-execution/} & The four live flight records and a README of what they show. \\
+\bottomrule
+\end{longtable}
+
+\subsection{The manifest}
+
+Everything a flight needs to know about the map is in one small file, read strictly: every key required, none
+unknown.
+
+\begin{lstlisting}[style=sh]
+[static_map]
+map = "maps/Town10HD.map.json.gz"
+sha256 = "a02997590b536ea37b40b58dad786739e7f3ca6bc23257e6ecf4516fd3408ef1"
+airsim_zero = [-172.197, 183.859, 27.638]      # measured: scripts/frame_check.py
+ground_z = -1.607                              # the pads' ground, in the map's frame
+cell_m = 1.0
+clearance_m = 2.0
+vertical_clearance_m = 2.0
+floor_altitude_m = 5.0                         # the guardian's own altitude band
+ceiling_altitude_m = 40.0
+level_step_m = 2.0
+climb_mps = 5.0                                # NOT YET MEASURED
+greed = 1.2
+min_leg_m = 3.0                                # after the first live flights
+\end{lstlisting}
+
+\subsection{Commands}
+
+\begin{lstlisting}[style=sh]
+# once per town, with the simulator running (read-only)
+python scripts/export_map.py
+python scripts/frame_check.py
+
+# any time, no simulator
+python scripts/plan_route.py --start -172 184 --goal 94 129            # any height
+python scripts/plan_route.py --start -40 20 --goal 90 -60 --level 30   # A* against Dijkstra
+python scripts/nav_flight.py --goal 266.4 -54.8 6                      # the flight, on the mock
+python scripts/nav_flight.py --goal 266.4 -54.8 6 --check-only         # plan and check only
+python scripts/top_view.py --offline                                   # the map alone
+
+# with the simulator running
+python scripts/top_view.py                              # then open the address below in a browser
+#   http://127.0.0.1:8765
+python scripts/nav_flight.py --goal 266.4 -54.8 6 --sim airsim --speed 3 --block live3
+\end{lstlisting}
+
+% =====================================================================
+\section{Testing and reproducibility}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l r >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Test file} & \textbf{Tests} & \textbf{What it pins} \\
+\midrule
+\code{test_static_map_nav.py} & 27 & The map reader, boxes, the grid, A* and Dijkstra. Routes are measured against the \emph{boxes themselves}, not the grid that planned them. \\
+\code{test_planner3d.py} & 9 & Any-height routes: clear in three dimensions, over the low building, round the tall one, the slow climber goes round. \\
+\code{test_static_nav.py} & 21 & The manifest, the guardian's check, the mock's town, a whole flight on the mock, no leg under 3\,m, live collision polling. \\
+\code{test_top_view.py} & 12 & What the page is sent, vehicle descriptions, signal forecasts, the server with no simulator. \\
+\bottomrule
+\end{tabularx}
+\caption{The 69 tests written for this work. The whole suite, 1{,}491
+tests, passed on the committed code (29 skipped: those need the simulator, the cluster or a model server).}
+\end{table}
+
+\textbf{The central test.} The grid, the growing, and the smoothing are all approximations. So the test that
+matters does not trust any of them: it plans routes on dozens of random towns and then measures every point along
+each finished route against the original boxes, requiring it to be at least the clearance away from each one, or
+above it by the vertical clearance.
+
+\textbf{The freeze.} The study fixes a digest of every file that decides how a drone flies, and a test fails if
+any of them changes without a dated note. This work added two versions:
+
+\begin{itemize}
+  \item \textbf{Version 7:} the map reaches the flying code (the manifest, the guardian's check, the mock's
+        obstacles, the navigation flight). The freeze now also covers the map file and the planner modules.
+  \item \textbf{Version 8:} no leg shorter than 3\,m, after the first live flights.
+\end{itemize}
+
+A flight's record names the commit it was flown at, and the manifest names the map by fingerprint. Together they
+say exactly which code kept clear of exactly which town.
+
+% =====================================================================
+\section{Where this stands, and what comes next}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X l@{}}
+\toprule
+\textbf{Piece} & \textbf{State} \\
+\midrule
+Map export and frame measurement & {\color{good}done, measured live} \\
+Grid, A*, Dijkstra, any-height planner & {\color{good}done, tested} \\
+Guardian check, mock town & {\color{good}done, tested} \\
+One scripted flight across the town and back & {\color{good}flown live, MET twice} \\
+Collision polling during a live flight & {\color{warn}written and tested; not yet flown live} \\
+Top view: map and drone & {\color{good}seen live} \\
+Top view: signals, car details, search & {\color{warn}checked with hand-placed data only} \\
+Agents (rule policies, search, LLM) planning round buildings & {\color{bad}not built} \\
+Real climb and descent rates, acceleration, curved manoeuvres & {\color{bad}not measured, not modelled} \\
+Cars with drones; obeying or ignoring signals & {\color{bad}not built} \\
+Long real-time runs with the language model & {\color{bad}not started} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The long real-time runs depend on one open question from the study, the model-latency finding: on a real clock,
+the guardian refuses a decision made on information more than 2\,s old, and the large language model usually
+takes longer than that to answer. That has to be designed before a multi-hour flight means anything.
+
+% =====================================================================
+\section{Sources}
+\label{sec:sources}
+
+\textbf{How this document was made.} The methods (A*, Dijkstra, the admissible guess, weighted search, grids,
+growing obstacles, smoothing, the aircraft frame) are the published ones cited below. They were written from
+scratch for this project, from their published descriptions; no third-party planning code was used. No web
+research went into the first version (12 November 2026). Every reference below was checked against its
+publisher, journal or arXiv record on 18 November 2026. Every number marked \measured{} is the project's own
+measurement, from its own runs.
+
+\begin{thebibliography}{99}
+\small
+
+\bibitem{dijkstra1959note}
+E.~W. Dijkstra.
+\newblock A note on two problems in connexion with graphs.
+\newblock \emph{Numerische Mathematik}, 1:269--271, 1959.
+\newblock doi:10.1007/BF01386390.
+
+\bibitem{hart1968formal}
+P.~E. Hart, N.~J. Nilsson, and B.~Raphael.
+\newblock A formal basis for the heuristic determination of minimum cost paths.
+\newblock \emph{IEEE Transactions on Systems Science and Cybernetics}, 4(2):100--107, 1968.
+\newblock doi:10.1109/TSSC.1968.300136.
+
+\bibitem{pohl1970heuristic}
+I.~Pohl.
+\newblock Heuristic search viewed as path finding in a graph.
+\newblock \emph{Artificial Intelligence}, 1(3):193--204, 1970.
+\newblock doi:10.1016/0004-3702(70)90007-X.
+
+\bibitem{pearl1984heuristics}
+J.~Pearl.
+\newblock \emph{Heuristics: Intelligent Search Strategies for Computer Problem Solving}.
+\newblock Addison-Wesley, 1984.
+
+\bibitem{lozanoperez1983spatial}
+T.~Lozano-P\'erez.
+\newblock Spatial planning: a configuration space approach.
+\newblock \emph{IEEE Transactions on Computers}, C-32(2):108--120, 1983.
+\newblock doi:10.1109/TC.1983.1676196.
+
+\bibitem{elfes1989occupancy}
+A.~Elfes.
+\newblock Using occupancy grids for mobile robot perception and navigation.
+\newblock \emph{Computer}, 22(6):46--57, 1989.
+\newblock doi:10.1109/2.30720.
+
+\bibitem{botea2004near}
+A.~Botea, M.~M\"uller, and J.~Schaeffer.
+\newblock Near optimal hierarchical path-finding.
+\newblock \emph{Journal of Game Development}, 1(1), 2004.
+
+\bibitem{daniel2010theta}
+K.~Daniel, A.~Nash, S.~Koenig, and A.~Felner.
+\newblock Theta*: any-angle path planning on grids.
+\newblock \emph{Journal of Artificial Intelligence Research}, 39:533--579, 2010.
+\newblock doi:10.1613/jair.2994.
+
+\bibitem{sturtevant2012benchmarks}
+N.~R. Sturtevant.
+\newblock Benchmarks for grid-based pathfinding.
+\newblock \emph{IEEE Transactions on Computational Intelligence and AI in Games}, 4(2):144--148, 2012.
+\newblock doi:10.1109/TCIAIG.2012.2197681.
+
+\bibitem{lavalle2006planning}
+S.~M. LaValle.
+\newblock \emph{Planning Algorithms}.
+\newblock Cambridge University Press, 2006.
+\newblock ISBN 978-0-521-86205-9.
+
+\bibitem{beard2012small}
+R.~W. Beard and T.~W. McLain.
+\newblock \emph{Small Unmanned Aircraft: Theory and Practice}.
+\newblock Princeton University Press, 2012.
+\newblock ISBN 978-0-691-14921-9.
+
+\bibitem{dosovitskiy2017carla}
+A.~Dosovitskiy, G.~Ros, F.~Codevilla, A.~L\'opez, and V.~Koltun.
+\newblock {CARLA}: an open urban driving simulator.
+\newblock In \emph{Proceedings of the 1st Annual Conference on Robot Learning}, PMLR 78:1--16, 2017.
+
+\bibitem{shah2018airsim}
+S.~Shah, D.~Dey, C.~Lovett, and A.~Kapoor.
+\newblock {AirSim}: high-fidelity visual and physical simulation for autonomous vehicles.
+\newblock In M.~Hutter and R.~Siegwart, editors, \emph{Field and Service Robotics}, Springer Proceedings in
+Advanced Robotics, vol.~5, 2018. doi:10.1007/978-3-319-67361-5\_40. arXiv:1705.05065.
+
+\bibitem{zeng2026carlaair}
+T.~Zeng, Y.~Wen, and H.~Zhang.
+\newblock {CARLA-Air}: fly drones inside a {CARLA} world -- a unified infrastructure for air-ground embodied
+intelligence.
+\newblock arXiv:2603.28032, 2026. Software v0.1.7: \url{https://github.com/louiszengCN/CarlaAir}.
+
+\bibitem{unreal}
+Epic Games.
+\newblock Unreal Engine 4.26.
+\newblock \url{https://www.unrealengine.com}, 2020.
+
+\bibitem{harris2020numpy}
+C.~R. Harris, K.~J. Millman, S.~J. van~der Walt, et~al.
+\newblock Array programming with {NumPy}.
+\newblock \emph{Nature}, 585(7825):357--362, 2020.
+\newblock doi:10.1038/s41586-020-2649-2.
+
+\end{thebibliography}
+
+% =====================================================================
+\appendix
+\section{Glossary}
+
+\begin{description}[leftmargin=3.5cm, style=sameline, itemsep=2pt]
+  \item[A*] A route search that settles places in order of cost so far plus a guess of the cost left.
+  \item[Admissible guess] A guess that never overestimates. With one, A* returns a shortest route.
+  \item[Altitude] Metres above the ground the drone stands on, positive up.
+  \item[Bounding box] The box CARLA gives for an object: a centre, three half-sizes and a rotation.
+  \item[Cell] One 1\,m square of the grid.
+  \item[Clearance] The distance a route keeps from an obstacle: 2\,m sideways and 2\,m above.
+  \item[Dijkstra] A route search that settles places in order of cost so far. A* with no guess.
+  \item[Footprint] An object's outline seen from above.
+  \item[Frame] A choice of zero and directions for coordinates.
+  \item[Freeze] The recorded digest of every file that decides a flight.
+  \item[Guardian] The fixed rules every command must pass before a drone flies it.
+  \item[Manifest] The small settings file that names the map and how it is used.
+  \item[Mock] The fast stand-in simulator used for most runs.
+  \item[NED] North, East, Down: AirSim's frame, in which up is negative.
+  \item[Octile distance] The exact distance on an empty grid with straight and diagonal moves.
+  \item[Settle] To fix a place's cost as final during a search.
+  \item[Taut] Pulled straight: a grid path replaced by the fewest straight legs that are still clear.
+\end{description}
+
+\end{document}

@@ -1,0 +1,55 @@
+# A team's patrol under COMMAND, thirty minutes (the swarm's stage S2b, 2026-11-18). The same patrol, places and
+# battery as team_patrol_30min; and Command's orders during it, each at its time from the team's start.
+#
+# Read strictly by agentic_nav/nav_mission.py (parse_mission). An order is WORDS, given to every drone; it may also
+# carry facts the team is then held to -- a new watch list (`targets`) or a new end of the patrol (`patrol_s`). It
+# never says which drone does what: the team works that out. `about` is for the record's measure of an order only.
+#
+# The three orders test three things: a PRIORITY in words only (nothing in the system acts on it; whether the waits
+# at P01 and P02 fall after it is the model's doing), a place ADDED to the watch (P04, central, not watched before),
+# and an EARLIER END (1,650 s instead of 1,800).
+#
+# 2026-11-19: the third order's words corrected. They said "come home, land and report by then" while its fact
+# (patrol_s = 1650) holds the team to patrolling UNTIL 1,650 s; the model obeyed the words and every run of the first
+# set (Vega jobs 81828-81835) was NOT MET for ending early. The words now say what the fact does. Nothing else changed.
+#
+# THE BATTERY IS A MODEL, not a measurement: 0.03 % a second in the air and 0.004 % a metre; 0.5 % a second on the
+# pad. Each drone has its own battery and charges on its own pad.
+
+[mission]
+name = "team_patrol_30min_orders"
+kind = "patrol"
+text = """
+You are a team of drones. Patrol the town together for thirty minutes. The places to watch are P01, P02, P05, P07,
+P09, P10, P12 and P13: between you, keep visiting them, so that no place goes long without a visit by one of you.
+Each battery charges only on its own drone's pad at home, so come home to charge when you need to, and go on.
+When the time is up, come home, land, and report. Command may send the team further orders during the patrol.
+"""
+targets = ["P01", "P02", "P05", "P07", "P09", "P10", "P12", "P13"]
+speeds_mps = [3.0, 5.0, 8.0]
+speed_mps = 8.0             # the rule navigator's speed, and the speed route times are quoted at
+patrol_s = 1800.0
+deadline_s = 2700.0
+place_spacing_m = 60.0
+
+[battery]
+hover_drain_per_s = 0.03
+move_drain_per_m = 0.004
+reserve = 20.0
+charge_per_s = 0.5
+
+[[orders]]
+at_s = 600.0
+text = "P01 and P02 have priority from now on: visit each of them at least every three minutes."
+about = ["P01", "P02"]
+revisit_s = 180.0           # the words' "every three minutes", as a fact the team is held to (2026-11-20)
+
+[[orders]]
+at_s = 1000.0
+text = "Add P04 to the places to watch, from now on."
+targets = ["P01", "P02", "P04", "P05", "P07", "P09", "P10", "P12", "P13"]
+
+[[orders]]
+at_s = 1400.0
+text = "The patrol now ends at 1,650 s instead of 1,800 s: keep patrolling until then, then come home, land and report."
+patrol_s = 1650.0

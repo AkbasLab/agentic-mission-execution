@@ -1,0 +1,18 @@
+# The first navigation mission: four places across Town10HD, in whatever order the agent thinks quickest.
+#
+# Read strictly by agentic_nav/nav_mission.py (parse_mission). The places are those of agentic_nav/places.py at
+# this spacing on maps/Town10HD.map.json.gz: P05 by the pad, P01 to the south-west, P12 and P13 on the far side.
+# They are spread so that the nearest place first is NOT the shortest way round: the rule navigator, which flies
+# nearest first, goes P05, P01, P12, P13 (1,088 m on the mock). A better order exists, and finding it is the point.
+
+[mission]
+name = "patrol4"
+text = """
+Visit these four places, in whatever order takes the least time: P01, P05, P12 and P13.
+Then come home and land.
+"""
+targets = ["P01", "P05", "P12", "P13"]
+speeds_mps = [3.0, 5.0, 8.0]
+speed_mps = 5.0             # the rule navigator's speed, and the speed route times are quoted at
+deadline_s = 1800.0
+place_spacing_m = 60.0

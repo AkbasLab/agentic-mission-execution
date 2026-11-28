@@ -1,0 +1,21 @@
+[15:13:22] job 83269 on gpu01, GPU(s) 3,2,1; mission agentic_nav/missions/mixed_patrol_30min.toml
+[15:13:22] one flight: 2 drones, 1 cars, sectors suggested, block mixed30-t10-2d1c-start0, start seed 0; thinking 10 s; 3 servers
+[15:13:23] code 965489ba, clean
+[15:13:23] cards given: gpu01-gpu/3+gpu01-gpu/2+gpu01-gpu/1
+[15:13:23] gpu01 GPU 3: GPU-a41af134-bd51-e267-715b-b4df7b4aa9c6, 0 MiB in use
+[15:13:23] gpu01 GPU 2: GPU-bdd6c61a-366b-c0fb-6b6f-b6513ee56717, 0 MiB in use
+[15:13:23] gpu01 GPU 1: GPU-d8d03785-cfd6-71c9-4926-fee1818abbbf, 0 MiB in use
+[15:13:26] server A on gpu01, port 11861, pid 3700782
+[15:13:26] server B on gpu01, port 11871, pid 3700786
+[15:13:26] server C on gpu01, port 11901, pid 3700790
+[15:13:41] server A {"version":"0.40.6"} on CUDA, card GPU-a41af134-bd51-e267-715b-b4df7b4aa9c6
+[15:13:41] server B {"version":"0.40.6"} on CUDA, card GPU-bdd6c61a-366b-c0fb-6b6f-b6513ee56717
+[15:13:41] server C {"version":"0.40.6"} on CUDA, card GPU-d8d03785-cfd6-71c9-4926-fee1818abbbf
+[15:15:23] all 3 models warm
+[15:33:21] flight (mixed30-t10-2d1c-start0) ended, exit 0; records: /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-151533-mixed30-t10-2d1c-start0.jsonl /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-151533-mixed30-t10-2d1c-start0.md /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-151533-mixed30-t10-2d1c-start0.progress.jsonl 
+2103 s of the mock's clock.
+
+**Mission: MET** — every place visited, every drone to the end with its battery above its reserve, nothing touched but the ground, no two drones nearer than 4.0 m in the air, all landed on their pads.
+raw     : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-151533-mixed30-t10-2d1c-start0.jsonl
+summary : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-151533-mixed30-t10-2d1c-start0.md
+[15:33:21] done

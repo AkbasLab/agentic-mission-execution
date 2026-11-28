@@ -1,0 +1,136 @@
+#!/bin/bash
+# Map-navigation track: TWO team flights in ONE non-interactive job, each on its own GPU with its own Ollama server.
+# Vega runs two jobs a user at a time, and a job may hold several GPUs: two flights a job doubles what can fly at
+# once. Each flight has its own card, server, port and log, exactly as in nav_team.pbs, so a flight here is the
+# same flight as there (the model answers alone, at temperature 0). Modelled on nav_team.pbs (2026-11-19).
+#
+#   cd /scratch/chikhala
+#   qsub -l nodes=gpu02:ppn=16:gpus=2,mem=128gb,walltime=05:00:00 \
+#        -v EXPECT=293242b,MISSION=agentic_nav/missions/team_patrol_30min_orders.toml,\
+#   A_DRONES=4,A_BLOCK=s2b-end-4-start1,A_START=1,A_PORT=11561,B_DRONES=2,B_BLOCK=s2b-end-2-start1,B_START=1,B_PORT=11571 \
+#        nav_team_pair.pbs
+#
+# Steps, each stopping the job if it fails (nothing is flown on a server that is not right):
+#   1. the code is the expected commit, with a clean tree
+#   2. TWO idle, healthy GPUs picked from the ones PBS gave, by UUID (a card that does not answer is skipped)
+#   3. Ollama's libraries read from scratch first, so its GPU discovery beats its 30 s limit
+#   4. a server per card, on its own port and log; each must find CUDA on ITS card, never the CPU
+#   5. a warm-up request to each; each model wholly on its GPU
+#   6. the two flights side by side; each server's log copied beside the records; both servers stopped
+# PBS mails at the start (b), the end (e) and an abort (a). The walltime must cover the longer flight.
+#
+# The model's time (2026-11-22), for both flights; unset, every flight is as before:
+#   THINK=10   each drone waits 10 s of mission time for each answer (scripts/nav_team.py --think-s)
+#   AHEAD=20   with THINK: ask ahead within 20 s of arriving at a place (--ahead-s)
+#   PAR=4      with THINK: each server answers up to 4 asks at once (OLLAMA_NUM_PARALLEL), and the drones'
+#              asks go to it together (--parallel). NOT FOR RUNS OF RECORD: the replay test (job 83088,
+#              2026-11-22) found a server set to 4 changes the answers even asked one at a time (99 of 200 the
+#              same text, 189 the same choice, against 195 and 199 at 1). Leave it 1.
+#
+#PBS -N nav-pair
+#PBS -q gpuq
+#PBS -l nodes=gpu02:ppn=16:gpus=2,mem=128gb,walltime=05:00:00
+#PBS -m abe
+#PBS -M chikhala@my.erau.edu
+#PBS -j oe
+
+set -u
+EXPECT=${EXPECT:?give EXPECT=<commit>}
+MISSION=${MISSION:-agentic_nav/missions/team_patrol_30min.toml}
+A_DRONES=${A_DRONES:?}; A_BLOCK=${A_BLOCK:?}; A_PORT=${A_PORT:?}; A_START=${A_START:-}
+B_DRONES=${B_DRONES:?}; B_BLOCK=${B_BLOCK:?}; B_PORT=${B_PORT:?}; B_START=${B_START:-}
+[ "$A_PORT" != "$B_PORT" ] || { echo "the two flights need two ports"; exit 1; }
+THINK=${THINK:-}; AHEAD=${AHEAD:-}; PAR=${PAR:-1}
+{ [ -z "$AHEAD" ] && [ "$PAR" = 1 ]; } || [ -n "$THINK" ] || { echo "AHEAD and PAR need THINK"; exit 1; }
+JOB=${PBS_JOBID%%.*}
+ROOT=${ROOT:-/scratch/$USER}                       # overridable only so the script can be checked with stand-ins
+PY=${PY:-$ROOT/auv-venv/bin/python}
+OUT=${OUT:-$ROOT/auv-runs/nav-team}
+export OLLAMA_HOME=${OLLAMA_HOME:-/scratch/chikhala/ollama}
+export OLLAMA_MODELS=$OLLAMA_HOME/models
+export PATH=$OLLAMA_HOME/bin:$PATH
+export LD_LIBRARY_PATH=$OLLAMA_HOME/lib/ollama:${LD_LIBRARY_PATH:-}
+SERVERS=""
+say() { echo "[$(date +%H:%M:%S)] $*"; }
+stop() { say "STOPPED: $*"; [ -n "$SERVERS" ] && kill $SERVERS 2>/dev/null; exit 1; }
+
+say "job $JOB on $(hostname), GPU(s) ${CUDA_VISIBLE_DEVICES:-?}; mission $MISSION"
+say "flight A: $A_DRONES drones, block $A_BLOCK, port $A_PORT${A_START:+, start seed $A_START}"
+say "flight B: $B_DRONES drones, block $B_BLOCK, port $B_PORT${B_START:+, start seed $B_START}"
+say "the model's time: ${THINK:+thinking $THINK s}${AHEAD:+, ahead $AHEAD s}; server parallel $PAR"
+
+# 1. the code
+cd "$ROOT/auv" || stop "no $ROOT/auv"
+HEAD=$(git rev-parse HEAD); DIRTY=$(git status --porcelain)    # full id: short ids differ in length between gits
+case "$HEAD" in "$EXPECT"*) ;; *) stop "the code is at $HEAD, not $EXPECT" ;; esac
+[ -z "$DIRTY" ] || stop "the tree is not clean: $DIRTY"
+say "code ${HEAD:0:8}, clean"
+
+# 2. two idle, healthy GPUs among those given
+PICKED=()
+for g in ${CUDA_VISIBLE_DEVICES//,/ }; do
+  row=$(nvidia-smi --id="$g" --query-gpu=uuid,memory.used,memory.free --format=csv,noheader,nounits 2>/dev/null | grep '^GPU-')
+  [ -n "$row" ] || { say "GPU $g does not answer: skipped"; continue; }
+  uuid=$(echo "$row" | cut -d, -f1); used=$(echo "$row" | cut -d, -f2 | tr -d ' ')
+  say "GPU $g: $uuid, $used MiB in use"
+  [ "$used" -lt 1000 ] && PICKED+=("$uuid")
+done
+[ "${#PICKED[@]}" -ge 2 ] || stop "two idle, healthy GPUs are needed; found ${#PICKED[@]} among ${CUDA_VISIBLE_DEVICES:-none}"
+GA=${PICKED[0]}; GB=${PICKED[1]}
+say "flight A on $GA, flight B on $GB"
+
+# 3. Ollama's libraries, read first
+T0=$(date +%s)
+timeout 180 find "$OLLAMA_HOME/lib/ollama" -type f -exec cat {} + > /dev/null || stop "reading Ollama's libraries took over 180 s: scratch is slow"
+say "libraries read in $(( $(date +%s) - T0 )) s"
+
+# 4. a server per card, and what each computes on
+serve() {   # serve <uuid> <port> <log>
+  CUDA_VISIBLE_DEVICES=$1 OLLAMA_HOST=127.0.0.1:$2 OLLAMA_CONTEXT_LENGTH=8192 OLLAMA_NUM_PARALLEL=$PAR \
+    nohup ollama serve > "$3" 2>&1 &
+  echo $!
+}
+ALOG=$OLLAMA_HOME/serve-nav-team-$A_BLOCK-$JOB.log
+BLOG=$OLLAMA_HOME/serve-nav-team-$B_BLOCK-$JOB.log
+SA=$(serve "$GA" "$A_PORT" "$ALOG"); SB=$(serve "$GB" "$B_PORT" "$BLOG"); SERVERS="$SA $SB"
+check_server() {   # check_server <name> <port> <log> <uuid>
+  for i in $(seq 60); do
+    grep -q 'msg="inference compute"' "$3" 2>/dev/null && curl -s "http://127.0.0.1:$2/api/version" > /dev/null && break
+    sleep 5
+  done
+  grep 'msg="inference compute"' "$3" | grep -q 'library=CUDA' || stop "server $1 found no CUDA GPU: $(grep 'inference compute' "$3")"
+  grep 'msg="inference compute"' "$3" | grep -q 'library=cpu' && stop "server $1 reports the CPU"
+  grep 'msg="inference compute"' "$3" | grep -q "filter_id=$4" || stop "server $1 is not on its card $4: $(grep 'inference compute' "$3")"
+  say "server $1 $(curl -s "http://127.0.0.1:$2/api/version") on CUDA, card $4"
+}
+check_server A "$A_PORT" "$ALOG" "$GA"
+check_server B "$B_PORT" "$BLOG" "$GB"
+
+# 5. warm-up, each
+for s in "A $A_PORT" "B $B_PORT"; do
+  set -- $s
+  curl -s "http://127.0.0.1:$2/api/generate" -d '{"model":"llama3.3:70b","prompt":"ready","stream":false,"options":{"num_ctx":8192,"num_predict":1,"temperature":0,"seed":0}}' \
+    | grep -q '"done":true' || stop "the warm-up request to server $1 failed"
+  OLLAMA_HOST=127.0.0.1:$2 ollama ps | tee /dev/stderr | grep -q '100% GPU' || stop "server $1's model is not wholly on its GPU"
+done
+say "both models warm"
+
+# 6. the two flights, side by side
+mkdir -p "$OUT"
+fly() {   # fly <drones> <block> <port> <start>
+  $PY scripts/nav_team.py --drones "$1" --policy ollama --ollama-host "http://127.0.0.1:$3" --mission "$MISSION" \
+      --block "$2" --out "$OUT" ${4:+--start-seed "$4"} ${THINK:+--think-s "$THINK"} ${AHEAD:+--ahead-s "$AHEAD"}       $([ "$PAR" != 1 ] && echo --parallel) < /dev/null > "$OUT/.$2-$JOB.out" 2>&1
+}
+fly "$A_DRONES" "$A_BLOCK" "$A_PORT" "$A_START" & FA=$!
+fly "$B_DRONES" "$B_BLOCK" "$B_PORT" "$B_START" & FB=$!
+say "flying: A (pid $FA), B (pid $FB)"
+wait $FA; EA=$?
+say "flight A ($A_BLOCK) ended, exit $EA; records: $(ls -t "$OUT"/*"$A_BLOCK"* 2>/dev/null | head -3 | tr '\n' ' ')"
+wait $FB; EB=$?
+say "flight B ($B_BLOCK) ended, exit $EB; records: $(ls -t "$OUT"/*"$B_BLOCK"* 2>/dev/null | head -3 | tr '\n' ' ')"
+for b in "$A_BLOCK" "$B_BLOCK"; do               # each flight's own printout, kept in this job's
+  echo "======== $b"; cat "$OUT/.$b-$JOB.out"; rm -f "$OUT/.$b-$JOB.out"
+done
+cp "$ALOG" "$BLOG" "$OUT"/ && say "server logs copied to $OUT"
+kill $SERVERS 2>/dev/null
+say "done"

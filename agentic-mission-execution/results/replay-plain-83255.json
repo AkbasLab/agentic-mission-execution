@@ -1,0 +1,2015 @@
+{
+ "summary": {
+  "records": "nav-team-mock-20261122-063516-team4h-v15-4-start1.progress.jsonl",
+  "host": "http://127.0.0.1:11841",
+  "concurrency": 1,
+  "asks": 200,
+  "same_text": 195,
+  "same_choice": 199,
+  "wall_s": 2054.8,
+  "asks_per_min": 5.84,
+  "median_latency_s": 10.347
+ },
+ "rows": [
+  {
+   "i": 0,
+   "at": 7.28,
+   "drone": "Drone4",
+   "latency_s": 9.532,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The mission has just started and all drones are taking off.\", \"plan\": [\"P01\", \"P05\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"START\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"The mission has just started and all drones are taking off.\", \"plan\": [\"P01\", \"P05\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"START\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P01\"}]}"
+  },
+  {
+   "i": 1,
+   "at": 18.45,
+   "drone": "Drone3",
+   "latency_s": 8.621,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The mission has just started and no places have been visited yet.\", \"plan\": [\"P05\", \"P07\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"START\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"The mission has just started and no places have been visited yet.\", \"plan\": [\"P05\", \"P07\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"START\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P05\"}]}"
+  },
+  {
+   "i": 2,
+   "at": 28.58,
+   "drone": "Drone1",
+   "latency_s": 8.62,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The patrol has just started and no places have been visited yet.\", \"plan\": [\"P02\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"INIT\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"The patrol has just started and no places have been visited yet.\", \"plan\": [\"P02\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"INIT\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P02\"}]}"
+  },
+  {
+   "i": 3,
+   "at": 29.56,
+   "drone": "Drone2",
+   "latency_s": 8.914,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The patrol has just started and no places have been visited yet.\", \"plan\": [\"P07\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"INIT\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"The patrol has just started and no places have been visited yet.\", \"plan\": [\"P07\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"INIT\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}"
+  },
+  {
+   "i": 4,
+   "at": 47.28,
+   "drone": "Drone4",
+   "latency_s": 8.957,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Arrived at P01, teammates are flying to other places\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P09\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"Arrived at P01, teammates are flying to other places\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P09\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P09\"}]}"
+  },
+  {
+   "i": 5,
+   "at": 47.95,
+   "drone": "Drone3",
+   "latency_s": 9.485,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P05 with 98% battery, and there are several places that have not been visited yet.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P10\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P05 with 98% battery, and there are several places that have not been visited yet.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P10\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P10\"}]}"
+  },
+  {
+   "i": 6,
+   "at": 75.45,
+   "drone": "Drone3",
+   "latency_s": 9.516,
+   "same_text": false,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone has arrived at P10 and needs to decide where to go next.\", \"plan\": [\"P12\", \"P13\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P12\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P10 with 96.7% battery, and there are several places that have not been visited recently.\", \"plan\": [\"P12\", \"P13\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P12\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P12\"}]}"
+  },
+  {
+   "i": 7,
+   "at": 87.56,
+   "drone": "Drone2",
+   "latency_s": 9.79,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone2 is currently at P07 with 96.7% battery, and there are several places that have not been visited recently.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P10\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"INIT\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Drone2 is currently at P07 with 96.7% battery, and there are several places that have not been visited recently.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P10\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"INIT\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P10\"}]}"
+  },
+  {
+   "i": 8,
+   "at": 87.95,
+   "drone": "Drone3",
+   "latency_s": 9.652,
+   "same_text": false,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P12 with 96% battery, and the patrol has 14314 seconds left.\", \"plan\": [\"P13\", \"P01\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P12 with 96% battery, and the patrol time is 14314 seconds left.\", \"plan\": [\"P13\", \"P01\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P13\"}]}"
+  },
+  {
+   "i": 9,
+   "at": 88.08,
+   "drone": "Drone1",
+   "latency_s": 9.693,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P02 with 96.2% battery, and there are several places that need to be visited.\", \"plan\": [\"P01\", \"P05\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"INIT\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P02 with 96.2% battery, and there are several places that need to be visited.\", \"plan\": [\"P01\", \"P05\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"INIT\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P01\"}]}"
+  },
+  {
+   "i": 10,
+   "at": 105.56,
+   "drone": "Drone2",
+   "latency_s": 9.914,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P10 with a battery level of 95.8% and needs to decide where to go next to continue the patrol mission.\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P10 with a battery level of 95.8% and needs to decide where to go next to continue the patrol mission.\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P12\"}]}"
+  },
+  {
+   "i": 11,
+   "at": 108.08,
+   "drone": "Drone1",
+   "latency_s": 9.68,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P01 with 95.2% battery, and there are several places that need to be visited.\", \"plan\": [\"P05\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"INIT\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P01 with 95.2% battery, and there are several places that need to be visited.\", \"plan\": [\"P05\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"INIT\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P05\"}]}"
+  },
+  {
+   "i": 12,
+   "at": 121.28,
+   "drone": "Drone4",
+   "latency_s": 9.842,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P09 with 94.7% battery and needs to decide where to go next to continue the patrol.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P09 with 94.7% battery and needs to decide where to go next to continue the patrol.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P10\"}]}"
+  },
+  {
+   "i": 13,
+   "at": 129.95,
+   "drone": "Drone3",
+   "latency_s": 9.884,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The patrol is ongoing with 14272 seconds left, and the drone is currently at P13 with 94.1% battery.\", \"plan\": [\"P01\", \"P07\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P01\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"The patrol is ongoing with 14272 seconds left, and the drone is currently at P13 with 94.1% battery.\", \"plan\": [\"P01\", \"P07\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P01\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P01\"}]}"
+  },
+  {
+   "i": 14,
+   "at": 138.08,
+   "drone": "Drone1",
+   "latency_s": 9.736,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone1 is currently at P05 with 93.7% battery, and the patrol time left is 14264 seconds.\", \"plan\": [\"P07\", \"P02\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"INIT\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Drone1 is currently at P05 with 93.7% battery, and the patrol time left is 14264 seconds.\", \"plan\": [\"P07\", \"P02\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"INIT\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P07\"}]}"
+  },
+  {
+   "i": 15,
+   "at": 148.06,
+   "drone": "Drone2",
+   "latency_s": 10.275,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone2 is currently at P12 with 94.3% battery, and there are several places that need to be visited.\", \"plan\": [\"P13\", \"P09\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"Drone2 is currently at P12 with 94.3% battery, and there are several places that need to be visited.\", \"plan\": [\"P13\", \"P09\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P13\"}]}"
+  },
+  {
+   "i": 16,
+   "at": 161.08,
+   "drone": "Drone1",
+   "latency_s": 9.851,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone1 is currently at P07 with 92.8% battery, and the patrol time left is 14242 seconds.\", \"plan\": [\"P02\", \"P09\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"INIT\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"Drone1 is currently at P07 with 92.8% battery, and the patrol time left is 14242 seconds.\", \"plan\": [\"P02\", \"P09\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"INIT\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P02\"}]}"
+  },
+  {
+   "i": 17,
+   "at": 176.28,
+   "drone": "Drone4",
+   "latency_s": 10.063,
+   "same_text": false,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P10 with 92.6% battery, and there are several places that need to be visited.\", \"plan\": [\"P07\", \"P05\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P10 with 92.6% battery, and the patrol time left is 14225 seconds.\", \"plan\": [\"P07\", \"P05\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P07\"}]}"
+  },
+  {
+   "i": 18,
+   "at": 180.06,
+   "drone": "Drone2",
+   "latency_s": 10.15,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P13 with a battery level of 92.7%\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P13 with a battery level of 92.7%\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P09\"}]}"
+  },
+  {
+   "i": 19,
+   "at": 180.45,
+   "drone": "Drone3",
+   "latency_s": 10.131,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P01 with 91.6% battery, and the patrol time is still available.\", \"plan\": [\"P05\", \"P07\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P01 with 91.6% battery, and the patrol time is still available.\", \"plan\": [\"P05\", \"P07\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P05\"}]}"
+  },
+  {
+   "i": 20,
+   "at": 188.56,
+   "drone": "Drone2",
+   "latency_s": 10.181,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P09 with a battery level of 92.3%\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P09 with a battery level of 92.3%\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P10\"}]}"
+  },
+  {
+   "i": 21,
+   "at": 203.08,
+   "drone": "Drone1",
+   "latency_s": 10.208,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone1 is currently at P02 with 90.7% battery, and the patrol time is 14200 seconds.\", \"plan\": [\"P09\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"INIT\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"Drone1 is currently at P02 with 90.7% battery, and the patrol time is 14200 seconds.\", \"plan\": [\"P09\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"INIT\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P09\"}]}"
+  },
+  {
+   "i": 22,
+   "at": 213.56,
+   "drone": "Drone2",
+   "latency_s": 10.266,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"I am at P10 with 91% battery, and I need to decide where to go next to continue the patrol.\", \"plan\": [\"P12\", \"P13\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"I am at P10 with 91% battery, and I need to decide where to go next to continue the patrol.\", \"plan\": [\"P12\", \"P13\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P12\"}]}"
+  },
+  {
+   "i": 23,
+   "at": 214.28,
+   "drone": "Drone4",
+   "latency_s": 10.193,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrolling the town with teammates, currently at P07 with 91.1% battery and 20% reserve.\", \"plan\": [\"P01\", \"P02\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P01\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"Patrolling the town with teammates, currently at P07 with 91.1% battery and 20% reserve.\", \"plan\": [\"P01\", \"P02\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P01\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P01\"}]}"
+  },
+  {
+   "i": 24,
+   "at": 226.06,
+   "drone": "Drone2",
+   "latency_s": 10.468,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P12 with 90.4% battery, and the patrol time left is 14178 seconds.\", \"plan\": [\"P13\", \"P07\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P13\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P12 with 90.4% battery, and the patrol time left is 14178 seconds.\", \"plan\": [\"P13\", \"P07\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P13\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P13\"}]}"
+  },
+  {
+   "i": 25,
+   "at": 228.08,
+   "drone": "Drone1",
+   "latency_s": 10.158,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P09 with 89.5% battery.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"INIT\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P09 with 89.5% battery.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"INIT\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P10\"}]}"
+  },
+  {
+   "i": 26,
+   "at": 230.45,
+   "drone": "Drone3",
+   "latency_s": 10.291,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P05 with 89.5% battery, and the patrol has 14172 seconds left.\", \"plan\": [\"P07\", \"P02\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P05 with 89.5% battery, and the patrol has 14172 seconds left.\", \"plan\": [\"P07\", \"P02\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P07\"}]}"
+  },
+  {
+   "i": 27,
+   "at": 243.45,
+   "drone": "Drone3",
+   "latency_s": 10.432,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P07 with 88.9% battery, and there are several places that need to be visited.\", \"plan\": [\"P02\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P07 with 88.9% battery, and there are several places that need to be visited.\", \"plan\": [\"P02\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P02\"}]}"
+  },
+  {
+   "i": 28,
+   "at": 249.78,
+   "drone": "Drone4",
+   "latency_s": 10.355,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P01 with 89.3% battery, and the patrol has 14152 seconds left.\", \"plan\": [\"P05\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P01 with 89.3% battery, and the patrol has 14152 seconds left.\", \"plan\": [\"P05\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P05\"}]}"
+  },
+  {
+   "i": 29,
+   "at": 258.06,
+   "drone": "Drone2",
+   "latency_s": 10.24,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P13 with 88.8% battery.\", \"plan\": [\"P09\", \"P01\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P13 with 88.8% battery.\", \"plan\": [\"P09\", \"P01\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P09\"}]}"
+  },
+  {
+   "i": 30,
+   "at": 263.08,
+   "drone": "Drone1",
+   "latency_s": 10.367,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone1 is currently at P10 with 87.9% battery, and the patrol time left is 14140 seconds.\", \"plan\": [\"P07\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Drone1 is currently at P10 with 87.9% battery, and the patrol time left is 14140 seconds.\", \"plan\": [\"P07\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P07\"}]}"
+  },
+  {
+   "i": 31,
+   "at": 276.56,
+   "drone": "Drone2",
+   "latency_s": 10.442,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone2 is currently at P09 with 88.1% battery, and the patrol time left is 14127 seconds.\", \"plan\": [\"P01\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"Drone2 is currently at P09 with 88.1% battery, and the patrol time left is 14127 seconds.\", \"plan\": [\"P01\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P01\"}]}"
+  },
+  {
+   "i": 32,
+   "at": 281.08,
+   "drone": "Drone1",
+   "latency_s": 10.152,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P07 with 87% battery.\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P12\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P07 with 87% battery.\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P12\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P12\"}]}"
+  },
+  {
+   "i": 33,
+   "at": 295.45,
+   "drone": "Drone3",
+   "latency_s": 10.427,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P02 with 86.5% battery, and the patrol time is 14107 seconds left.\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P02 with 86.5% battery, and the patrol time is 14107 seconds left.\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P09\"}]}"
+  },
+  {
+   "i": 34,
+   "at": 301.08,
+   "drone": "Drone1",
+   "latency_s": 9.939,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 86%\", \"plan\": [\"P13\", \"P10\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 86%\", \"plan\": [\"P13\", \"P10\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P13\"}]}"
+  },
+  {
+   "i": 35,
+   "at": 309.78,
+   "drone": "Drone4",
+   "latency_s": 10.398,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P05 with 86.9% battery, and the patrol time left is 14092 seconds.\", \"plan\": [\"P02\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P05 with 86.9% battery, and the patrol time left is 14092 seconds.\", \"plan\": [\"P02\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P02\"}]}"
+  },
+  {
+   "i": 36,
+   "at": 328.56,
+   "drone": "Drone2",
+   "latency_s": 10.5,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone2 is currently at P01 with 85.7% battery, and the patrol time left is 14075 seconds.\", \"plan\": [\"P05\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"Drone2 is currently at P01 with 85.7% battery, and the patrol time left is 14075 seconds.\", \"plan\": [\"P05\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P05\"}]}"
+  },
+  {
+   "i": 37,
+   "at": 333.08,
+   "drone": "Drone1",
+   "latency_s": 10.073,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 84.4%\", \"plan\": [\"P10\", \"P01\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 84.4%\", \"plan\": [\"P10\", \"P01\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P10\"}]}"
+  },
+  {
+   "i": 38,
+   "at": 345.45,
+   "drone": "Drone3",
+   "latency_s": 10.294,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P09 with 84.5% battery, and the patrol time is not up yet.\", \"plan\": [\"P13\", \"P10\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P09 with 84.5% battery, and the patrol time is not up yet.\", \"plan\": [\"P13\", \"P10\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P13\"}]}"
+  },
+  {
+   "i": 39,
+   "at": 347.28,
+   "drone": "Drone4",
+   "latency_s": 10.281,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P02 with 85% battery, and the patrol time is still available.\", \"plan\": [\"P01\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P02 with 85% battery, and the patrol time is still available.\", \"plan\": [\"P01\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P01\"}]}"
+  },
+  {
+   "i": 40,
+   "at": 357.08,
+   "drone": "Drone1",
+   "latency_s": 10.255,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P10 with 83.3% battery.\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P12\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P10 with 83.3% battery.\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P12\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P12\"}]}"
+  },
+  {
+   "i": 41,
+   "at": 358.56,
+   "drone": "Drone2",
+   "latency_s": 10.474,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone2 is currently at P05 with 84.2% battery, and the patrol time left is 14045 seconds.\", \"plan\": [\"P07\", \"P02\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Drone2 is currently at P05 with 84.2% battery, and the patrol time left is 14045 seconds.\", \"plan\": [\"P07\", \"P02\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}"
+  },
+  {
+   "i": 42,
+   "at": 363.95,
+   "drone": "Drone3",
+   "latency_s": 10.146,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P13 with 83.8% battery.\", \"plan\": [\"P02\", \"P05\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P13 with 83.8% battery.\", \"plan\": [\"P02\", \"P05\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P02\"}]}"
+  },
+  {
+   "i": 43,
+   "at": 367.28,
+   "drone": "Drone4",
+   "latency_s": 10.268,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P01 with 84% battery, and the patrol time is 14034 seconds.\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P01 with 84% battery, and the patrol time is 14034 seconds.\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P09\"}]}"
+  },
+  {
+   "i": 44,
+   "at": 371.56,
+   "drone": "Drone2",
+   "latency_s": 10.394,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P07 with 83.6% battery, and there are several places that need to be visited.\", \"plan\": [\"P10\", \"P01\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P10\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P07 with 83.6% battery, and there are several places that need to be visited.\", \"plan\": [\"P10\", \"P01\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P10\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P10\"}]}"
+  },
+  {
+   "i": 45,
+   "at": 379.58,
+   "drone": "Drone1",
+   "latency_s": 10.513,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone1 is currently at P12 with 82.3% battery, and the patrol time left is 14023 seconds.\", \"plan\": [\"P13\", \"P07\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"Drone1 is currently at P12 with 82.3% battery, and the patrol time left is 14023 seconds.\", \"plan\": [\"P13\", \"P07\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P13\"}]}"
+  },
+  {
+   "i": 46,
+   "at": 396.45,
+   "drone": "Drone3",
+   "latency_s": 10.212,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P02 with 82.2% battery, and the patrol time is still available.\", \"plan\": [\"P05\", \"P07\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P02 with 82.2% battery, and the patrol time is still available.\", \"plan\": [\"P05\", \"P07\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P05\"}]}"
+  },
+  {
+   "i": 47,
+   "at": 399.56,
+   "drone": "Drone2",
+   "latency_s": 10.423,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P10 with 82.4% battery, and there are several places that need to be visited.\", \"plan\": [\"P12\", \"P01\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P10 with 82.4% battery, and there are several places that need to be visited.\", \"plan\": [\"P12\", \"P01\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P12\"}]}"
+  },
+  {
+   "i": 48,
+   "at": 411.28,
+   "drone": "Drone4",
+   "latency_s": 10.284,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P09 with 81.8% battery.\", \"plan\": [\"P10\", \"P07\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P10\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P09 with 81.8% battery.\", \"plan\": [\"P10\", \"P07\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P10\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P10\"}]}"
+  },
+  {
+   "i": 49,
+   "at": 412.06,
+   "drone": "Drone2",
+   "latency_s": 11.254,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P12 with 81.8% battery, and there are several places that need to be visited.\", \"plan\": [\"P01\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P12 with 81.8% battery, and there are several places that need to be visited.\", \"plan\": [\"P01\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P01\"}]}"
+  },
+  {
+   "i": 50,
+   "at": 421.58,
+   "drone": "Drone1",
+   "latency_s": 10.076,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 80.4%\", \"plan\": [\"P02\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 80.4%\", \"plan\": [\"P02\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P02\"}]}"
+  },
+  {
+   "i": 51,
+   "at": 433.95,
+   "drone": "Drone3",
+   "latency_s": 10.369,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P05 with 80.3% battery, and there are several places that need to be visited.\", \"plan\": [\"P07\", \"P09\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P05 with 80.3% battery, and there are several places that need to be visited.\", \"plan\": [\"P07\", \"P09\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P07\"}]}"
+  },
+  {
+   "i": 52,
+   "at": 446.95,
+   "drone": "Drone3",
+   "latency_s": 10.289,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P07 with 79.7% battery.\", \"plan\": [\"P09\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P09\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P07 with 79.7% battery.\", \"plan\": [\"P09\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P09\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P09\"}]}"
+  },
+  {
+   "i": 53,
+   "at": 454.08,
+   "drone": "Drone1",
+   "latency_s": 9.824,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is sufficient\", \"plan\": [\"P05\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is sufficient\", \"plan\": [\"P05\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P05\"}]}"
+  },
+  {
+   "i": 54,
+   "at": 472.56,
+   "drone": "Drone2",
+   "latency_s": 10.465,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone2 is currently at P01 with 78.9% battery, and the patrol time is 13931 seconds left.\", \"plan\": [\"P02\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"Drone2 is currently at P01 with 78.9% battery, and the patrol time is 13931 seconds left.\", \"plan\": [\"P02\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P02\"}]}"
+  },
+  {
+   "i": 55,
+   "at": 476.28,
+   "drone": "Drone4",
+   "latency_s": 10.402,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P10 with 79.4% battery, and there are several places that need to be visited.\", \"plan\": [\"P07\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P10 with 79.4% battery, and there are several places that need to be visited.\", \"plan\": [\"P07\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P07\"}]}"
+  },
+  {
+   "i": 56,
+   "at": 487.95,
+   "drone": "Drone3",
+   "latency_s": 10.351,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P09 with 77.6% battery, and the patrol time is still available.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P09 with 77.6% battery, and the patrol time is still available.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P10\"}]}"
+  },
+  {
+   "i": 57,
+   "at": 492.56,
+   "drone": "Drone2",
+   "latency_s": 10.282,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P02 with 77.9% battery.\", \"plan\": [\"P01\", \"P09\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P02 with 77.9% battery.\", \"plan\": [\"P01\", \"P09\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P01\"}]}"
+  },
+  {
+   "i": 58,
+   "at": 494.28,
+   "drone": "Drone4",
+   "latency_s": 10.483,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P07 with 78.5% battery, and the patrol time left is 13907 seconds.\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P07 with 78.5% battery, and the patrol time left is 13907 seconds.\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P12\"}]}"
+  },
+  {
+   "i": 59,
+   "at": 506.58,
+   "drone": "Drone1",
+   "latency_s": 10.291,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P05 with 76.5% battery.\", \"plan\": [\"P07\", \"P09\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P05 with 76.5% battery.\", \"plan\": [\"P07\", \"P09\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P07\"}]}"
+  },
+  {
+   "i": 60,
+   "at": 514.28,
+   "drone": "Drone4",
+   "latency_s": 10.223,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P12 with 77.5% battery.\", \"plan\": [\"P13\", \"P09\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P12 with 77.5% battery.\", \"plan\": [\"P13\", \"P09\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P13\"}]}"
+  },
+  {
+   "i": 61,
+   "at": 519.58,
+   "drone": "Drone1",
+   "latency_s": 10.415,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P07 with 75.9% battery, and the patrol time left is 13883 seconds.\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P07 with 75.9% battery, and the patrol time left is 13883 seconds.\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P09\"}]}"
+  },
+  {
+   "i": 62,
+   "at": 522.56,
+   "drone": "Drone2",
+   "latency_s": 10.467,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P01 with 76.7% battery, and the patrol time left is 13881 seconds.\", \"plan\": [\"P05\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P01 with 76.7% battery, and the patrol time left is 13881 seconds.\", \"plan\": [\"P05\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P05\"}]}"
+  },
+  {
+   "i": 63,
+   "at": 537.95,
+   "drone": "Drone3",
+   "latency_s": 10.47,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P10 with 75.6% battery, and the patrol time is 13864 seconds left.\", \"plan\": [\"P12\", \"P13\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P10 with 75.6% battery, and the patrol time is 13864 seconds left.\", \"plan\": [\"P12\", \"P13\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P12\"}]}"
+  },
+  {
+   "i": 64,
+   "at": 550.45,
+   "drone": "Drone3",
+   "latency_s": 10.348,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P12 with 75% battery, and the patrol time is not up yet.\", \"plan\": [\"P07\", \"P01\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P12 with 75% battery, and the patrol time is not up yet.\", \"plan\": [\"P07\", \"P01\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P07\"}]}"
+  },
+  {
+   "i": 65,
+   "at": 552.56,
+   "drone": "Drone2",
+   "latency_s": 10.47,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone2 is currently at P05 with 75.2% battery, and there are several places that need to be visited.\", \"plan\": [\"P01\", \"P02\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"Drone2 is currently at P05 with 75.2% battery, and there are several places that need to be visited.\", \"plan\": [\"P01\", \"P02\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P01\"}]}"
+  },
+  {
+   "i": 66,
+   "at": 560.58,
+   "drone": "Drone1",
+   "latency_s": 10.491,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone1 is currently at P09 with 73.8% battery, and the patrol time is 13842 seconds left.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Drone1 is currently at P09 with 73.8% battery, and the patrol time is 13842 seconds left.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P10\"}]}"
+  },
+  {
+   "i": 67,
+   "at": 570.45,
+   "drone": "Drone3",
+   "latency_s": 10.248,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P07 with 74% battery, and the patrol time is still available.\", \"plan\": [\"P02\", \"P05\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P07 with 74% battery, and the patrol time is still available.\", \"plan\": [\"P02\", \"P05\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P02\"}]}"
+  },
+  {
+   "i": 68,
+   "at": 582.56,
+   "drone": "Drone2",
+   "latency_s": 10.487,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P01 with 73.7% battery, and there are several places that need to be visited.\", \"plan\": [\"P07\", \"P09\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P01 with 73.7% battery, and there are several places that need to be visited.\", \"plan\": [\"P07\", \"P09\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}"
+  },
+  {
+   "i": 69,
+   "at": 585.58,
+   "drone": "Drone1",
+   "latency_s": 10.263,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P10 with 72.6% battery.\", \"plan\": [\"P12\", \"P13\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P10 with 72.6% battery.\", \"plan\": [\"P12\", \"P13\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P12\"}]}"
+  },
+  {
+   "i": 70,
+   "at": 586.28,
+   "drone": "Drone4",
+   "latency_s": 10.526,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P13 with 74.7% battery, and there are several places that need to be visited.\", \"plan\": [\"P09\", \"P01\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P13 with 74.7% battery, and there are several places that need to be visited.\", \"plan\": [\"P09\", \"P01\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P09\"}]}"
+  },
+  {
+   "i": 71,
+   "at": 594.78,
+   "drone": "Drone4",
+   "latency_s": 10.347,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P09 with a battery level of 74.3%\", \"plan\": [\"P01\", \"P05\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P01\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P09 with a battery level of 74.3%\", \"plan\": [\"P01\", \"P05\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P01\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P01\"}]}"
+  },
+  {
+   "i": 72,
+   "at": 598.08,
+   "drone": "Drone1",
+   "latency_s": 10.194,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P12 with 72% battery\", \"plan\": [\"P13\", \"P09\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P12 with 72% battery\", \"plan\": [\"P13\", \"P09\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P13\"}]}"
+  },
+  {
+   "i": 73,
+   "at": 612.45,
+   "drone": "Drone3",
+   "latency_s": 9.879,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is sufficient\", \"plan\": [\"P05\", \"P01\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is sufficient\", \"plan\": [\"P05\", \"P01\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P05\"}]}"
+  },
+  {
+   "i": 74,
+   "at": 618.06,
+   "drone": "Drone2",
+   "latency_s": 10.263,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P07 with 71.9% battery.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P10\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P07 with 71.9% battery.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P10\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P10\"}]}"
+  },
+  {
+   "i": 75,
+   "at": 630.08,
+   "drone": "Drone1",
+   "latency_s": 10.326,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P13 with 70.4% battery, and the patrol time is still available.\", \"plan\": [\"P09\", \"P07\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P13 with 70.4% battery, and the patrol time is still available.\", \"plan\": [\"P09\", \"P07\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P09\"}]}"
+  },
+  {
+   "i": 76,
+   "at": 636.06,
+   "drone": "Drone2",
+   "latency_s": 9.889,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is sufficient\", \"plan\": [\"P07\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is sufficient\", \"plan\": [\"P07\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}"
+  },
+  {
+   "i": 77,
+   "at": 636.78,
+   "drone": "Drone4",
+   "latency_s": 10.528,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P01 with 72.2% battery, and the patrol time left is 13764 seconds.\", \"plan\": [\"P02\", \"P05\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P01 with 72.2% battery, and the patrol time left is 13764 seconds.\", \"plan\": [\"P02\", \"P05\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P02\"}]}"
+  },
+  {
+   "i": 78,
+   "at": 649.95,
+   "drone": "Drone3",
+   "latency_s": 10.478,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P05 with 70.1% battery, and there are several places that need to be visited.\", \"plan\": [\"P01\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P01\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P05 with 70.1% battery, and there are several places that need to be visited.\", \"plan\": [\"P01\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P01\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P01\"}]}"
+  },
+  {
+   "i": 79,
+   "at": 653.58,
+   "drone": "Drone1",
+   "latency_s": 10.111,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 69.5%\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 69.5%\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P10\"}]}"
+  },
+  {
+   "i": 80,
+   "at": 676.78,
+   "drone": "Drone4",
+   "latency_s": 10.476,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P02 with 70.6% battery, and the patrol time left is 13724 seconds.\", \"plan\": [\"P05\", \"P09\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P02 with 70.6% battery, and the patrol time left is 13724 seconds.\", \"plan\": [\"P05\", \"P09\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P05\"}]}"
+  },
+  {
+   "i": 81,
+   "at": 678.58,
+   "drone": "Drone1",
+   "latency_s": 10.083,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 68.2%\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P12\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 68.2%\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P12\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P12\"}]}"
+  },
+  {
+   "i": 82,
+   "at": 691.08,
+   "drone": "Drone1",
+   "latency_s": 10.311,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P12 with 67.6% battery\", \"plan\": [\"P13\", \"P09\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P13\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P12 with 67.6% battery\", \"plan\": [\"P13\", \"P09\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P13\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P13\"}]}"
+  },
+  {
+   "i": 83,
+   "at": 694.06,
+   "drone": "Drone2",
+   "latency_s": 9.979,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is sufficient\", \"plan\": [\"P02\", \"P09\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is sufficient\", \"plan\": [\"P02\", \"P09\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P02\"}]}"
+  },
+  {
+   "i": 84,
+   "at": 694.95,
+   "drone": "Drone3",
+   "latency_s": 10.507,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P01 with 68.1% battery, and the patrol time left is 13708 seconds.\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P01 with 68.1% battery, and the patrol time left is 13708 seconds.\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P09\"}]}"
+  },
+  {
+   "i": 85,
+   "at": 714.28,
+   "drone": "Drone4",
+   "latency_s": 10.537,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P05 with 68.7% battery, and the patrol time is 13687 seconds left.\", \"plan\": [\"P07\", \"P01\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P05 with 68.7% battery, and the patrol time is 13687 seconds left.\", \"plan\": [\"P07\", \"P01\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P07\"}]}"
+  },
+  {
+   "i": 86,
+   "at": 723.08,
+   "drone": "Drone1",
+   "latency_s": 10.11,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 66%\", \"plan\": [\"P01\", \"P05\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 66%\", \"plan\": [\"P01\", \"P05\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P01\"}]}"
+  },
+  {
+   "i": 87,
+   "at": 727.28,
+   "drone": "Drone4",
+   "latency_s": 10.583,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P07 with 68.1% battery, and the patrol time is 13674 seconds left.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P07 with 68.1% battery, and the patrol time is 13674 seconds left.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P10\"}]}"
+  },
+  {
+   "i": 88,
+   "at": 736.06,
+   "drone": "Drone2",
+   "latency_s": 10.59,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone2 is currently at P02 with 66.8% battery, and the patrol time left is 13668 seconds.\", \"plan\": [\"P05\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"Drone2 is currently at P02 with 66.8% battery, and the patrol time left is 13668 seconds.\", \"plan\": [\"P05\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P05\"}]}"
+  },
+  {
+   "i": 89,
+   "at": 738.95,
+   "drone": "Drone3",
+   "latency_s": 10.363,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P09 with 65.9% battery.\", \"plan\": [\"P13\", \"P12\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P09 with 65.9% battery.\", \"plan\": [\"P13\", \"P12\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P13\"}]}"
+  },
+  {
+   "i": 90,
+   "at": 745.28,
+   "drone": "Drone4",
+   "latency_s": 10.338,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P10 with 67.2% battery, and the patrol time is still available.\", \"plan\": [\"P07\", \"P02\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P10 with 67.2% battery, and the patrol time is still available.\", \"plan\": [\"P07\", \"P02\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P07\"}]}"
+  },
+  {
+   "i": 91,
+   "at": 747.45,
+   "drone": "Drone3",
+   "latency_s": 10.477,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P13 with 65.5% battery, and there are several places that need to be visited.\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P09\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P13 with 65.5% battery, and there are several places that need to be visited.\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P09\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P09\"}]}"
+  },
+  {
+   "i": 92,
+   "at": 755.95,
+   "drone": "Drone3",
+   "latency_s": 10.324,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P09 with 65.1% battery.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P09 with 65.1% battery.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P10\"}]}"
+  },
+  {
+   "i": 93,
+   "at": 763.28,
+   "drone": "Drone4",
+   "latency_s": 10.496,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P07 with 66.3% battery, and the patrol time left is 13638 seconds.\", \"plan\": [\"P02\", \"P12\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P07 with 66.3% battery, and the patrol time left is 13638 seconds.\", \"plan\": [\"P02\", \"P12\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P02\"}]}"
+  },
+  {
+   "i": 94,
+   "at": 773.56,
+   "drone": "Drone2",
+   "latency_s": 10.191,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Currently at P05 with 64.9% battery, teammates are flying to various places\", \"plan\": [\"P07\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Currently at P05 with 64.9% battery, teammates are flying to various places\", \"plan\": [\"P07\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}"
+  },
+  {
+   "i": 95,
+   "at": 780.95,
+   "drone": "Drone3",
+   "latency_s": 10.34,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P10 with 63.8% battery, and the patrol time is still available.\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P10 with 63.8% battery, and the patrol time is still available.\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P12\"}]}"
+  },
+  {
+   "i": 96,
+   "at": 788.58,
+   "drone": "Drone1",
+   "latency_s": 10.537,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone1 is currently at P01 with 63.1% battery, and the patrol time left is 13614 seconds.\", \"plan\": [\"P05\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"Drone1 is currently at P01 with 63.1% battery, and the patrol time left is 13614 seconds.\", \"plan\": [\"P05\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P05\"}]}"
+  },
+  {
+   "i": 97,
+   "at": 793.45,
+   "drone": "Drone3",
+   "latency_s": 10.135,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 63.2%\", \"plan\": [\"P13\", \"P09\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P13\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 63.2%\", \"plan\": [\"P13\", \"P09\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P13\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P13\"}]}"
+  },
+  {
+   "i": 98,
+   "at": 796.56,
+   "drone": "Drone2",
+   "latency_s": 10.517,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P07 with 64% battery, and there are several places that need to be visited.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P07 with 64% battery, and there are several places that need to be visited.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P10\"}]}"
+  },
+  {
+   "i": 99,
+   "at": 805.28,
+   "drone": "Drone4",
+   "latency_s": 10.647,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P02 with 64.2% battery, and the patrol time left is 13596 seconds.\", \"plan\": [\"P01\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P01\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P02 with 64.2% battery, and the patrol time left is 13596 seconds.\", \"plan\": [\"P01\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P01\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P01\"}]}"
+  },
+  {
+   "i": 100,
+   "at": 814.56,
+   "drone": "Drone2",
+   "latency_s": 10.325,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P10 with 63.1% battery.\", \"plan\": [\"P07\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P10 with 63.1% battery.\", \"plan\": [\"P07\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}"
+  },
+  {
+   "i": 101,
+   "at": 818.58,
+   "drone": "Drone1",
+   "latency_s": 10.623,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone1 is currently at P05 with 61.6% battery, and the patrol time is 13584 seconds left.\", \"plan\": [\"P02\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"Drone1 is currently at P05 with 61.6% battery, and the patrol time is 13584 seconds left.\", \"plan\": [\"P02\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P02\"}]}"
+  },
+  {
+   "i": 102,
+   "at": 825.28,
+   "drone": "Drone4",
+   "latency_s": 10.534,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P01 with 63.2% battery, and the patrol time left is 13576 seconds.\", \"plan\": [\"P09\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P01 with 63.2% battery, and the patrol time left is 13576 seconds.\", \"plan\": [\"P09\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P09\"}]}"
+  },
+  {
+   "i": 103,
+   "at": 832.56,
+   "drone": "Drone2",
+   "latency_s": 10.268,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P07 with 62.2% battery.\", \"plan\": [\"P05\", \"P01\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P07 with 62.2% battery.\", \"plan\": [\"P05\", \"P01\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P05\"}]}"
+  },
+  {
+   "i": 104,
+   "at": 840.45,
+   "drone": "Drone3",
+   "latency_s": 10.455,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P13 with 61.2% battery, and there are several places that need to be visited.\", \"plan\": [\"P10\", \"P07\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P13 with 61.2% battery, and there are several places that need to be visited.\", \"plan\": [\"P10\", \"P07\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P10\"}]}"
+  },
+  {
+   "i": 105,
+   "at": 845.56,
+   "drone": "Drone2",
+   "latency_s": 10.278,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P05 with 61.6% battery.\", \"plan\": [\"P01\", \"P07\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P05 with 61.6% battery.\", \"plan\": [\"P01\", \"P07\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P01\"}]}"
+  },
+  {
+   "i": 106,
+   "at": 864.45,
+   "drone": "Drone3",
+   "latency_s": 10.325,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P10 with 60% battery, and the patrol time is not up yet.\", \"plan\": [\"P07\", \"P05\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P10 with 60% battery, and the patrol time is not up yet.\", \"plan\": [\"P07\", \"P05\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P07\"}]}"
+  },
+  {
+   "i": 107,
+   "at": 869.28,
+   "drone": "Drone4",
+   "latency_s": 10.291,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P09 with 61% battery, and the patrol time is still available.\", \"plan\": [\"P13\", \"P12\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P09 with 61% battery, and the patrol time is still available.\", \"plan\": [\"P13\", \"P12\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P13\"}]}"
+  },
+  {
+   "i": 108,
+   "at": 875.56,
+   "drone": "Drone2",
+   "latency_s": 10.398,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P01 with 60.1% battery, and the patrol time is 13528 seconds.\", \"plan\": [\"P05\", \"P07\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P01 with 60.1% battery, and the patrol time is 13528 seconds.\", \"plan\": [\"P05\", \"P07\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P05\"}]}"
+  },
+  {
+   "i": 109,
+   "at": 877.78,
+   "drone": "Drone4",
+   "latency_s": 9.981,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is sufficient\", \"plan\": [\"P12\", \"P10\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P12\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is sufficient\", \"plan\": [\"P12\", \"P10\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P12\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P12\"}]}"
+  },
+  {
+   "i": 110,
+   "at": 886.08,
+   "drone": "Drone1",
+   "latency_s": 10.511,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone1 is currently at P02 with 58.8% battery, and the patrol time is 13516 seconds left.\", \"plan\": [\"P01\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P01\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"Drone1 is currently at P02 with 58.8% battery, and the patrol time is 13516 seconds left.\", \"plan\": [\"P01\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P01\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P01\"}]}"
+  },
+  {
+   "i": 111,
+   "at": 902.45,
+   "drone": "Drone3",
+   "latency_s": 10.492,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P07 with 58.5% battery, and the patrol has 13500 seconds left.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P07 with 58.5% battery, and the patrol has 13500 seconds left.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P10\"}]}"
+  },
+  {
+   "i": 112,
+   "at": 906.08,
+   "drone": "Drone1",
+   "latency_s": 10.562,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone1 is currently at P01 with 57.8% battery, and the patrol time is 13496 seconds left.\", \"plan\": [\"P02\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"Drone1 is currently at P01 with 57.8% battery, and the patrol time is 13496 seconds left.\", \"plan\": [\"P02\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P02\"}]}"
+  },
+  {
+   "i": 113,
+   "at": 915.56,
+   "drone": "Drone2",
+   "latency_s": 9.897,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is sufficient\", \"plan\": [\"P07\", \"P01\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is sufficient\", \"plan\": [\"P07\", \"P01\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}"
+  },
+  {
+   "i": 114,
+   "at": 919.78,
+   "drone": "Drone4",
+   "latency_s": 9.898,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is sufficient\", \"plan\": [\"P01\", \"P05\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is sufficient\", \"plan\": [\"P01\", \"P05\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P01\"}]}"
+  },
+  {
+   "i": 115,
+   "at": 926.08,
+   "drone": "Drone1",
+   "latency_s": 10.466,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P02 with 56.8% battery, and the patrol time is 13476 seconds left.\", \"plan\": [\"P05\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P02 with 56.8% battery, and the patrol time is 13476 seconds left.\", \"plan\": [\"P05\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P05\"}]}"
+  },
+  {
+   "i": 116,
+   "at": 930.45,
+   "drone": "Drone3",
+   "latency_s": 10.608,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P10 with 57.3% battery, and the patrol time is 13472 seconds left.\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P10 with 57.3% battery, and the patrol time is 13472 seconds left.\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P12\"}]}"
+  },
+  {
+   "i": 117,
+   "at": 942.95,
+   "drone": "Drone3",
+   "latency_s": 10.126,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 has arrived at P12 and needs to decide where to go next.\", \"plan\": [\"P13\", \"P09\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 has arrived at P12 and needs to decide where to go next.\", \"plan\": [\"P13\", \"P09\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P13\"}]}"
+  },
+  {
+   "i": 118,
+   "at": 948.56,
+   "drone": "Drone2",
+   "latency_s": 10.43,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P07 with 57% battery, and there are several places that need to be visited.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P10\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P07 with 57% battery, and there are several places that need to be visited.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P10\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P10\"}]}"
+  },
+  {
+   "i": 119,
+   "at": 963.58,
+   "drone": "Drone1",
+   "latency_s": 10.527,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone1 is currently at P05 with 54.9% battery, and there are several places that need to be visited.\", \"plan\": [\"P02\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"Drone1 is currently at P05 with 54.9% battery, and there are several places that need to be visited.\", \"plan\": [\"P02\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P02\"}]}"
+  },
+  {
+   "i": 120,
+   "at": 966.56,
+   "drone": "Drone2",
+   "latency_s": 10.348,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P10 with 56.1% battery.\", \"plan\": [\"P07\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P10 with 56.1% battery.\", \"plan\": [\"P07\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}"
+  },
+  {
+   "i": 121,
+   "at": 974.95,
+   "drone": "Drone3",
+   "latency_s": 10.305,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P13 with 55.1% battery.\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P09\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P13 with 55.1% battery.\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P09\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P09\"}]}"
+  },
+  {
+   "i": 122,
+   "at": 980.28,
+   "drone": "Drone4",
+   "latency_s": 10.538,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P01 with 55.9% battery, and the patrol time is 13421 seconds left.\", \"plan\": [\"P05\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P01 with 55.9% battery, and the patrol time is 13421 seconds left.\", \"plan\": [\"P05\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P05\"}]}"
+  },
+  {
+   "i": 123,
+   "at": 984.56,
+   "drone": "Drone2",
+   "latency_s": 10.031,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 55.3%\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 55.3%\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P10\"}]}"
+  },
+  {
+   "i": 124,
+   "at": 993.45,
+   "drone": "Drone3",
+   "latency_s": 10.366,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is running, battery level is moderate, and some places have not been visited recently.\", \"plan\": [\"P01\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P01\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is running, battery level is moderate, and some places have not been visited recently.\", \"plan\": [\"P01\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P01\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P01\"}]}"
+  },
+  {
+   "i": 125,
+   "at": 1001.08,
+   "drone": "Drone1",
+   "latency_s": 10.586,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone1 is currently at P02 with 53.1% battery, and the patrol time is 13402 seconds left.\", \"plan\": [\"P07\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Drone1 is currently at P02 with 53.1% battery, and the patrol time is 13402 seconds left.\", \"plan\": [\"P07\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P07\"}]}"
+  },
+  {
+   "i": 126,
+   "at": 1002.56,
+   "drone": "Drone2",
+   "latency_s": 9.982,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is sufficient\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is sufficient\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P12\"}]}"
+  },
+  {
+   "i": 127,
+   "at": 1015.06,
+   "drone": "Drone2",
+   "latency_s": 10.462,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P12 with 53.7% battery, and there are several places that need to be visited.\", \"plan\": [\"P13\", \"P09\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P12 with 53.7% battery, and there are several places that need to be visited.\", \"plan\": [\"P13\", \"P09\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P13\"}]}"
+  },
+  {
+   "i": 128,
+   "at": 1020.28,
+   "drone": "Drone4",
+   "latency_s": 10.52,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P05 with 54.1% battery, and the patrol time is 13381 seconds left.\", \"plan\": [\"P02\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P05 with 54.1% battery, and the patrol time is 13381 seconds left.\", \"plan\": [\"P02\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P02\"}]}"
+  },
+  {
+   "i": 129,
+   "at": 1035.45,
+   "drone": "Drone3",
+   "latency_s": 10.366,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P01 with 52.3% battery, and the patrol time is still available.\", \"plan\": [\"P05\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P01 with 52.3% battery, and the patrol time is still available.\", \"plan\": [\"P05\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P05\"}]}"
+  },
+  {
+   "i": 130,
+   "at": 1041.58,
+   "drone": "Drone1",
+   "latency_s": 10.205,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 51%, need to visit other places\", \"plan\": [\"P10\", \"P09\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 51%, need to visit other places\", \"plan\": [\"P10\", \"P09\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P10\"}]}"
+  },
+  {
+   "i": 131,
+   "at": 1047.06,
+   "drone": "Drone2",
+   "latency_s": 10.341,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P13 with 52.1% battery, and the patrol time is still available.\", \"plan\": [\"P09\", \"P01\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P13 with 52.1% battery, and the patrol time is still available.\", \"plan\": [\"P09\", \"P01\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P09\"}]}"
+  },
+  {
+   "i": 132,
+   "at": 1055.56,
+   "drone": "Drone2",
+   "latency_s": 10.349,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P09 with 51.7% battery, and the patrol time is still available.\", \"plan\": [\"P01\", \"P07\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P01\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P09 with 51.7% battery, and the patrol time is still available.\", \"plan\": [\"P01\", \"P07\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P01\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P01\"}]}"
+  },
+  {
+   "i": 133,
+   "at": 1057.78,
+   "drone": "Drone4",
+   "latency_s": 10.549,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P02 with 52.2% battery, and the patrol time left is 13344 seconds.\", \"plan\": [\"P07\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P02 with 52.2% battery, and the patrol time left is 13344 seconds.\", \"plan\": [\"P07\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P07\"}]}"
+  },
+  {
+   "i": 134,
+   "at": 1059.58,
+   "drone": "Drone1",
+   "latency_s": 10.522,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P10 with 50.1% battery, and there are several places that need to be visited.\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P10 with 50.1% battery, and there are several places that need to be visited.\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P12\"}]}"
+  },
+  {
+   "i": 135,
+   "at": 1072.08,
+   "drone": "Drone1",
+   "latency_s": 10.529,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone1 is currently at P12 with 49.5% battery, and the patrol time is 13330 seconds left.\", \"plan\": [\"P10\", \"P09\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Drone1 is currently at P12 with 49.5% battery, and the patrol time is 13330 seconds left.\", \"plan\": [\"P10\", \"P09\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P10\"}]}"
+  },
+  {
+   "i": 136,
+   "at": 1075.45,
+   "drone": "Drone3",
+   "latency_s": 10.477,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P05 with 50.5% battery, and there are several places that need to be visited.\", \"plan\": [\"P02\", \"P09\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P05 with 50.5% battery, and there are several places that need to be visited.\", \"plan\": [\"P02\", \"P09\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P02\"}]}"
+  },
+  {
+   "i": 137,
+   "at": 1084.58,
+   "drone": "Drone1",
+   "latency_s": 10.293,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is low, need to choose the next place to visit\", \"plan\": [\"P09\", \"P13\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is low, need to choose the next place to visit\", \"plan\": [\"P09\", \"P13\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P09\"}]}"
+  },
+  {
+   "i": 138,
+   "at": 1097.56,
+   "drone": "Drone2",
+   "latency_s": 10.355,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P01 with 49.6% battery, and the patrol time is still available.\", \"plan\": [\"P05\", \"P02\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P01 with 49.6% battery, and the patrol time is still available.\", \"plan\": [\"P05\", \"P02\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P05\"}]}"
+  },
+  {
+   "i": 139,
+   "at": 1098.28,
+   "drone": "Drone4",
+   "latency_s": 10.629,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P07 with 50.2% battery, and there are several places that need to be visited.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P07 with 50.2% battery, and there are several places that need to be visited.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P10\"}]}"
+  },
+  {
+   "i": 140,
+   "at": 1109.58,
+   "drone": "Drone1",
+   "latency_s": 9.878,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is low\", \"plan\": [\"P13\", \"P01\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P13\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is low\", \"plan\": [\"P13\", \"P01\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P13\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P13\"}]}"
+  },
+  {
+   "i": 141,
+   "at": 1112.95,
+   "drone": "Drone3",
+   "latency_s": 10.469,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P02 with 48.6% battery, and the patrol time is still available.\", \"plan\": [\"P07\", \"P01\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P02 with 48.6% battery, and the patrol time is still available.\", \"plan\": [\"P07\", \"P01\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P07\"}]}"
+  },
+  {
+   "i": 142,
+   "at": 1118.08,
+   "drone": "Drone1",
+   "latency_s": 9.995,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is low\", \"plan\": [\"P01\", \"P02\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is low\", \"plan\": [\"P01\", \"P02\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P01\"}]}"
+  },
+  {
+   "i": 143,
+   "at": 1127.56,
+   "drone": "Drone2",
+   "latency_s": 10.404,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P05 with 48.1% battery, and the patrol time is still available.\", \"plan\": [\"P02\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P05 with 48.1% battery, and the patrol time is still available.\", \"plan\": [\"P02\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P02\"}]}"
+  },
+  {
+   "i": 144,
+   "at": 1136.28,
+   "drone": "Drone4",
+   "latency_s": 10.381,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P10 with 48.7% battery, and the patrol time is still available.\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P10 with 48.7% battery, and the patrol time is still available.\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P12\"}]}"
+  },
+  {
+   "i": 145,
+   "at": 1148.78,
+   "drone": "Drone4",
+   "latency_s": 10.541,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P12 with 48.1% battery, and there are several places that need to be visited.\", \"plan\": [\"P13\", \"P09\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P12 with 48.1% battery, and there are several places that need to be visited.\", \"plan\": [\"P13\", \"P09\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P13\"}]}"
+  },
+  {
+   "i": 146,
+   "at": 1153.45,
+   "drone": "Drone3",
+   "latency_s": 10.349,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P07 with 46.6% battery, and the patrol time is still available.\", \"plan\": [\"P10\", \"P12\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P07 with 46.6% battery, and the patrol time is still available.\", \"plan\": [\"P10\", \"P12\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P10\"}]}"
+  },
+  {
+   "i": 147,
+   "at": 1165.06,
+   "drone": "Drone2",
+   "latency_s": 10.332,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P02 with 46.3% battery, and the patrol time is still available.\", \"plan\": [\"P05\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P02 with 46.3% battery, and the patrol time is still available.\", \"plan\": [\"P05\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P05\"}]}"
+  },
+  {
+   "i": 148,
+   "at": 1171.45,
+   "drone": "Drone3",
+   "latency_s": 10.33,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P10 with 45.7% battery, and the patrol time is still available.\", \"plan\": [\"P07\", \"P02\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P10 with 45.7% battery, and the patrol time is still available.\", \"plan\": [\"P07\", \"P02\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P07\"}]}"
+  },
+  {
+   "i": 149,
+   "at": 1178.58,
+   "drone": "Drone1",
+   "latency_s": 10.576,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone1 is currently at P01 with 44.4% battery, and the patrol time is 13224 seconds left.\", \"plan\": [\"P02\", \"P05\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"Drone1 is currently at P01 with 44.4% battery, and the patrol time is 13224 seconds left.\", \"plan\": [\"P02\", \"P05\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P02\"}]}"
+  },
+  {
+   "i": 150,
+   "at": 1180.78,
+   "drone": "Drone4",
+   "latency_s": 10.072,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 46.5%\", \"plan\": [\"P09\", \"P01\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 46.5%\", \"plan\": [\"P09\", \"P01\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P09\"}]}"
+  },
+  {
+   "i": 151,
+   "at": 1189.45,
+   "drone": "Drone3",
+   "latency_s": 10.365,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P07 with 44.8% battery, and the patrol time is still available.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P07 with 44.8% battery, and the patrol time is still available.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P10\"}]}"
+  },
+  {
+   "i": 152,
+   "at": 1199.28,
+   "drone": "Drone4",
+   "latency_s": 10.002,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 45.8%\", \"plan\": [\"P01\", \"P07\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 45.8%\", \"plan\": [\"P01\", \"P07\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P01\"}]}"
+  },
+  {
+   "i": 153,
+   "at": 1202.56,
+   "drone": "Drone2",
+   "latency_s": 10.344,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P05 with 44.4% battery, and the patrol time is still available.\", \"plan\": [\"P07\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P05 with 44.4% battery, and the patrol time is still available.\", \"plan\": [\"P07\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}"
+  },
+  {
+   "i": 154,
+   "at": 1207.45,
+   "drone": "Drone3",
+   "latency_s": 10.392,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P10 with 43.9% battery, and the patrol time is still available\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P10 with 43.9% battery, and the patrol time is still available\", \"plan\": [\"P12\", \"P13\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P12\"}]}"
+  },
+  {
+   "i": 155,
+   "at": 1218.58,
+   "drone": "Drone1",
+   "latency_s": 10.474,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone1 is currently at P02 with 42.8% battery, and the patrol time is still available.\", \"plan\": [\"P05\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"Drone1 is currently at P02 with 42.8% battery, and the patrol time is still available.\", \"plan\": [\"P05\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P05\"}]}"
+  },
+  {
+   "i": 156,
+   "at": 1219.95,
+   "drone": "Drone3",
+   "latency_s": 10.338,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P12 with 43.3% battery, and the patrol time is still available.\", \"plan\": [\"P13\", \"P09\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P12 with 43.3% battery, and the patrol time is still available.\", \"plan\": [\"P13\", \"P09\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P13\"}]}"
+  },
+  {
+   "i": 157,
+   "at": 1235.56,
+   "drone": "Drone2",
+   "latency_s": 10.457,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P07 with 43.2% battery, and there are several places that need to be visited.\", \"plan\": [\"P02\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P07 with 43.2% battery, and there are several places that need to be visited.\", \"plan\": [\"P02\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P02\"}]}"
+  },
+  {
+   "i": 158,
+   "at": 1251.28,
+   "drone": "Drone4",
+   "latency_s": 10.499,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P01 with 43.4% battery, and the patrol time is 13150 seconds left.\", \"plan\": [\"P07\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P01 with 43.4% battery, and the patrol time is 13150 seconds left.\", \"plan\": [\"P07\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P07\"}]}"
+  },
+  {
+   "i": 159,
+   "at": 1251.95,
+   "drone": "Drone3",
+   "latency_s": 10.504,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P13 with 41.7% battery and needs to decide where to go next to continue the patrol mission.\", \"plan\": [\"P09\", \"P01\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P13 with 41.7% battery and needs to decide where to go next to continue the patrol mission.\", \"plan\": [\"P09\", \"P01\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P09\"}]}"
+  },
+  {
+   "i": 160,
+   "at": 1256.08,
+   "drone": "Drone1",
+   "latency_s": 10.209,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 41%, need to visit other places\", \"plan\": [\"P10\", \"P01\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 41%, need to visit other places\", \"plan\": [\"P10\", \"P01\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P10\"}]}"
+  },
+  {
+   "i": 161,
+   "at": 1270.45,
+   "drone": "Drone3",
+   "latency_s": 10.3,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P09 with 41% battery, and the patrol time is still available.\", \"plan\": [\"P01\", \"P05\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P09 with 41% battery, and the patrol time is still available.\", \"plan\": [\"P01\", \"P05\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P01\"}]}"
+  },
+  {
+   "i": 162,
+   "at": 1277.56,
+   "drone": "Drone2",
+   "latency_s": 10.321,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P02 with 41.1% battery, and the patrol time is still available.\", \"plan\": [\"P05\", \"P09\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P02 with 41.1% battery, and the patrol time is still available.\", \"plan\": [\"P05\", \"P09\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P05\"}]}"
+  },
+  {
+   "i": 163,
+   "at": 1283.58,
+   "drone": "Drone1",
+   "latency_s": 10.05,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 39.6%\", \"plan\": [\"P12\", \"P09\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P12\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 39.6%\", \"plan\": [\"P12\", \"P09\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P12\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P12\"}]}"
+  },
+  {
+   "i": 164,
+   "at": 1296.08,
+   "drone": "Drone1",
+   "latency_s": 9.907,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is low\", \"plan\": [\"P13\", \"P09\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is low\", \"plan\": [\"P13\", \"P09\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P13\"}]}"
+  },
+  {
+   "i": 165,
+   "at": 1296.78,
+   "drone": "Drone4",
+   "latency_s": 10.443,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P07 with 41.3% battery, and the patrol time is still available.\", \"plan\": [\"P10\", \"P02\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P10\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P07 with 41.3% battery, and the patrol time is still available.\", \"plan\": [\"P10\", \"P02\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P10\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P10\"}]}"
+  },
+  {
+   "i": 166,
+   "at": 1312.45,
+   "drone": "Drone3",
+   "latency_s": 10.55,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P01 with 38.9% battery, and the patrol time is 13090 seconds left.\", \"plan\": [\"P02\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P01 with 38.9% battery, and the patrol time is 13090 seconds left.\", \"plan\": [\"P02\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P02\"}]}"
+  },
+  {
+   "i": 167,
+   "at": 1314.78,
+   "drone": "Drone4",
+   "latency_s": 10.373,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P10 with 40.4% battery, and the patrol time is still available.\", \"plan\": [\"P07\", \"P01\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P10 with 40.4% battery, and the patrol time is still available.\", \"plan\": [\"P07\", \"P01\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P07\"}]}"
+  },
+  {
+   "i": 168,
+   "at": 1315.06,
+   "drone": "Drone2",
+   "latency_s": 10.325,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P05 with 39.2% battery.\", \"plan\": [\"P09\", \"P01\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P09\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and the drone is currently at P05 with 39.2% battery.\", \"plan\": [\"P09\", \"P01\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P09\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P09\"}]}"
+  },
+  {
+   "i": 169,
+   "at": 1332.45,
+   "drone": "Drone3",
+   "latency_s": 10.542,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P02 with 37.9% battery, and the patrol time is 13070 seconds left.\", \"plan\": [\"P05\", \"P01\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P02 with 37.9% battery, and the patrol time is 13070 seconds left.\", \"plan\": [\"P05\", \"P01\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P05\"}]}"
+  },
+  {
+   "i": 170,
+   "at": 1332.78,
+   "drone": "Drone4",
+   "latency_s": 10.384,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P07 with 39.5% battery, and the patrol time is still available.\", \"plan\": [\"P01\", \"P02\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P07 with 39.5% battery, and the patrol time is still available.\", \"plan\": [\"P01\", \"P02\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P01\"}]}"
+  },
+  {
+   "i": 171,
+   "at": 1348.08,
+   "drone": "Drone1",
+   "latency_s": 10.408,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P13 with 36.8% battery, and there are several places that need to be visited.\", \"plan\": [\"P02\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P13 with 36.8% battery, and there are several places that need to be visited.\", \"plan\": [\"P02\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P02\"}]}"
+  },
+  {
+   "i": 172,
+   "at": 1361.06,
+   "drone": "Drone2",
+   "latency_s": 10.442,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P09 with 36.9% battery, and there are several places that need to be visited.\", \"plan\": [\"P13\", \"P10\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P13\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P09 with 36.9% battery, and there are several places that need to be visited.\", \"plan\": [\"P13\", \"P10\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P13\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P13\"}]}"
+  },
+  {
+   "i": 173,
+   "at": 1368.28,
+   "drone": "Drone4",
+   "latency_s": 10.496,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P01 with 37.8% battery, and the patrol time is 13033 seconds left.\", \"plan\": [\"P07\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P01 with 37.8% battery, and the patrol time is 13033 seconds left.\", \"plan\": [\"P07\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P07\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P07\"}]}"
+  },
+  {
+   "i": 174,
+   "at": 1369.56,
+   "drone": "Drone2",
+   "latency_s": 10.196,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 36.5%\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P09\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"Patrol time is still available and battery level is at 36.5%\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P09\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P09\"}]}"
+  },
+  {
+   "i": 175,
+   "at": 1378.06,
+   "drone": "Drone2",
+   "latency_s": 10.391,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P09 with 36.1% battery, and the patrol time is still available.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P09 with 36.1% battery, and the patrol time is still available.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P10\"}]}"
+  },
+  {
+   "i": 176,
+   "at": 1379.95,
+   "drone": "Drone3",
+   "latency_s": 10.408,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P05 with 35.7% battery, and the patrol time is still available.\", \"plan\": [\"P01\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P05 with 35.7% battery, and the patrol time is still available.\", \"plan\": [\"P01\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P01\"}]}"
+  },
+  {
+   "i": 177,
+   "at": 1390.58,
+   "drone": "Drone1",
+   "latency_s": 10.309,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P02 with 34.9% battery, and the patrol time is still available.\", \"plan\": [\"P05\", \"P09\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P02 with 34.9% battery, and the patrol time is still available.\", \"plan\": [\"P05\", \"P09\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P05\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P05\"}]}"
+  },
+  {
+   "i": 178,
+   "at": 1403.06,
+   "drone": "Drone2",
+   "latency_s": 10.368,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P10 with 34.8% battery, and the patrol time is still available.\", \"plan\": [\"P12\", \"P13\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P10 with 34.8% battery, and the patrol time is still available.\", \"plan\": [\"P12\", \"P13\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P12\"}]}"
+  },
+  {
+   "i": 179,
+   "at": 1409.95,
+   "drone": "Drone3",
+   "latency_s": 10.323,
+   "same_text": false,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P01 with 34.2% battery, and the patrol time is 12992 seconds left.\", \"plan\": [\"P02\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P01 with 34.2% battery, and the patrol time is still available.\", \"plan\": [\"P02\", \"P09\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P02\"}]}"
+  },
+  {
+   "i": 180,
+   "at": 1413.78,
+   "drone": "Drone4",
+   "latency_s": 10.458,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P07 with 35.7% battery, and the patrol time is not up yet.\", \"plan\": [\"P09\", \"P13\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P07 with 35.7% battery, and the patrol time is not up yet.\", \"plan\": [\"P09\", \"P13\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P09\"}]}"
+  },
+  {
+   "i": 181,
+   "at": 1425.56,
+   "drone": "Drone2",
+   "latency_s": 10.537,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P12 with 33.9% battery, and there are several places that need to be visited.\", \"plan\": [\"P07\", \"P01\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P12 with 33.9% battery, and there are several places that need to be visited.\", \"plan\": [\"P07\", \"P01\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P07\"}]}"
+  },
+  {
+   "i": 182,
+   "at": 1428.08,
+   "drone": "Drone1",
+   "latency_s": 10.36,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P05 with 33% battery, and there are several places that need to be visited.\", \"plan\": [\"P01\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P05 with 33% battery, and there are several places that need to be visited.\", \"plan\": [\"P01\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P01\"}]}"
+  },
+  {
+   "i": 183,
+   "at": 1439.95,
+   "drone": "Drone3",
+   "latency_s": 10.461,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P02 with 32.9% battery, and the patrol time is 12962 seconds left.\", \"plan\": [\"P05\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P05\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P02 with 32.9% battery, and the patrol time is 12962 seconds left.\", \"plan\": [\"P05\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P05\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P05\"}]}"
+  },
+  {
+   "i": 184,
+   "at": 1454.78,
+   "drone": "Drone4",
+   "latency_s": 10.456,
+   "same_text": false,
+   "same_choice": false,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P09 with 33.6% battery, and the patrol time is not up yet.\", \"plan\": [\"P13\", \"P10\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P09 with 33.6% battery, and the patrol time is not up yet.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P10\"}]}"
+  },
+  {
+   "i": 185,
+   "at": 1455.56,
+   "drone": "Drone2",
+   "latency_s": 10.438,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone2 is currently at P07 with 32.6% battery, and the patrol time is not up yet.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P10\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Drone2 is currently at P07 with 32.6% battery, and the patrol time is not up yet.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P10\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P10\"}]}"
+  },
+  {
+   "i": 186,
+   "at": 1458.08,
+   "drone": "Drone1",
+   "latency_s": 10.393,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P01 with 31.5% battery, and the patrol time is still available.\", \"plan\": [\"P02\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P01 with 31.5% battery, and the patrol time is still available.\", \"plan\": [\"P02\", \"P07\", \"P10\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P02\"}]}"
+  },
+  {
+   "i": 187,
+   "at": 1473.28,
+   "drone": "Drone4",
+   "latency_s": 10.491,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P13 with 32.9% battery, and the patrol time is not up yet.\", \"plan\": [\"P07\", \"P01\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P07\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P13 with 32.9% battery, and the patrol time is not up yet.\", \"plan\": [\"P07\", \"P01\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P07\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P07\"}]}"
+  },
+  {
+   "i": 188,
+   "at": 1473.56,
+   "drone": "Drone2",
+   "latency_s": 10.361,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P10 with 31.7% battery, and the patrol time is not up yet.\", \"plan\": [\"P12\", \"P13\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P10 with 31.7% battery, and the patrol time is not up yet.\", \"plan\": [\"P12\", \"P13\", \"P07\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P12\"}]}"
+  },
+  {
+   "i": 189,
+   "at": 1477.45,
+   "drone": "Drone3",
+   "latency_s": 10.235,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P05 with 31% battery, and the patrol time is still available.\", \"plan\": [\"P01\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P05 with 31% battery, and the patrol time is still available.\", \"plan\": [\"P01\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P01\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P01\"}]}"
+  },
+  {
+   "i": 190,
+   "at": 1478.08,
+   "drone": "Drone1",
+   "latency_s": 10.32,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P02 with 30.5% battery, and the patrol time is still available.\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P02 with 30.5% battery, and the patrol time is still available.\", \"plan\": [\"P09\", \"P10\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P09\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P09\"}]}"
+  },
+  {
+   "i": 191,
+   "at": 1486.06,
+   "drone": "Drone2",
+   "latency_s": 10.457,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone2 is currently at P12 with 31.1% battery, and the patrol time is 12918 seconds left.\", \"plan\": [\"P13\", \"P07\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P13\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"Drone2 is currently at P12 with 31.1% battery, and the patrol time is 12918 seconds left.\", \"plan\": [\"P13\", \"P07\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P13\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P13\"}]}"
+  },
+  {
+   "i": 192,
+   "at": 1503.08,
+   "drone": "Drone1",
+   "latency_s": 10.459,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone1 is currently at P09 with 29.3% battery, and the patrol time is 12900 seconds left.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Drone1 is currently at P09 with 29.3% battery, and the patrol time is 12900 seconds left.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P10\"}]}"
+  },
+  {
+   "i": 193,
+   "at": 1507.45,
+   "drone": "Drone3",
+   "latency_s": 10.318,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P01 with 29.5% battery, and the patrol time is not up yet.\", \"plan\": [\"P02\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P01 with 29.5% battery, and the patrol time is not up yet.\", \"plan\": [\"P02\", \"P07\", \"P09\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P02\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P02\"}]}"
+  },
+  {
+   "i": 194,
+   "at": 1518.06,
+   "drone": "Drone2",
+   "latency_s": 10.286,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P13 with 29.5% battery, and the patrol time is still available.\", \"plan\": [\"P09\", \"P01\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P09\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P09\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P13 with 29.5% battery, and the patrol time is still available.\", \"plan\": [\"P09\", \"P01\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"target\": \"P09\", \"speed_mps\": 5.0}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P09\"}]}"
+  },
+  {
+   "i": 195,
+   "at": 1527.45,
+   "drone": "Drone3",
+   "latency_s": 10.385,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone3 is currently at P02 with 28.6% battery, and the patrol time is not up yet.\", \"plan\": [\"P01\", \"P05\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P01\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P01\"}]}",
+   "now": "{\"situation_assessment\": \"Drone3 is currently at P02 with 28.6% battery, and the patrol time is not up yet.\", \"plan\": [\"P01\", \"P05\", \"P12\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P01\"}, \"confidence\": 0.8, \"reason_code\": \"NEXT_PLACE\", \"say\": [{\"to\": \"team\", \"text\": \"Drone3 heading to P01\"}]}"
+  },
+  {
+   "i": 196,
+   "at": 1528.08,
+   "drone": "Drone1",
+   "latency_s": 10.281,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone1 is currently at P10 with 28% battery, and the patrol time is not up yet.\", \"plan\": [\"P12\", \"P13\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P12\"}]}",
+   "now": "{\"situation_assessment\": \"Drone1 is currently at P10 with 28% battery, and the patrol time is not up yet.\", \"plan\": [\"P12\", \"P13\", \"P02\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P12\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P12\"}]}"
+  },
+  {
+   "i": 197,
+   "at": 1540.58,
+   "drone": "Drone1",
+   "latency_s": 10.321,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P12 with 27.4% battery, and the patrol time is still available.\", \"plan\": [\"P13\", \"P02\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P13\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P12 with 27.4% battery, and the patrol time is still available.\", \"plan\": [\"P13\", \"P02\", \"P05\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P13\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone1 heading to P13\"}]}"
+  },
+  {
+   "i": 198,
+   "at": 1544.28,
+   "drone": "Drone4",
+   "latency_s": 10.277,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"Drone4 is currently at P07 with 30% battery, and the patrol time is not up yet.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P10\"}]}",
+   "now": "{\"situation_assessment\": \"Drone4 is currently at P07 with 30% battery, and the patrol time is not up yet.\", \"plan\": [\"P10\", \"P12\", \"P13\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P10\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone4 heading to P10\"}]}"
+  },
+  {
+   "i": 199,
+   "at": 1546.56,
+   "drone": "Drone2",
+   "latency_s": 10.315,
+   "same_text": true,
+   "same_choice": true,
+   "then": "{\"situation_assessment\": \"The drone is currently at P09 with 28.5% battery, and the patrol time is still available.\", \"plan\": [\"P02\", \"P05\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P02\"}]}",
+   "now": "{\"situation_assessment\": \"The drone is currently at P09 with 28.5% battery, and the patrol time is still available.\", \"plan\": [\"P02\", \"P05\", \"P01\"], \"selected_tool\": \"go_to\", \"parameters\": {\"speed_mps\": 5.0, \"target\": \"P02\"}, \"confidence\": 0.8, \"reason_code\": \"PATROL\", \"say\": [{\"to\": \"team\", \"text\": \"Drone2 heading to P02\"}]}"
+  }
+ ]
+}

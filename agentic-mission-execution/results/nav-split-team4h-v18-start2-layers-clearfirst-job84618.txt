@@ -1,0 +1,24 @@
+[23:01:24] job 84618 on gpu01, GPU(s) 3,2,1,0; mission agentic_nav/missions/team_patrol_4h.toml
+[23:01:24] one flight: 4 drones, 0 cars, block team4h-v18-t10-4-start2-per-drone-answer-layers-clearfirst, start seed 2; thinking 10 s; 4 servers
+[23:01:25] code 03c02b4e, clean
+[23:01:25] cards given: gpu01-gpu/3+gpu01-gpu/2+gpu01-gpu/1+gpu01-gpu/0
+[23:01:25] gpu01 GPU 3: GPU-a41af134-bd51-e267-715b-b4df7b4aa9c6, 0 MiB in use
+[23:01:25] gpu01 GPU 2: GPU-bdd6c61a-366b-c0fb-6b6f-b6513ee56717, 0 MiB in use
+[23:01:25] gpu01 GPU 1: GPU-d8d03785-cfd6-71c9-4926-fee1818abbbf, 0 MiB in use
+[23:01:25] gpu01 GPU 0: GPU-f3c0c8e0-beef-6777-d2bf-b5466ea2c30b, 0 MiB in use
+[23:01:27] server A on gpu01, port 12781, pid 3136521
+[23:01:27] server B on gpu01, port 12791, pid 3136525
+[23:01:27] server C on gpu01, port 12821, pid 3136529
+[23:01:27] server D on gpu01, port 12841, pid 3136533
+[23:01:42] server A {"version":"0.40.6"} on CUDA, card GPU-a41af134-bd51-e267-715b-b4df7b4aa9c6
+[23:01:42] server B {"version":"0.40.6"} on CUDA, card GPU-bdd6c61a-366b-c0fb-6b6f-b6513ee56717
+[23:01:42] server C {"version":"0.40.6"} on CUDA, card GPU-d8d03785-cfd6-71c9-4926-fee1818abbbf
+[23:01:42] server D {"version":"0.40.6"} on CUDA, card GPU-f3c0c8e0-beef-6777-d2bf-b5466ea2c30b
+[23:03:58] all 4 models warm
+[01:40:26] flight (team4h-v18-t10-4-start2-per-drone-answer-layers-clearfirst) ended, exit 0; records: /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261126-230408-team4h-v18-t10-4-start2-per-drone-answer-layers-clearfirst.jsonl /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261126-230408-team4h-v18-t10-4-start2-per-drone-answer-layers-clearfirst.md /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261126-230408-team4h-v18-t10-4-start2-per-drone-answer-layers-clearfirst.progress.jsonl 
+14615 s of the mock's clock.
+
+**Mission: MET** — every place visited, every drone to the end with its battery above its reserve, nothing touched but the ground, no two drones nearer than 3.9 m in the air, all landed on their pads.
+raw     : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261126-230408-team4h-v18-t10-4-start2-per-drone-answer-layers-clearfirst.jsonl
+summary : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261126-230408-team4h-v18-t10-4-start2-per-drone-answer-layers-clearfirst.md
+[01:40:27] done

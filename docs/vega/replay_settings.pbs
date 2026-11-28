@@ -1,0 +1,97 @@
+#!/bin/bash
+# Map-navigation track: does a server setting make each answer faster, and does it change the answers?
+# Recorded asks of a past team flight are asked again (scripts/replay_asks.py), one at a time, on two servers side by
+# side, one card each, both answering one ask at a time (OLLAMA_NUM_PARALLEL=1, as every flight):
+#   server A: as every flight so far                        -> the baseline: speed, and are the records reproduced?
+#   server B: with SERVER_ENV (e.g. OLLAMA_FLASH_ATTENTION=1) -> faster? the same answers?
+# Nothing is flown. Modelled on replay_parallel.pbs (2026-11-23). Its own checkout ($ROOT/auv-replay): the records'
+# prompts must be rebuilt by the code that made them.
+#
+#   cd /scratch/chikhala
+#   qsub -l nodes=1:ppn=16:gpus=2,mem=128gb,walltime=03:00:00 \
+#        -v EXPECT=<commit>,RECORDS=<a team flight .progress.jsonl>,N=200,LABEL=flash,SERVER_ENV=OLLAMA_FLASH_ATTENTION=1 \
+#        replay_settings.pbs
+#
+#PBS -N replay-set
+#PBS -q gpuq
+#PBS -l nodes=1:ppn=16:gpus=2,mem=128gb,walltime=03:00:00
+#PBS -m abe
+#PBS -M chikhala@my.erau.edu
+#PBS -j oe
+
+set -u
+EXPECT=${EXPECT:?give EXPECT=<commit>}
+RECORDS=${RECORDS:?give RECORDS=<a team flight .progress.jsonl>}
+SERVER_ENV=${SERVER_ENV:?give SERVER_ENV=<NAME=value> for server B}
+N=${N:-200}; LABEL=${LABEL:-b}; A_PORT=${A_PORT:-11841}; B_PORT=${B_PORT:-11851}
+JOB=${PBS_JOBID%%.*}
+ROOT=${ROOT:-/scratch/$USER}
+PY=${PY:-$ROOT/auv-venv/bin/python}
+OUT=${OUT:-$ROOT/auv-runs/replay}
+export OLLAMA_HOME=${OLLAMA_HOME:-/scratch/chikhala/ollama}
+export OLLAMA_MODELS=$OLLAMA_HOME/models
+export PATH=$OLLAMA_HOME/bin:$PATH
+export LD_LIBRARY_PATH=$OLLAMA_HOME/lib/ollama:${LD_LIBRARY_PATH:-}
+SERVERS=""
+say() { echo "[$(date +%H:%M:%S)] $*"; }
+stop() { say "STOPPED: $*"; [ -n "$SERVERS" ] && kill $SERVERS 2>/dev/null; exit 1; }
+
+say "job $JOB on $(hostname), GPU(s) ${CUDA_VISIBLE_DEVICES:-?}; records $RECORDS, $N asks; server B: $SERVER_ENV"
+[ -f "$RECORDS" ] || stop "no records at $RECORDS"
+
+cd "$ROOT/auv-replay" || stop "no $ROOT/auv-replay"
+HEAD=$(git rev-parse HEAD); DIRTY=$(git status --porcelain)
+case "$HEAD" in "$EXPECT"*) ;; *) stop "the code is at $HEAD, not $EXPECT" ;; esac
+[ -z "$DIRTY" ] || stop "the tree is not clean: $DIRTY"
+say "code ${HEAD:0:8}, clean"
+
+PICKED=()
+for g in ${CUDA_VISIBLE_DEVICES//,/ }; do
+  row=$(nvidia-smi --id="$g" --query-gpu=uuid,memory.used --format=csv,noheader,nounits 2>/dev/null | grep '^GPU-')
+  [ -n "$row" ] || { say "GPU $g does not answer: skipped"; continue; }
+  uuid=$(echo "$row" | cut -d, -f1); used=$(echo "$row" | cut -d, -f2 | tr -d ' ')
+  say "GPU $g: $uuid, $used MiB in use"
+  [ "$used" -lt 1000 ] && PICKED+=("$uuid")
+done
+[ "${#PICKED[@]}" -ge 2 ] || stop "two idle, healthy GPUs are needed; found ${#PICKED[@]}"
+GA=${PICKED[0]}; GB=${PICKED[1]}
+
+timeout 180 find "$OLLAMA_HOME/lib/ollama" -type f -exec cat {} + > /dev/null || stop "reading Ollama's libraries took over 180 s"
+
+serve() {   # serve <uuid> <port> <log> [NAME=value]
+  env ${4:-} CUDA_VISIBLE_DEVICES=$1 OLLAMA_HOST=127.0.0.1:$2 OLLAMA_CONTEXT_LENGTH=8192 OLLAMA_NUM_PARALLEL=1 \
+    nohup ollama serve > "$3" 2>&1 &
+  echo $!
+}
+ALOG=$OLLAMA_HOME/serve-replay-plain-$JOB.log
+BLOG=$OLLAMA_HOME/serve-replay-$LABEL-$JOB.log
+SA=$(serve "$GA" "$A_PORT" "$ALOG"); SB=$(serve "$GB" "$B_PORT" "$BLOG" "$SERVER_ENV"); SERVERS="$SA $SB"
+check_server() {   # check_server <name> <port> <log> <uuid>
+  for i in $(seq 60); do
+    grep -q 'msg="inference compute"' "$3" 2>/dev/null && curl -s "http://127.0.0.1:$2/api/version" > /dev/null && break
+    sleep 5
+  done
+  grep 'msg="inference compute"' "$3" | grep -q 'library=CUDA' || stop "server $1 found no CUDA GPU"
+  grep 'msg="inference compute"' "$3" | grep -q 'library=cpu' && stop "server $1 reports the CPU"
+  grep 'msg="inference compute"' "$3" | grep -q "filter_id=$4" || stop "server $1 is not on its card $4"
+  say "server $1 $(curl -s "http://127.0.0.1:$2/api/version") on CUDA, card $4"
+}
+check_server A "$A_PORT" "$ALOG" "$GA"
+check_server B "$B_PORT" "$BLOG" "$GB"
+grep -o 'OLLAMA_FLASH_ATTENTION:[a-z]*' "$BLOG" | head -1 | sed 's/^/server B: /'
+for p in "$A_PORT" "$B_PORT"; do
+  curl -s "http://127.0.0.1:$p/api/generate" -d '{"model":"llama3.3:70b","prompt":"ready","stream":false,"options":{"num_ctx":8192,"num_predict":1,"temperature":0,"seed":0}}' \
+    | grep -q '"done":true' || stop "the warm-up request to port $p failed"
+  OLLAMA_HOST=127.0.0.1:$p ollama ps | grep -q '100% GPU' || stop "the model on port $p is not wholly on its GPU"
+done
+say "both models warm"
+
+mkdir -p "$OUT"
+R() { $PY scripts/replay_asks.py --records "$RECORDS" --n "$N" --ollama-host "http://127.0.0.1:$1" --concurrency 1 --out "$OUT/replay-$2-$JOB.json"; }
+R "$A_PORT" plain & RA=$!
+R "$B_PORT" "$LABEL"; EB=$?
+wait $RA; EA=$?
+say "A (plain): exit $EA; B ($LABEL): exit $EB"
+cp "$ALOG" "$BLOG" "$OUT"/
+kill $SERVERS 2>/dev/null
+say "done; results in $OUT/replay-*-$JOB.json"

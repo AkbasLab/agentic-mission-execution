@@ -1,0 +1,15 @@
+[01:25:41] job 83173 on gpu02, GPU(s) 3,2; mission agentic_nav/missions/team_patrol_4h.toml
+[01:25:41] one flight: 4 drones, block team4h-t10a20-4-start0-split, start seed 0; thinking 10 s, ahead 20 s; servers on 11741 and 11751
+[01:25:42] code 8aa80f51, clean
+[01:25:42] GPU 3: GPU-397f9662-625b-1c89-fdf1-929344193e97, 0 MiB in use
+[01:25:42] GPU 2: GPU-4cefde4d-4332-d2ba-8886-90cd6e553907, 0 MiB in use
+[01:25:55] server A {"version":"0.40.6"} on CUDA, card GPU-397f9662-625b-1c89-fdf1-929344193e97
+[01:25:55] server B {"version":"0.40.6"} on CUDA, card GPU-4cefde4d-4332-d2ba-8886-90cd6e553907
+[01:27:33] both models warm
+[05:33:09] flight (team4h-t10a20-4-start0-split) ended, exit 1; records: /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-012741-team4h-t10a20-4-start0-split.jsonl /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-012741-team4h-t10a20-4-start0-split.md /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-012741-team4h-t10a20-4-start0-split.progress.jsonl 
+14702 s of the mock's clock.
+
+**Mission: NOT MET** — Drone1's battery fell to 19.1 %, under its 20 % reserve; Drone2's battery fell to 19.8 %, under its 20 % reserve; Drone3's battery fell to 18.2 %, under its 20 % reserve; Drone4's battery fell to 19.8 %, under its 20 % reserve.
+raw     : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-012741-team4h-t10a20-4-start0-split.jsonl
+summary : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261123-012741-team4h-t10a20-4-start0-split.md
+[05:33:09] done
