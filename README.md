@@ -5,6 +5,9 @@ safety guardian.** Each drone is its own agent: the pinned `llama3.3:70b` choose
 facts, never from a plan written in code. The simulator is [CarlaAir](https://github.com/louiszengCN/CarlaAir)
 (CARLA + AirSim, Town10HD); long team runs fly on a mock of it, with the model served on an HPC cluster (ERAU Vega).
 
+**What the runs found, the surprising first: [`agentic-mission-execution/FINDINGS.md`](agentic-mission-execution/FINDINGS.md).**
+Every run, with its verdict: [`agentic-mission-execution/results/RUNS.md`](agentic-mission-execution/results/RUNS.md).
+
 The full account -- what was built, every run, what each run found and what was changed for it -- is
 [`agentic-mission-execution/README.md`](agentic-mission-execution/README.md) (the write-up as a PDF:
 [`docs/map-navigation/map-navigation.pdf`](docs/map-navigation/map-navigation.pdf)), with every run's record in

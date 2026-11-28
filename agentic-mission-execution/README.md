@@ -7,6 +7,9 @@ older notes and freeze records name that path.
 
 ## In brief
 
+**The findings, surprising first: [`FINDINGS.md`](FINDINGS.md). Every run: [`results/RUNS.md`](results/RUNS.md).**
+
+
 - **The town known before take-off.** CarlaAir's Town10HD as a file of 79,000 static objects; routes at any height
   clear of buildings, trees, poles and bridges (A*/Dijkstra, in `agentic_nav/`); a 14th guardian check,
   `static_obstacle`, that refuses any path into the town. Flown live in CarlaAir by one drone (2026-11-11/14).
