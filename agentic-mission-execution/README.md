@@ -37,6 +37,32 @@ older notes and freeze records name that path.
 Everything here is **off unless a flight is given the map**. Phases 1-18's runs of record flew without it and
 reproduce without it.
 
+## Progress, run by run
+
+Every four-hour run in which the model flew the team, oldest to newest. Each frozen version of the flying code (v12 to v20) was a fix for what the run before it found.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/battery-dark.svg">
+  <img alt="Lowest battery in every four-hour model run, against the 20 % reserve" src="figures/battery-light.svg" width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/met-dark.svg">
+  <img alt="Runs MET by frozen version" src="figures/met-light.svg" width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/visits-dark.svg">
+  <img alt="Team visits in four hours, four drones, thinking time paid" src="figures/visits-light.svg" width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/apart-dark.svg">
+  <img alt="The closest two drones came in each run" src="figures/apart-light.svg" width="100%">
+</picture>
+
+The charts are drawn from the run records by [`figures/make_progress_charts.py`](figures/make_progress_charts.py) (standard library only); each point is one run in [`results/RUNS.md`](results/RUNS.md).
+
 ## What exists
 
 | Piece | Where |

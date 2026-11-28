@@ -13,6 +13,32 @@ The full account -- what was built, every run, what each run found and what was 
 [`docs/map-navigation/map-navigation.pdf`](docs/map-navigation/map-navigation.pdf)), with every run's record in
 [`agentic-mission-execution/results/`](agentic-mission-execution/results/).
 
+## Progress, run by run
+
+Every four-hour run in which the model flew the team, oldest to newest. Each frozen version of the flying code (v12 to v20) was a fix for what the run before it found.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/battery-dark.svg">
+  <img alt="Lowest battery in every four-hour model run, against the 20 % reserve" src="agentic-mission-execution/figures/battery-light.svg" width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/met-dark.svg">
+  <img alt="Runs MET by frozen version" src="agentic-mission-execution/figures/met-light.svg" width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/visits-dark.svg">
+  <img alt="Team visits in four hours, four drones, thinking time paid" src="agentic-mission-execution/figures/visits-light.svg" width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/apart-dark.svg">
+  <img alt="The closest two drones came in each run" src="agentic-mission-execution/figures/apart-light.svg" width="100%">
+</picture>
+
+The charts are drawn from the run records by [`agentic-mission-execution/figures/make_progress_charts.py`](agentic-mission-execution/figures/make_progress_charts.py) (standard library only); each point is one run in [`agentic-mission-execution/results/RUNS.md`](agentic-mission-execution/results/RUNS.md).
+
 ## What is here
 
 | | |
