@@ -37,6 +37,26 @@ older notes and freeze records name that path.
 Everything here is **off unless a flight is given the map**. Phases 1-18's runs of record flew without it and
 reproduce without it.
 
+## Watch it fly
+
+Screen recordings of the live runs in CarlaAir, with the model served on ERAU Vega.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="https://youtu.be/cc_Ncc9l3QU"><img src="https://i.ytimg.com/vi/cc_Ncc9l3QU/hqdefault.jpg" alt="LLM-piloted drone: 4-hour autonomous patrol in CarlaAir" width="100%"></a>
+<br><b><a href="https://youtu.be/cc_Ncc9l3QU">LLM-Piloted Drone: 4-Hour Autonomous Patrol in CarlaAir</a></b>
+<br>Llama 3.3 70B chooses every step of a four-hour patrol, live (2026-11-14): 322 asks, not one malformed reply; NOT MET (a parked fire truck touched, battery 18.6 %).
+Record: <a href="results/nav-agent-airsim-20261114-192917-f4.md"><code>nav-agent-airsim-20261114-192917-f4</code></a>.
+</td>
+<td width="50%" valign="top">
+<a href="https://youtu.be/lQx-x2Rx7D4"><img src="https://i.ytimg.com/vi/lQx-x2Rx7D4/hqdefault.jpg" alt="CarlaAir nav flight 1" width="100%"></a>
+<br><b><a href="https://youtu.be/lQx-x2Rx7D4">CarlaAir Nav Flight 1</a></b>
+<br>A drone flying routes planned over the town's map, live in CarlaAir: from the pad across Town10HD among buildings up to 34 m and back. The live flight records are listed in <a href="results/RUNS.md"><code>RUNS.md</code></a>.
+</td>
+</tr>
+</table>
+
 ## Progress, run by run
 
 Every four-hour run in which the model flew the team, oldest to newest. Each frozen version of the flying code (v12 to v20) was a fix for what the run before it found.
