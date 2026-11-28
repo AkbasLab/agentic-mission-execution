@@ -78,6 +78,37 @@ then see every bid), and the two freezes they led to:
   longest wait 290 s (300), second answers 8 % (17 %), lowest battery 25.2 % (28.0 %).
 
 
+
+## The 16k context re-flown, and bidding again after charging (2026-11-27)
+
+Start 2 with bids, as 84756, on freeze v21 (`configs/llm/nav16k.toml`, 16,384 tokens): 84841 with bids only, 84842
+with `--rebid` too (a drone back on its pad and charged bids again, once per landing; code `0e97fb2`). Both started
+19:20, both landed by 22:16 (`results/nav-team-mock-20261127-19*-ctx16k.*`).
+
+| | 84756 bids, 8k (v20) | **84841 bids, 16k** | **84842 bids + re-bids, 16k** |
+|---|---|---|---|
+| Verdict, lowest battery | MET, 21.07 % | MET, 20.26 % | MET, 20.55 % |
+| Prompts cut by the server | 218 | **0** | **0** |
+| Largest ask | 8,191 tokens (cut) | 8,829 | 8,879 |
+| Rule fallbacks | 97 | **2** | 9 |
+| Second answers | 244 (18 %) | 192 (15 %) | 176 (15 %) |
+| Team visits | 988 | 972 | 897 |
+| Longest a place waited | P13 843 s | P13 1,203 s | P13 1,010 s |
+| Holds chosen; ways home held | 192; 2 | 180; 2 | 166; 0 |
+| Closest two drones | 4.0 m | 4.0 m | 4.0 m |
+| Wall time | 3.28 h | 2.95 h | 2.87 h |
+
+- **The context was the cause of the fallbacks.** With room for the whole ask, nothing was cut, though the asks went
+  past 8,192 tokens, and the fallbacks fell from 97 to 2. The second answers fell too, and the runs took 20 minutes
+  less wall time.
+- **The patrol was not better for it.** Fewer visits and a longer worst wait than 84756; the far places P09, P12 and
+  P13 got fewer visits. One run each: not a measured effect, but no sign that the cut prompts had cost the patrol.
+- **Bidding again did not tell the drones apart.** 25 re-bids, one after every charge; 25 of the run's 29 bids were
+  the same set (P05 0.4, P01 0.5, P02 0.6, P12 0.6, P07 0.7, P10 0.7, P09 0.8, P13 0.8), whatever the drone's place,
+  battery or the places' last visits. No drone changed its claim in four hours: Drone2 kept five places, Drone1 and
+  Drone4 three each, and six of the eight places were claimed twice. The model's bid reads like a ranking of the map by distance from the
+  pads, not a judgement of its own situation.
+
 ---
 
 [< 6. Cutting the wasted asks](06-cutting-the-wasted-asks.md) · [Account](../README.md)

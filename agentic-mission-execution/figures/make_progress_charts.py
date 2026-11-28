@@ -149,7 +149,7 @@ def battery(rs, th, out):
     for i, r in enumerate(rs):
         (svg.dot if r["met"] else svg.cross)(x(i), y(r["low"]), th["blue"] if r["met"] else th["red"], tip(r))
     last = rs[-1]
-    svg.text(x(len(rs) - 1) - 12, y(last["low"]) - 14, f"v20: MET at {last['low']:.1f} %", 12, th["ink"], "end")
+    svg.text(x(len(rs) - 1) - 12, y(last["low"]) - 14, f"v{last['ver']}: {'MET' if last['met'] else 'NOT MET'} at {last['low']:.1f} %", 12, th["ink"], "end")
     legend(svg, L + 6, H - B + 30, [("dot", "MET", th["blue"]), ("cross", "NOT MET", th["red"]),
                                     ("dash", "20 % reserve", th["ink2"])])
     svg.text(W - R, H - B + 30, f"{len(rs)} four-hour runs, oldest to newest; bands: frozen version", 12,

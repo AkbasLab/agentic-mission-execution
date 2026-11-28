@@ -2,7 +2,7 @@
 
 What the runs of Agentic Mission Execution showed, the surprising first. Each finding names the runs behind it;
 the full story, in date order, is in the [chapters](README.md#the-story-chapter-by-chapter), and every run is listed in
-[`results/RUNS.md`](results/RUNS.md) (157 runs: 100 MET, 53 NOT MET, 4 speed tests).
+[`results/RUNS.md`](results/RUNS.md) (159 runs: 102 MET, 53 NOT MET, 4 speed tests).
 
 ## About the model
 
@@ -19,10 +19,11 @@ the full story, in date order, is in the [chapters](README.md#the-story-chapter-
    eight NOT MET: the drones followed the words.
 5. **It flies at 5 m/s almost always**, whatever speeds it is offered; in one run a drone took 3 m/s for a 208 m leg
    on 27.7 % battery, the leg behind the NOT MET of 84724.
-6. **Its bids say nothing about where it is.** Asked before take-off how costly each place would be for it, every
-   drone in all five bidding runs gave one of two near-identical sets (P05 0.4, P01 0.5 ... P13 0.8-0.9). Asked
-   again mid-patrol, after charging, with drones in different places on different batteries, the first re-bids came
-   back the same (84842, 2026-11-27, flying).
+6. **Its bids say nothing about where it is -- and asking again makes them more alike.** Asked before take-off how
+   costly each place would be for it, every drone in all five bidding runs gave one of two near-identical sets (P05
+   0.4, P01 0.5 ... P13 0.8-0.9). Asked again after every charge, mid-patrol, with the drones in different places on
+   different batteries, they bid 25 times: 25 of the run's 29 bids were one and the same set, and no drone changed
+   its claim in four hours (84842, 2026-11-27). The bid reads like the model's picture of the map, not of its situation.
 7. **The order of the facts in its prompt changes its choices.** The same facts with the unchanging parts first made
    each answer 24 % faster but changed a third of the choices, and flown, the patrol was worse: fewer visits, a place
    left 38 minutes, nine times the fallbacks (replay 84171, 2026-11-25). Kept sorted.
@@ -52,7 +53,10 @@ the full story, in date order, is in the [chapters](README.md#the-story-chapter-
 14. **Prompts were silently cut.** With bids, a drone's ask reached the servers' 8,192 tokens and the server dropped
     the system prompt with the tools' parameters 183-231 times a run; the model then answered `hold {"seconds": 30}`
     and fell back to the rule 75-97 times a run, against 1-9 without bids. Every bidding result up to 84756 was flown
-    so. Freeze v21: a 16,384-token context; at 16k, 0 cuts and 0-1 fallbacks so far (84841, 84842, flying).
+    so. Freeze v21 gave the team runs a 16,384-token context: re-flown (84841, 84842), asks reached 8,879 tokens,
+    none was cut, fallbacks fell to 2 and 9, and second answers from 18 % to 15 %. Both MET -- but neither run did
+    better on the patrol than 84756 with its cut prompts (972 and 897 visits against 988; P13 waited up to 20 and 17
+    minutes against 14): one run each, so not a measured effect.
 15. **The drone runs past a waypoint the faster it flies** -- 1.4 m at 3 m/s, 2.5 m at 5, 5.3-5.8 m at 8 -- and cruises
     at about 95 % of what it is told (speed test, live, 2026-11-14); the static-obstacle check allows for it (v9).
 

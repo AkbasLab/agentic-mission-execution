@@ -3,7 +3,7 @@
 [Homepage](../../README.md) · **[Every run in one table: `RUNS.md`](RUNS.md)** · [The story](../README.md#the-story-chapter-by-chapter)
 
 Start with [`RUNS.md`](RUNS.md): each run with its date, kind, verdict, lowest battery and visits, and a link to its
-summary. The files here are named
+summary (regenerate it with `make_runs_index.py` after adding a run). The files here are named
 
     <kind>-<where>-<date>-<time>-<label>.<what>
 

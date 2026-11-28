@@ -1,6 +1,6 @@
 # Every run
 
-All 157 runs of Agentic Mission Execution, oldest first, generated from the summaries in this folder.
+All 159 runs of Agentic Mission Execution, oldest first, generated from the summaries in this folder by `make_runs_index.py`.
 Each has its record (`.jsonl.gz`, or `.jsonl` for the early ones) beside its summary (`.md`). *live* = flown in CarlaAir;
 *mock* = the mock simulator, the model on Vega or the rule policy. What each run tested and found is in
 the [chapters](../README.md#the-story-chapter-by-chapter), in date order.
@@ -164,5 +164,7 @@ the [chapters](../README.md#the-story-chapter-by-chapter), in date order.
 | 2026-11-27 09:58 | nav-team | mock | 4 | llm | team4h-v19-t10-4-start2-per-drone-answer-layers-clearfirst-bid | **NOT MET** | 18.8 | 937 | [summary](nav-team-mock-20261127-095818-team4h-v19-t10-4-start2-per-drone-answer-layers-clearfirst-bid.md) |
 | 2026-11-27 10:02 | nav-team | mock | 4 | llm | team4h-v19-t10-4-start3-per-drone-answer-layers-clearfirst-bid | MET | 20.2 | 1037 | [summary](nav-team-mock-20261127-100225-team4h-v19-t10-4-start3-per-drone-answer-layers-clearfirst-bid.md) |
 | 2026-11-27 14:09 | nav-team | mock | 4 | llm | team4h-v20-t10-4-start2-per-drone-answer-layers-clearfirst-bid | MET | 21.1 | 988 | [summary](nav-team-mock-20261127-140917-team4h-v20-t10-4-start2-per-drone-answer-layers-clearfirst-bid.md) |
+| 2026-11-27 19:20 | nav-team | mock | 4 | llm | team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-ctx16k | MET | 20.3 | 972 | [summary](nav-team-mock-20261127-192023-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-ctx16k.md) |
+| 2026-11-27 19:22 | nav-team | mock | 4 | llm | team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-rebid-ctx16k | MET | 20.6 | 897 | [summary](nav-team-mock-20261127-192247-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-rebid-ctx16k.md) |
 
-100 MET, 53 NOT MET, 4 without a mission verdict (speed tests and checks).
+102 MET, 53 NOT MET, 4 without a mission verdict (speed tests).

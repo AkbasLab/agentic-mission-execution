@@ -12,7 +12,7 @@ facts, never from a plan written in code. The simulator is [CarlaAir](https://gi
 | Watch it fly | [The two videos](#watch-it-fly) |
 | See the progress at a glance | [The charts](#progress-run-by-run) |
 | Read what we found | [`FINDINGS.md`](agentic-mission-execution/FINDINGS.md): 15 findings, the surprising first |
-| See every run and its result | [`RUNS.md`](agentic-mission-execution/results/RUNS.md): 157 runs in one table |
+| See every run and its result | [`RUNS.md`](agentic-mission-execution/results/RUNS.md): every run in one table |
 | See every version and what it fixed | [`VERSIONS.md`](agentic-mission-execution/VERSIONS.md): v7 to v21 |
 | Read the full story | [Seven chapters](agentic-mission-execution/README.md#the-story-chapter-by-chapter), in the order it happened |
 | Read the write-up | [`map-navigation.pdf`](docs/map-navigation/map-navigation.pdf) (to 2026-11-18) |

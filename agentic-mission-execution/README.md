@@ -93,7 +93,7 @@ What was built and flown, in the order it happened; each chapter ends with what 
 4. **[Command's orders](chapters/04-commands-orders.md)** (2026-11-18 to 11-20). Orders that arrive mid-mission, an order of ours that contradicted itself, the model finishing early, and Command's priority as a fact.
 5. **[Four-hour team patrols](chapters/05-four-hour-team-patrols.md)** (2026-11-20 to 11-23). Two and four drones for four hours: battery margins under 1 %, a 1.74 m near-miss, the model's thinking time paid, a server per drone (v13-v16).
 6. **[Cutting the wasted asks](chapters/06-cutting-the-wasted-asks.md)** (2026-11-25 to 11-26). Telling the model which routes are blocked, the prompt's order, a wait tool, shared plans, cruising layers and the opening agreement (v18).
-7. **[Layers, bids and the last fixes](chapters/07-layers-bids-and-the-last-fixes.md)** (2026-11-26 to 11-27). Layers on every start, the clear-at-layer display, bids, the pad area (v19), the battery estimate (v20), the long wait home, and prompts cut by a full context (v21).
+7. **[Layers, bids and the last fixes](chapters/07-layers-bids-and-the-last-fixes.md)** (2026-11-26 to 11-27). Layers on every start, the clear-at-layer display, bids, the pad area (v19), the battery estimate (v20), the long wait home, prompts cut by a full context (v21), and the 16k context and bidding again re-flown.
 
 Also: **[every frozen version, v7 to v21](VERSIONS.md)** · **[the findings](FINDINGS.md)** · **[every run](results/RUNS.md)**
 
