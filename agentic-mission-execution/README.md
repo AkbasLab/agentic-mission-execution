@@ -29,7 +29,7 @@ older notes and freeze records name that path.
 | Code | `agentic_nav/` (the team, the model's asks, the procedure), `agentic_uav/control/static_nav.py`, `agentic_uav/safety/guardian.py`, `scripts/nav_team.py` |
 | Records | [`results/`](results/): every run's record (`.jsonl.gz`), summary (`.md`), model-server logs and Vega job printout |
 | How runs are flown | [`docs/vega/nav_team_split.pbs`](../docs/vega/nav_team_split.pbs), a server per drone on Vega |
-| The write-up so far | [`docs/map-navigation/map-navigation.tex`](../docs/map-navigation/map-navigation.tex) |
+| The write-up so far | [**PDF**](../docs/map-navigation/map-navigation.pdf) (the map, routing and the first flights, to 2026-11-18), LaTeX source [`map-navigation.tex`](../docs/map-navigation/map-navigation.tex) |
 
 Everything here is **off unless a flight is given the map**. Phases 1-18's runs of record flew without it and
 reproduce without it.

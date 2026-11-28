@@ -6,7 +6,8 @@ facts, never from a plan written in code. The simulator is [CarlaAir](https://gi
 (CARLA + AirSim, Town10HD); long team runs fly on a mock of it, with the model served on an HPC cluster (ERAU Vega).
 
 The full account -- what was built, every run, what each run found and what was changed for it -- is
-[`agentic-mission-execution/README.md`](agentic-mission-execution/README.md), with every run's record in
+[`agentic-mission-execution/README.md`](agentic-mission-execution/README.md) (the write-up as a PDF:
+[`docs/map-navigation/map-navigation.pdf`](docs/map-navigation/map-navigation.pdf)), with every run's record in
 [`agentic-mission-execution/results/`](agentic-mission-execution/results/).
 
 ## What is here
@@ -19,7 +20,7 @@ The full account -- what was built, every run, what each run found and what was 
 | `scripts/` | `nav_team.py` (a team on the mock), `nav_flight.py` / `nav_agent.py` (one drone, live or mock), `top_view.py` (the town from above), `plan_route.py`, `export_map.py`, `frame_check.py`, `speed_test.py`, `replay_asks.py`, `replay_variants.py` |
 | `maps/` | Town10HD as a file: 79,000 static objects, and where AirSim's zero sits on it |
 | `configs/` | The guardian, keep-outs, the static map, the model manifests (`llm/nav16k.toml` for the team runs), and `frozen.toml`: every frozen version of the flying code with a note of what changed and why |
-| `docs/map-navigation/` | The write-up (LaTeX and PDF) and the script that makes its figures |
+| `docs/map-navigation/` | The write-up: [**map-navigation.pdf**](docs/map-navigation/map-navigation.pdf) (to 2026-11-18), its LaTeX source and the script that makes its figures |
 | `docs/vega/` | The job scripts the team runs fly with (`nav_team_split.pbs`: a model server per drone) |
 | `tests/` | The tests of all of the above |
 
