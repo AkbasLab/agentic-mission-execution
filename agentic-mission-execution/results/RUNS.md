@@ -3,7 +3,7 @@
 All 157 runs of Agentic Mission Execution, oldest first, generated from the summaries in this folder.
 Each has its record (`.jsonl.gz`, or `.jsonl` for the early ones) beside its summary (`.md`). *live* = flown in CarlaAir;
 *mock* = the mock simulator, the model on Vega or the rule policy. What each run tested and found is in
-[`../README.md`](../README.md), in date order.
+the [chapters](../README.md#the-story-chapter-by-chapter), in date order.
 
 | When | Kind | Where | Drones | Policy | Label | Verdict | Lowest battery % | Team visits | Summary |
 |---|---|---|---|---|---|---|---|---|---|

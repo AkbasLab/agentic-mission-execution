@@ -1,7 +1,7 @@
 # Findings
 
 What the runs of Agentic Mission Execution showed, the surprising first. Each finding names the runs behind it;
-the full account, in date order, is [`README.md`](README.md), and every run is listed in
+the full story, in date order, is in the [chapters](README.md#the-story-chapter-by-chapter), and every run is listed in
 [`results/RUNS.md`](results/RUNS.md) (157 runs: 100 MET, 53 NOT MET, 4 speed tests).
 
 ## About the model
