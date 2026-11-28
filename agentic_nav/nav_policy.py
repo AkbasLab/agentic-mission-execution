@@ -255,6 +255,15 @@ and "bids_made_s_ago" says how long ago each drone's bids were made. After the b
 change your claim."""
 
 
+BID_ANYTIME_RULE = """
+YOUR BID IS YOURS TO CHANGE. Your bid stands until you change it, and you may change it in any reply: add "bid", a
+number for any of the places to watch, judged from where you are NOW -- your position and height, your battery,
+your time and battery to each place ("routes": "from_here_to"), how long each place has waited, and what your
+teammates are doing. Bid when you judge your situation has changed; leave "bid" out when it has not. Every teammate
+sees every drone's latest bids, and "bids_made_s_ago" says how old each drone's bids are. The team divides the work
+between you: bids and claims are how you tell each other who is best placed now."""
+
+
 LAYERS_RULE = f"""
 
 HEIGHTS. Drones are kept 10 m apart in THREE dimensions: two drones may fly the same street at different heights.
@@ -281,10 +290,16 @@ def _claims_layer(core: Any) -> bool:
     return bool(getattr(core, "layers", False) and getattr(core, "agree", False))
 
 
+def _bids_anytime(core: Any) -> bool:
+    return bool(getattr(core, "bid_round", False) and getattr(core, "bid_anytime", False))
+
+
 def reply_schema(tools: tuple[str, ...] = TOOLS, say: bool = False, claim: bool = False,
-                 layer: bool = False) -> dict[str, Any]:
+                 layer: bool = False, bid: bool = False) -> dict[str, Any]:
     """The reply's JSON schema, as Ollama's `format` takes it: the shape, not the meaning."""
     schema = _reply_schema(tools)
+    if bid:                                     # optional: the model bids when it judges it should (2026-11-27)
+        schema["properties"][BID] = {"type": "object", "additionalProperties": {"type": "number"}}
     if layer:
         schema["properties"][LAYER] = {"type": "number"}
         schema["required"] = schema["required"] + [LAYER]
@@ -330,8 +345,8 @@ def _reply_schema(tools: tuple[str, ...]) -> dict[str, Any]:
         "parameters": {"type": "object"}, "confidence": {"type": "number"}, "reason_code": {"type": "string"}}}
 
 
-def parse_reply(text: str, tools: tuple[str, ...] = TOOLS,
-                say: bool = False, claim: bool = False, layer: bool = False) -> tuple[str | None, dict[str, Any], list[str]]:
+def parse_reply(text: str, tools: tuple[str, ...] = TOOLS, say: bool = False, claim: bool = False,
+                layer: bool = False, bid: bool = False) -> tuple[str | None, dict[str, Any], list[str]]:
     """(tool, parameters, problems). Never raises; no problems means it can be checked."""
     try:
         data = json.loads(text)
@@ -340,7 +355,11 @@ def parse_reply(text: str, tools: tuple[str, ...] = TOOLS,
     if not isinstance(data, dict):
         return None, {}, ["not one JSON object"]
     problems = [f"unknown key {k!r}" for k in data if k not in TOP and not (say and k == SAY)
-                and not (claim and k == CLAIM) and not (layer and k == LAYER)]
+                and not (claim and k == CLAIM) and not (layer and k == LAYER) and not (bid and k == BID)]
+    offer = data.get(BID)
+    if bid and BID in data and not (isinstance(offer, dict) and all(
+            isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in offer.values())):
+        problems.append("bid must be an object of place id -> number")
     if layer and LAYER in data and data[LAYER] not in (0, *LAYERS_M):
         problems.append(f"layer_m must be 0 (none) or one of {list(LAYERS_M)}")
     mine = data.get(CLAIM)
@@ -567,7 +586,7 @@ def build_context(core: NavCore, belief: BeliefState, events: tuple[Event, ...],
                     for n, row in context["patrol"]["places"].items():
                         if n in mission.targets:
                             row["bids"] = {m: b[n] for m, b in bids.items() if n in b}
-                    if getattr(core, "rebid", False):
+                    if getattr(core, "rebid", False) or getattr(core, "bid_anytime", False):
                         context["patrol"]["bids_made_s_ago"] = core.bid_ages(core.now)
                     if core.bidding and getattr(core, "rebidding", False):
                         context["tools_now"] = []
@@ -691,6 +710,7 @@ class NavPolicy:
             self.system += AGREE_RULE
             self.system += BID_RULE if getattr(core, "bid_round", False) else ""
             self.system += REBID_RULE if getattr(core, "bid_round", False) and getattr(core, "rebid", False) else ""
+            self.system += BID_ANYTIME_RULE if _bids_anytime(core) else ""
         if getattr(core, "layers", False):             # cruising layers (2026-11-26): what they are, how to use them
             self.system += LAYERS_RULE + (LAYER_CLEAR_FIRST_RULE if getattr(core, "layer_clear_first", False) else "")
             self.system += LAYER_CLAIM_RULE if getattr(core, "agree", False) else ""
@@ -724,7 +744,7 @@ class NavPolicy:
         for attempt in range(0 if problems else CORRECTIONS + 1):
             started = self._clock()
             request = {"messages": messages, "schema": reply_schema(core.tools, self.team, getattr(core, "agree", False),
-                                                                    _claims_layer(core)),
+                                                                    _claims_layer(core), _bids_anytime(core)),
                        "meta": {"rule_reply": reply_for(*rule_choice), "drone": belief.self_.vehicle_id}}
             if attempt == 0 and ahead is not None:              # answered already, and checked on arrival
                 self.silent = 0
@@ -749,7 +769,7 @@ class NavPolicy:
                 tokens.append(request["meta"]["tokens"])
             replies.append(raw)
             tool, params, problems = parse_reply(raw, core.tools, self.team, getattr(core, "agree", False),
-                                                 _claims_layer(core))
+                                                 _claims_layer(core), _bids_anytime(core))
             if not problems:
                 problems = core.check(tool, params, belief)
             if not problems:
@@ -774,6 +794,13 @@ class NavPolicy:
         self._ask_ahead(belief, starting=True)
         done = belief.self_.updated_at                  # later than `now` by the time waited for the answer
         unsent = core.say(parsed.get(SAY), done) if self.team else []
+        if _bids_anytime(core) and isinstance(parsed.get(BID), dict):   # a bid made when the model chose to (2026-11-27)
+            offer = {p: float(v) for p, v in parsed[BID].items() if p in core.mission.targets}
+            if offer:
+                core.bid = {**(core.bid or {}), **offer}
+                core.bid_at = core.now
+                self._made_bid = dict(offer)         # into the entry before the sink writes it (item 34)
+                core.announce(belief)
         self._record(now, "llm" if len(replies) == 1 else "corrected", events, decision, context, messages, replies,
                      latencies, tool, params, rule_choice, [], parsed, tokens)
         if self.team:
@@ -862,6 +889,8 @@ class NavPolicy:
             if parsed:
                 entry.update(assessment=parsed.get("situation_assessment"), confidence=parsed.get("confidence"),
                              reason_code=parsed.get("reason_code"), plan=parsed.get("plan"))
+        if kind != "bid" and getattr(self, "_made_bid", None):      # a bid changed in this reply (--bid-anytime)
+            entry["bid"], self._made_bid = self._made_bid, None
         if kind == "bid":     # before the sink, which writes the entry out at once (item 34, 2026-11-27: added after it)
             entry["bid"] = dict(self.core.bid or {})
             entry["again"] = decision.as_json().get("reason", "").startswith("bidding again")
@@ -914,7 +943,7 @@ class NavPolicy:
         context, rule_choice = self._as_arrived(belief, left_s, flying["speed_mps"] * left_s)
         messages = self._render(context)
         request = {"messages": messages, "schema": reply_schema(core.tools, self.team, getattr(core, "agree", False),
-                                                                _claims_layer(core)),
+                                                                _claims_layer(core), _bids_anytime(core)),
                    "meta": {"rule_reply": reply_for(*rule_choice), "drone": me.vehicle_id}}
         self._ahead = {"job": _Background(self.ask, request), "request": request, "context": context,
                        "messages": messages, "target": core.target, "asked_at": me.updated_at,

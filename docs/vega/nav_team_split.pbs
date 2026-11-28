@@ -30,7 +30,7 @@ EXPECT=${EXPECT:?give EXPECT=<commit>}
 MISSION=${MISSION:-agentic_nav/missions/team_patrol_30min.toml}
 DRONES=${DRONES:-4}; BLOCK=${BLOCK:?give BLOCK=<label>}; START=${START:-}
 THINK=${THINK:?give THINK=<seconds>: several servers need thinking time}; AHEAD=${AHEAD:-}
-SERVERS=${SERVERS:-2}; SERVER_ENV=${SERVER_ENV:-}; CARS=${CARS:-0}; SECTORS=${SECTORS:-}; SHOW_BLOCKED=${SHOW_BLOCKED:-}; PROMPT_ORDER=${PROMPT_ORDER:-sorted}; BLOCKED_AT=${BLOCKED_AT:-now}; WAIT_TOOL=${WAIT_TOOL:-}; SHARE_PLANS=${SHARE_PLANS:-}; AGREE=${AGREE:-}; BID=${BID:-}; REBID=${REBID:-}; LAYERS=${LAYERS:-}; NO_LAYERS=${NO_LAYERS:-}; NO_LAYER_CLEAR_FIRST=${NO_LAYER_CLEAR_FIRST:-}
+SERVERS=${SERVERS:-2}; SERVER_ENV=${SERVER_ENV:-}; CARS=${CARS:-0}; SECTORS=${SECTORS:-}; SHOW_BLOCKED=${SHOW_BLOCKED:-}; PROMPT_ORDER=${PROMPT_ORDER:-sorted}; BLOCKED_AT=${BLOCKED_AT:-now}; WAIT_TOOL=${WAIT_TOOL:-}; SHARE_PLANS=${SHARE_PLANS:-}; AGREE=${AGREE:-}; BID=${BID:-}; REBID=${REBID:-}; BID_ANYTIME=${BID_ANYTIME:-}; LAYERS=${LAYERS:-}; NO_LAYERS=${NO_LAYERS:-}; NO_LAYER_CLEAR_FIRST=${NO_LAYER_CLEAR_FIRST:-}
 A_PORT=${A_PORT:-11701}; B_PORT=${B_PORT:-11711}
 LLM=${LLM:-default}; CTX=${CTX:-8192}   # the model manifest in configs/llm/, and its num_ctx for the servers
 PORTS=("$A_PORT" "$B_PORT"); for i in $(seq 2 $((SERVERS - 1))); do PORTS+=($((A_PORT + 20 * i))); done
@@ -125,7 +125,7 @@ say "all $SERVERS models warm"
 mkdir -p "$OUT"
 $PY scripts/nav_team.py --drones "$DRONES" --policy ollama --ollama-host "$HOSTS" \
     --mission "$MISSION" --block "$BLOCK" --out "$OUT" ${START:+--start-seed "$START"} --think-s "$THINK" \
-    ${AHEAD:+--ahead-s "$AHEAD"} --cars "$CARS" ${SECTORS:+--sectors} ${SHOW_BLOCKED:+--show-blocked} --prompt-order "$PROMPT_ORDER" --blocked-at "$BLOCKED_AT" ${WAIT_TOOL:+--wait-tool} ${SHARE_PLANS:+--share-plans} ${AGREE:+--agree} ${BID:+--bid} ${REBID:+--rebid} --llm "$LLM" ${LAYERS:+--layers} ${NO_LAYERS:+--no-layers} ${NO_LAYER_CLEAR_FIRST:+--no-layer-clear-first} < /dev/null > "$OUT/.$BLOCK-$JOB.out" 2>&1
+    ${AHEAD:+--ahead-s "$AHEAD"} --cars "$CARS" ${SECTORS:+--sectors} ${SHOW_BLOCKED:+--show-blocked} --prompt-order "$PROMPT_ORDER" --blocked-at "$BLOCKED_AT" ${WAIT_TOOL:+--wait-tool} ${SHARE_PLANS:+--share-plans} ${AGREE:+--agree} ${BID:+--bid} ${REBID:+--rebid} ${BID_ANYTIME:+--bid-anytime} --llm "$LLM" ${LAYERS:+--layers} ${NO_LAYERS:+--no-layers} ${NO_LAYER_CLEAR_FIRST:+--no-layer-clear-first} < /dev/null > "$OUT/.$BLOCK-$JOB.out" 2>&1
 E=$?
 say "flight ($BLOCK) ended, exit $E; records: $(ls -t "$OUT"/*"$BLOCK"* 2>/dev/null | head -3 | tr '\n' ' ')"
 tail -5 "$OUT/.$BLOCK-$JOB.out"

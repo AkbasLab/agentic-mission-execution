@@ -206,7 +206,8 @@ class NavCore:
         self.bidding = False                    # the bid ask is due: the model's policy asks it
         self.bid_mates: list[str] = []          # the other drones, who bid too (a car does not)
         self._claims_since: float | None = None # when the claims began, after the bids
-        self.rebid = False                      # with bid_round: bid again when back on the pad and charged (2026-11-27)
+        self.rebid = False                      # with bid_round: bid again when back on its pad and charged (2026-11-27)
+        self.bid_anytime = False                # with bid_round: the model may change its bid in any reply (2026-11-27)
         self.rebidding = False                  # the bid ask now due is such a bid again, not the opening's
         self.bid_at: float | None = None        # when this drone last bid (the board's clock)
         self._bid_flight = -1                   # its flights when it last bid: one bid again per landing

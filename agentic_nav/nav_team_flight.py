@@ -347,7 +347,7 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
                          show_blocked: bool = False, prompt_order: str = "sorted", blocked_at: str = "now",
                          wait_tool: bool = False, share_plans: bool = False, agree: bool = False,
                          layers: bool = False, layer_clear_first: bool = False, bid: bool = False,
-                         rebid: bool = False) -> TeamRun:
+                         rebid: bool = False, bid_anytime: bool = False) -> TeamRun:
     if policy not in ("rule", "llm"):
         raise ValueError("policy is 'rule' or 'llm'")
     if (policy == "llm") != (ask is not None):
@@ -366,6 +366,8 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
         raise ValueError("the bidding round opens the agreement: bid needs agree")
     if rebid and not bid:
         raise ValueError("bidding again follows the bidding round: rebid needs bid")
+    if bid_anytime and not bid:
+        raise ValueError("a bid changed at any time follows the bidding round: bid_anytime needs bid")
     names = team_drones(drones) if isinstance(drones, int) else sorted(drones)
     if not 0 <= cars <= 2:
         raise ValueError("a team has 0 to 2 cars")
@@ -416,6 +418,7 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
         core.agree = agree
         core.bid_round = bid
         core.rebid = rebid
+        core.bid_anytime = bid_anytime
         core.bid_mates = [m for m in names if m != d]
         core.layers = layers
         core.layer_clear_first = layers and layer_clear_first

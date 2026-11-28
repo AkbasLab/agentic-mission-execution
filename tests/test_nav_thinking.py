@@ -977,3 +977,74 @@ class RebidTests(TeamTown):
         first = self.bids("Drone1")[0]["bid"]
         p = self.patrol.targets[0]
         self.assertIn(f"| {p} | {first[p]:g} |", opening)          # the opening's bid, not the last one
+
+
+def anytime_bidder(request):
+    """The bidder; once in the air after 100 s, Drone1 changes its bid in its reply, judged from where it is."""
+    ctx = json.loads(request["messages"][1]["content"])
+    reply = json.loads(bidder(request))
+    if (request["meta"].get("ask") != "bid" and request["meta"]["drone"] == "Drone1" and ctx["you"]["airborne"]
+            and ctx["now"].get("elapsed_s", 0) >= 0 and "bids_made_s_ago" in ctx["patrol"]
+            and ctx["patrol"]["bids_made_s_ago"].get("Drone1", 0) > 100):
+        reply["bid"] = {p: 5 for p in ctx["patrol"]["places"]}
+        reply["bid"]["NOWHERE"] = 1
+    return json.dumps(reply)
+
+
+class BidAnytimeTests(TeamTown):
+    """--bid-anytime: the model may change its bid in any reply, judged from where it is then (2026-11-27). Re-bids on
+    the pad (84842) were the opening's own: every drone on its pad, charged, the same model asked the same thing."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.written = []
+        cls.flight = fly_nav_team_on_mock(cls.nav, cls.patrol, 2, "llm", anytime_bidder, places=cls.places, agree=True,
+                                          bid=True, bid_anytime=True,
+                                          on_decision=lambda e: cls.written.append(json.loads(json.dumps(e, default=str))))
+
+    def changed(self, d):
+        return [x for x in asked(self.flight, d) if x["kind"] != "bid" and x.get("bid")]
+
+    def test_a_bid_in_a_reply_replaces_the_drones_bid_and_reaches_the_team(self):
+        run = self.flight
+        self.assertTrue(run.met, run.why)
+        made = self.changed("Drone1")
+        self.assertTrue(made, "Drone1 never changed its bid: the test proves nothing")
+        self.assertFalse(self.changed("Drone2"))
+        first = made[0]
+        self.assertEqual(set(first["bid"]), set(self.patrol.targets))           # NOWHERE is not a place to watch
+        self.assertTrue(all(v == 5.0 for v in first["bid"].values()))
+        after = [y["context"] for y in asked(run, "Drone2") if y.get("context") and float(y["at"]) > float(first["at"]) + 1]
+        self.assertTrue(after)
+        seen = after[0]["patrol"]
+        self.assertTrue(all(seen["places"][p]["bids"]["Drone1"] == 5.0 for p in self.patrol.targets))
+        self.assertLess(seen["bids_made_s_ago"]["Drone1"], seen["bids_made_s_ago"]["Drone2"])
+        self.assertTrue([x for x in self.written if x.get("drone") == "Drone1" and x.get("kind") != "bid" and x.get("bid")])
+
+    def test_the_bid_is_offered_in_the_schema_and_the_rule_only_with_the_flag(self):
+        from agentic_nav.nav_policy import BID_ANYTIME_RULE, parse_reply, reply_for, reply_schema
+        self.assertIn("bid", reply_schema(bid=True)["properties"])
+        self.assertNotIn("bid", reply_schema(bid=True)["required"])
+        self.assertNotIn("bid", reply_schema()["properties"])
+        self.assertIn("from where you are NOW", BID_ANYTIME_RULE)
+        good = json.loads(reply_for("hold", {"duration_s": 10}))
+        _, _, problems = parse_reply(json.dumps({**good, "bid": {"P02": 1}}), bid=True)
+        self.assertEqual(problems, [])
+        _, _, problems = parse_reply(json.dumps({**good, "bid": {"P02": "low"}}), bid=True)
+        self.assertIn("bid must be an object of place id -> number", problems)
+        _, _, problems = parse_reply(json.dumps({**good, "bid": {"P02": 1}}))
+        self.assertTrue(any("unknown key 'bid'" in p for p in problems))
+
+    def test_without_the_flag_nobody_bids_in_the_air(self):
+        plain = fly_nav_team_on_mock(self.nav, self.patrol, 2, "llm", bidder, places=self.places, agree=True, bid=True)
+        self.assertFalse([x for d in plain.drones for x in asked(plain, d) if x["kind"] != "bid" and x.get("bid")])
+        with self.assertRaises(ValueError):
+            fly_nav_team_on_mock(self.nav, self.patrol, 2, "llm", bidder, places=self.places, agree=True, bid_anytime=True)
+
+    def test_the_summary_shows_the_bids_changed_in_a_reply(self):
+        from nav_team import summary
+        lines = "\n".join(summary(self.flight, self.places, "now", self.nav))
+        self.assertIn("## Bids changed in a reply", lines)
+        self.assertIn(f"| Drone1 | {len(self.changed('Drone1'))} |", lines)
+        self.assertIn("| Drone2 | 0 | -- | -- |", lines)

@@ -160,6 +160,15 @@ def summary(run, places, started_wall: str, nav, model: str = "") -> list[str]:
         lines += ["", "## The opening bids", "", "Lower: better placed, as each drone's model judged it. — : no usable bid.", "",
                   "| Place | " + " | ".join(bids) + " |", "|---|" + "---|" * len(bids)]
         lines += [f"| {p} | " + " | ".join(f"{b[p]:g}" if p in b else "—" for b in bids.values()) + " |" for p in m.targets]
+    air = {d: [x for x in run.each[d]["decisions"]["log"] if x["kind"] != "bid" and x.get("bid")] for d in run.drones}
+    if any(air.values()):                       # bids the model changed in a reply, in the air (--bid-anytime, 2026-11-27)
+        lines += ["", "## Bids changed in a reply", "",
+                  "Each drone's model changed its bid when it judged it should: how often, and its last bid.", "",
+                  "| Drone | Bids changed | First at s | Last bid |", "|---|---|---|---|"]
+        for d, rows in air.items():
+            last = rows[-1]["bid"] if rows else {}
+            lines += [f"| {d} | {len(rows)} | {rows[0]['at']:.0f} | " + (", ".join(f"{p} {last[p]:g}" for p in m.targets
+                      if p in last) or "--") + " |" if rows else f"| {d} | 0 | -- | -- |"]
     if any(again.values()):                     # bidding again, back on the pad and charged (2026-11-27)
         lines += ["", "## Bids again, after charging", "",
                   "Each drone's bids made again on its pad, charged: at what mission time, and the bid per place.", ""]
@@ -272,6 +281,9 @@ def main(argv: list[str] | None = None) -> int:
                         help="the opening round begins with bids (2026-11-27): every drone's model gives, all at once, "
                         "a number per place to watch -- how costly it is for that drone -- and every bid is shown "
                         "for the claims; implies --agree")
+    parser.add_argument("--bid-anytime", action="store_true",
+                        help="with --bid: each drone's model may change its bid in any reply, judged from where it is "
+                        "then (2026-11-27); every bid shown with its age")
     parser.add_argument("--rebid", action="store_true",
                         help="with --bid: each drone's model bids again each time it is back on its pad and charged "
                         "(2026-11-27), its new bid shown with how long ago every bid was made")
@@ -309,6 +321,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--drones is 2 to 4")
     if args.rebid and not args.bid:
         parser.error("--rebid goes with --bid")
+    if args.bid_anytime and not args.bid:
+        parser.error("--bid-anytime goes with --bid")
     if (args.policy == "ollama") != bool(args.ollama_host):
         parser.error("--policy ollama and --ollama-host go together")
     if args.seed is not None and args.policy != "ollama":
@@ -385,7 +399,8 @@ def main(argv: list[str] | None = None) -> int:
                                    show_blocked=args.show_blocked, prompt_order=args.prompt_order,
                                    blocked_at=args.blocked_at, wait_tool=args.wait_tool,
                                    share_plans=args.share_plans, agree=args.agree or args.bid, layers=args.layers,
-                                   layer_clear_first=args.layer_clear_first, bid=args.bid, rebid=args.rebid)
+                                   layer_clear_first=args.layer_clear_first, bid=args.bid, rebid=args.rebid,
+                                   bid_anytime=args.bid_anytime)
     finally:
         progress.close()
     lines = summary(run, places, started_wall, nav, model)
@@ -409,7 +424,7 @@ def main(argv: list[str] | None = None) -> int:
                           + ", ".join(f"{d} at {h}" for d, h in served["servers"].items()) + ".", ""]
         if after:
             lines += ["", "**The server was not the pinned model's at the end:** " + "; ".join(after)]
-    settings = {"layers": args.layers, "layer_clear_first": args.layers and args.layer_clear_first, "agree": args.agree or args.bid, "bid": args.bid, "rebid": args.rebid, "show_blocked": args.show_blocked,
+    settings = {"layers": args.layers, "layer_clear_first": args.layers and args.layer_clear_first, "agree": args.agree or args.bid, "bid": args.bid, "rebid": args.rebid, "bid_anytime": args.bid_anytime, "show_blocked": args.show_blocked,
                 "blocked_at": args.blocked_at, "wait_tool": args.wait_tool, "share_plans": args.share_plans,
                 "prompt_order": args.prompt_order, "cars": args.cars, "sectors": args.sectors}
     lines[3:3] = ["Settings: " + ", ".join(f"`{k}` {v}" for k, v in settings.items()) + ".", ""]

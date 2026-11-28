@@ -1,6 +1,6 @@
 # Every run
 
-All 159 runs of Agentic Mission Execution, oldest first, generated from the summaries in this folder by `make_runs_index.py`.
+All 160 runs of Agentic Mission Execution, oldest first, generated from the summaries in this folder by `make_runs_index.py`.
 Each has its record (`.jsonl.gz`, or `.jsonl` for the early ones) beside its summary (`.md`). *live* = flown in CarlaAir;
 *mock* = the mock simulator, the model on Vega or the rule policy. What each run tested and found is in
 the [chapters](../README.md#the-story-chapter-by-chapter), in date order.
@@ -166,5 +166,6 @@ the [chapters](../README.md#the-story-chapter-by-chapter), in date order.
 | 2026-11-27 14:09 | nav-team | mock | 4 | llm | team4h-v20-t10-4-start2-per-drone-answer-layers-clearfirst-bid | MET | 21.1 | 988 | [summary](nav-team-mock-20261127-140917-team4h-v20-t10-4-start2-per-drone-answer-layers-clearfirst-bid.md) |
 | 2026-11-27 19:20 | nav-team | mock | 4 | llm | team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-ctx16k | MET | 20.3 | 972 | [summary](nav-team-mock-20261127-192023-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-ctx16k.md) |
 | 2026-11-27 19:22 | nav-team | mock | 4 | llm | team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-rebid-ctx16k | MET | 20.6 | 897 | [summary](nav-team-mock-20261127-192247-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-rebid-ctx16k.md) |
+| 2026-11-27 22:50 | nav-team | mock | 4 | llm | team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-anytime-ctx16k | MET | 21.1 | 989 | [summary](nav-team-mock-20261127-225001-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-anytime-ctx16k.md) |
 
-102 MET, 53 NOT MET, 4 without a mission verdict (speed tests).
+103 MET, 53 NOT MET, 4 without a mission verdict (speed tests).

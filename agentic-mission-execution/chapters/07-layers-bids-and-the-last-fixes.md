@@ -109,6 +109,35 @@ with `--rebid` too (a drone back on its pad and charged bids again, once per lan
   Drone4 three each, and six of the eight places were claimed twice. The model's bid reads like a ranking of the map by distance from the
   pads, not a judgement of its own situation.
 
+## A bid the model may change at any time (2026-11-27)
+
+Every bid so far was asked for at a moment the code chose: before take-off, or on the pad after charging. Job 84859
+gave the choice to the model: `--bid-anytime` (code `e6d3185`) adds an optional `bid` to every reply, with the rule
+"your bid is yours to change ... judged from where you are NOW", and shows each drone's bids with their age
+(`bids_made_s_ago`). A bid stands until its drone changes it. Start 2 with bids, freeze v21, 16k context, as 84841;
+started 22:47, landed 01:51 (`results/nav-team-mock-20261127-225001-*`).
+
+| | 84841 bids | 84842 bids + re-bids | **84859 bids, changed at will** |
+|---|---|---|---|
+| Verdict, lowest battery | MET, 20.26 % | MET, 20.55 % | **MET, 21.06 %** |
+| Prompts cut; largest ask | 0; 8,829 | 0; 8,879 | **0; 8,964** |
+| Rule fallbacks | 2 | 9 | 3 |
+| Team visits | 972 | 897 | **989** |
+| Longest a place waited | P13 1,203 s | P13 1,010 s | **P12 862 s** |
+| Bids made after take-off | -- | 25 (25 of 29 bids one set) | **0** |
+| Wall time | 2.95 h | 2.87 h | 3.03 h |
+
+- **Given the freedom, the model never used it.** In 1,345 asks after the opening round, with the rule in every
+  system prompt, the `bid` field in every reply's schema and the bids' ages in every prompt, no drone changed its
+  bid. The only bids of the run are the four made on the pads, three of them the same numbers to the last digit.
+  The claims made at take-off (exactly those of 84842) were never changed either.
+- **Why the bids are alike.** Four drones with the same model, the same weights, temperature 0 and seed 0, asked
+  near-identical questions, give near-identical answers; their only real differences (place, height, speed,
+  battery) come after take-off, and the model does not go back to its bid when they do. A bid, like a claim, is
+  treated as settled once made.
+- **The patrol was the best of the three**, on visits, lowest battery and worst wait. Since no bid moved, the bids
+  are not why: one run each, so a difference of chance, not of the setting.
+
 ---
 
 [< 6. Cutting the wasted asks](06-cutting-the-wasted-asks.md) · [Account](../README.md)

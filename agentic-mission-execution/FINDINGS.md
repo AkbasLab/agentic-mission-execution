@@ -23,7 +23,9 @@ the full story, in date order, is in the [chapters](README.md#the-story-chapter-
    costly each place would be for it, every drone in all five bidding runs gave one of two near-identical sets (P05
    0.4, P01 0.5 ... P13 0.8-0.9). Asked again after every charge, mid-patrol, with the drones in different places on
    different batteries, they bid 25 times: 25 of the run's 29 bids were one and the same set, and no drone changed
-   its claim in four hours (84842, 2026-11-27). The bid reads like the model's picture of the map, not of its situation.
+   its claim in four hours (84842, 2026-11-27). Allowed to change its bid in any reply, judged from where it is,
+   no drone did, in 1,345 asks (84859, 2026-11-27): a bid, like a claim, is settled once made. The bid reads like the
+   model's picture of the map, not of its situation.
 7. **The order of the facts in its prompt changes its choices.** The same facts with the unchanging parts first made
    each answer 24 % faster but changed a third of the choices, and flown, the patrol was worse: fewer visits, a place
    left 38 minutes, nine times the fallbacks (replay 84171, 2026-11-25). Kept sorted.
