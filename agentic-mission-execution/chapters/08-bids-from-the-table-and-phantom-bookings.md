@@ -2,6 +2,7 @@
 
 *2026-11-28 to 11-29.* Bids in seconds, bids taken from the route table, a note of what is clear when a route is
 refused, a bug that reserved routes no drone flew, and short runs to test a change in two hours instead of five.
+The best setting yet: the refusal note with the fix, 775 visits in the first 6,000 s (85151).
 
 [< 7. Layers, bids and the last fixes](07-layers-bids-and-the-last-fixes.md) · [Account](../README.md)
 
@@ -55,18 +56,24 @@ step that flies nothing is dropped. Only a route that will be flown stays reserv
 
 A four-hour patrol takes about five hours to fly; its first 6,000 s already show how a change does. `--stop-at-s`
 (`f825cd4`) stops the patrol there and judges the stretch flown (visits and longest wait to the cut, answers,
-lowest battery); the full patrol's MET does not apply. **85145** flew 84920's setting plus the fix, cut at 6,000 s:
+lowest battery); the full patrol's MET does not apply. **85145** flew 84920's setting plus the fix, and **85151**
+85107's again (85055's setting plus the fix) on gpu02, both cut at 6,000 s:
 
-| First 6,000 s | Visits | Longest wait | Corrected | Fallbacks | Holds |
-|---|---|---|---|---|---|
-| 84920, arrival bids, with the bug | 459 | 753 s | 24.0 % | 0.3 % | 156 |
-| 85145, arrival bids, fixed | **532** | 1,114 s | **17.0 %** | 0.7 % | **112** |
-| 85055, refusal note, with the bug | 540 | 1,181 s | 36.2 % | 5.5 % | 167 |
-| 85095, table bids only, with the bug | 380 | 722 s | 43.4 % | 1.5 % | 292 |
+| First 6,000 s | Visits | Longest wait | Corrected | Fallbacks | Holds | Lowest battery |
+|---|---|---|---|---|---|---|
+| 84920, arrival bids, with the bug | 459 | 753 s | 24.0 % | 0.3 % | 156 | 21.3 % |
+| 85145, arrival bids, fixed | 532 | 1,114 s | 17.0 % | 0.7 % | 112 | 21.4 % |
+| 85055, refusal note, with the bug | 540 | 1,181 s | 36.2 % | 5.5 % | 167 | 21.4 % |
+| 85095, table bids only, with the bug | 380 | 722 s | 43.4 % | 1.5 % | 292 | 21.2 % |
+| **85151, refusal note, fixed** | **775** | 911 s | 19.8 % | 3.5 % | **75** | 20.7 % |
 
-The fix helps the simpler setting too: more visits and fewer corrections, though one place (P12) waited longer.
-One run each, so a few percent is not a measured effect. The refusal-note setting with the fix is being flown on
-gpu02 (85151) to complete the table.
+- **The fix helps either setting**: more visits and fewer corrections and holds than the same setting with the bug.
+- **With the refusal note it helps most.** The note and the fix each gave 530-540 visits; together, 775 -- 43 %
+  more than any other setting -- with half the holds, and the longest wait down from 1,181 s to 911 s. Its cost:
+  rule fallbacks of 3.5 % against under 1 % with arrival bids, and the tightest battery margin (20.66 %, above the
+  20 % reserve, within the 20.3-21.3 % of every MET run since v20).
+- One run each, so a few percent is not a measured effect; a 43 % lead in visits is not one of those. 85151's
+  setting (refusal note, booking fix) is the one carried forward: to the other towns, and to the live runs.
 
 ---
 

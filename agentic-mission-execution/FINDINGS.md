@@ -2,7 +2,7 @@
 
 What the runs of Agentic Mission Execution showed, the surprising first. Each finding names the runs behind it;
 the full story, in date order, is in the [chapters](README.md#the-story-chapter-by-chapter), and every run is listed in
-[`results/RUNS.md`](results/RUNS.md) (166 runs: 106 MET, 55 NOT MET, 4 speed tests and 1 run stopped early on purpose).
+[`results/RUNS.md`](results/RUNS.md) (167 runs: 106 MET, 55 NOT MET, 4 speed tests and 2 runs stopped early on purpose).
 
 ## About the model
 
@@ -66,10 +66,12 @@ the full story, in date order, is in the [chapters](README.md#the-story-chapter-
     fallback choice, and that check reserved the rule's route on the team board; when the model held or went
     elsewhere the reservation stayed, and teammates were refused a route nobody flew. Fixed (`--book-flown-only`):
     over the first 1,100 s, corrections fell from 44.7 % to 15.6 %, and refusals blaming a teammate standing still
-    from 39 to 5 ([chapter 8](chapters/08-bids-from-the-table-and-phantom-bookings.md)).
+    from 39 to 5; re-flown cleanly over 6,000 s (85151), corrections 19.8 % against 36.2 % and holds 75 against 167
+    ([chapter 8](chapters/08-bids-from-the-table-and-phantom-bookings.md)).
 17. **Told what is clear, the model takes it; given only a table, it flies flat out.** With bids taken from the route
     table the drones flew almost every leg at 8 m/s and held 722 times (85095, 878 visits); told, when refused, which
     speeds and heights were clear, they used 5 and 3 m/s again and made the most visits of any run that pays the model's thinking time (85055, 1,361).
+    With the booking fix as well, the first 6,000 s gave 775 visits, 43 % more than any other setting (85151).
 
 ## Known limits
 

@@ -10,7 +10,7 @@ on a map of the town, under a safety guardian.</b>
 <img alt="Simulator: CarlaAir" src="https://img.shields.io/badge/simulator-CarlaAir%20(CARLA%20%2B%20AirSim)-2a78d6">
 <img alt="Served on ERAU Vega" src="https://img.shields.io/badge/served%20on-ERAU%20Vega%20HPC-52514e">
 <img alt="Frozen version v21" src="https://img.shields.io/badge/flying%20code-freeze%20v21-52514e">
-<img alt="166 runs" src="https://img.shields.io/badge/runs-166%20(106%20MET)-2f9e44">
+<img alt="167 runs" src="https://img.shields.io/badge/runs-167%20(106%20MET)-2f9e44">
 <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-52514e">
 </p>
 
@@ -28,8 +28,8 @@ it, with a model server per drone on an HPC cluster (ERAU Vega).
 
 <table>
 <tr>
-<td align="center" width="25%"><h2>166</h2>runs, 106 MET<br><sub>every one in <a href="agentic-mission-execution/results/RUNS.md">RUNS.md</a></sub></td>
-<td align="center" width="25%"><h2>97,890</h2>choices made by the model<br><sub>253 hours of mission time</sub></td>
+<td align="center" width="25%"><h2>167</h2>runs, 106 MET<br><sub>every one in <a href="agentic-mission-execution/results/RUNS.md">RUNS.md</a></sub></td>
+<td align="center" width="25%"><h2>98,795</h2>choices made by the model<br><sub>254 hours of mission time</sub></td>
 <td align="center" width="25%"><h2>50</h2>four-hour team patrols<br><sub>four drones, 34 MET</sub></td>
 <td align="center" width="25%"><h2>1,361</h2>place visits in four hours<br><sub>the best with the model's thinking time paid</sub></td>
 </tr>
@@ -96,20 +96,24 @@ flowchart LR
 | No two drones nearer than 3.9 m | v19 on, 2026-11-27 | Home over the pad, then straight down its own column |
 | Most visits with thinking time paid | 85055, 2026-11-28 | **MET**: 1,361 visits, told what is clear when a route is refused |
 | A bug of ours behind most corrections | 85107 / 85145, 2026-11-28 | Fixed: corrections 44.7 % → 15.6 % over the first 1,100 s |
+| **The best setting yet** | 85151, 2026-11-29 | **775 visits in the first 6,000 s, 43 % more than any other**: the refusal note with the booking fix |
 
 <details>
-<summary><b>The latest comparison: the first 6,000 s of four settings (2026-11-28)</b></summary>
+<summary><b>The latest comparison: the first 6,000 s of five settings (2026-11-28/29)</b></summary>
 
 <br>
 
-| First 6,000 s | Visits | Longest wait | Corrected | Fallbacks | Holds |
-|---|---|---|---|---|---|
-| 84920, arrival bids, with the bug | 459 | 753 s | 24.0 % | 0.3 % | 156 |
-| 85145, arrival bids, fixed | **532** | 1,114 s | **17.0 %** | 0.7 % | **112** |
-| 85055, refusal note, with the bug | 540 | 1,181 s | 36.2 % | 5.5 % | 167 |
-| 85095, table bids only, with the bug | 380 | 722 s | 43.4 % | 1.5 % | 292 |
+| First 6,000 s | Visits | Longest wait | Corrected | Fallbacks | Holds | Lowest battery |
+|---|---|---|---|---|---|---|
+| 84920, arrival bids, with the bug | 459 | 753 s | 24.0 % | 0.3 % | 156 | 21.3 % |
+| 85145, arrival bids, fixed | 532 | 1,114 s | 17.0 % | 0.7 % | 112 | 21.4 % |
+| 85055, refusal note, with the bug | 540 | 1,181 s | 36.2 % | 5.5 % | 167 | 21.4 % |
+| 85095, table bids only, with the bug | 380 | 722 s | 43.4 % | 1.5 % | 292 | 21.2 % |
+| **85151, refusal note, fixed** | **775** | 911 s | 19.8 % | 3.5 % | **75** | 20.7 % |
 
-One run each, so a few percent is not a measured effect. The story is in
+The booking fix and the refusal note together give 43 % more visits than any other setting, with half the holds;
+this is the setting carried forward to other towns and to the live runs. One run each, so a few percent is not a
+measured effect; 43 % is not one of those. The story is in
 [chapter 8](agentic-mission-execution/chapters/08-bids-from-the-table-and-phantom-bookings.md).
 
 </details>
@@ -157,7 +161,8 @@ Drawn from the run records by [`make_progress_charts.py`](agentic-mission-execut
 
 1. **It patrols to the very edge of its battery, and never goes home by its own choice**: the guardian brings it home.
 2. **Every near-miss came from the safety net itself**: the guardian's own way home, not the model's choices (v14, v19).
-3. **A bug of ours, not the model, made most of the corrections**: routes reserved that no drone flew.
+3. **A bug of ours, not the model, made most of the corrections**: routes reserved that no drone flew; fixed, and
+   with the refusal note the team made 43 % more visits (85151).
 4. **Told what is clear, the model takes it; given only a table, it flies flat out** at 8 m/s and holds.
 
 All 17, with the runs behind each: [`FINDINGS.md`](agentic-mission-execution/FINDINGS.md).
@@ -176,7 +181,7 @@ The flying code is frozen; every change is a numbered version with its reason in
 | 5 | [Four-hour team patrols](agentic-mission-execution/chapters/05-four-hour-team-patrols.md) | 11-20&nbsp;to&nbsp;11-23 | Battery margins, a 1.74 m near-miss, thinking time paid, a server per drone (**v13-v16**) |
 | 6 | [Cutting the wasted asks](agentic-mission-execution/chapters/06-cutting-the-wasted-asks.md) | 11-25&nbsp;to&nbsp;11-26 | Blocked routes shown, prompt order, shared plans, cruising layers (**v18**) |
 | 7 | [Layers, bids and the last fixes](agentic-mission-execution/chapters/07-layers-bids-and-the-last-fixes.md) | 11-26&nbsp;to&nbsp;11-27 | Bids, the pad area, the battery estimate, a 16k context (**v19-v21**) |
-| 8 | [Bids from the table and phantom bookings](agentic-mission-execution/chapters/08-bids-from-the-table-and-phantom-bookings.md) | 11-28&nbsp;to&nbsp;11-29 | The refusal note, a booking bug and its fix, short runs cut at 6,000 s |
+| 8 | [Bids from the table and phantom bookings](agentic-mission-execution/chapters/08-bids-from-the-table-and-phantom-bookings.md) | 11-28&nbsp;to&nbsp;11-29 | The refusal note, a booking bug and its fix, short runs cut at 6,000 s: the best setting yet (85151) |
 
 Every version, what prompted it and its commit: [`VERSIONS.md`](agentic-mission-execution/VERSIONS.md).
 

@@ -1,6 +1,6 @@
 # Every run
 
-All 166 runs of Agentic Mission Execution, oldest first, generated from the summaries in this folder by `make_runs_index.py`.
+All 167 runs of Agentic Mission Execution, oldest first, generated from the summaries in this folder by `make_runs_index.py`.
 Each has its record (`.jsonl.gz`, or `.jsonl` for the early ones) beside its summary (`.md`). *live* = flown in CarlaAir;
 *mock* = the mock simulator, the model on Vega or the rule policy. What each run tested and found is in
 the [chapters](../README.md#the-story-chapter-by-chapter), in date order.
@@ -173,5 +173,6 @@ the [chapters](../README.md#the-story-chapter-by-chapter), in date order.
 | 2026-11-28 17:46 | nav-team | mock | 4 | llm | team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-ctx16k | MET | 21.1 | 878 | [summary](nav-team-mock-20261128-174607-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-ctx16k.md) |
 | 2026-11-28 20:41 | nav-team | mock | 4 | llm | team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-ctx16k | **NOT MET (a model server failed)** | 21.1 | 1206 | [summary](nav-team-mock-20261128-204146-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-ctx16k.md) |
 | 2026-11-28 22:33 | nav-team | mock | 4 | llm | team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-arrival-speeds-book-cut6000-ctx16k | cut 6000 s | 21.3 | 535 | [summary](nav-team-mock-20261128-223324-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-arrival-speeds-book-cut6000-ctx16k.md) |
+| 2026-11-29 00:43 | nav-team | mock | 4 | llm | team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-cut6000-ctx16k | cut 6000 s | 20.7 | 775 | [summary](nav-team-mock-20261129-004318-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-cut6000-ctx16k.md) |
 
-106 MET, 55 NOT MET, 5 without a mission verdict (speed tests, and runs stopped early on purpose).
+106 MET, 55 NOT MET, 6 without a mission verdict (speed tests, and runs stopped early on purpose).
