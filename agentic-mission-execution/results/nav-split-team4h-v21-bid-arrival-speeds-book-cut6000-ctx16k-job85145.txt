@@ -1,0 +1,25 @@
+[22:30:46] job 85145 on gpu02, GPU(s) 3,2,1,0; mission agentic_nav/missions/team_patrol_4h.toml
+[22:30:46] one flight: 4 drones, 0 cars, block team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-arrival-speeds-book-cut6000-ctx16k, start seed 2; thinking 10 s; 4 servers
+[22:30:47] code f825cd4c, clean
+[22:30:47] model manifest nav16k, context 16384
+[22:30:47] cards given: gpu02-gpu/3+gpu02-gpu/2+gpu02-gpu/1+gpu02-gpu/0+
+[22:30:47] gpu02 GPU 3: GPU-397f9662-625b-1c89-fdf1-929344193e97, 0 MiB in use
+[22:30:47] gpu02 GPU 2: GPU-4cefde4d-4332-d2ba-8886-90cd6e553907, 0 MiB in use
+[22:30:47] gpu02 GPU 1: GPU-3ef7c1c1-bd97-d22d-9726-44078651ca0c, 0 MiB in use
+[22:30:47] gpu02 GPU 0: GPU-d892d94d-d502-7e6c-2a97-d08d177b9e6a, 0 MiB in use
+[22:30:51] server A on gpu02, port 13401, pid 3716231
+[22:30:51] server B on gpu02, port 13411, pid 3716235
+[22:30:51] server C on gpu02, port 13441, pid 3716239
+[22:30:51] server D on gpu02, port 13461, pid 3716249
+[22:31:06] server A {"version":"0.40.6"} on CUDA, card GPU-397f9662-625b-1c89-fdf1-929344193e97
+[22:31:06] server B {"version":"0.40.6"} on CUDA, card GPU-4cefde4d-4332-d2ba-8886-90cd6e553907
+[22:31:06] server C {"version":"0.40.6"} on CUDA, card GPU-3ef7c1c1-bd97-d22d-9726-44078651ca0c
+[22:31:06] server D {"version":"0.40.6"} on CUDA, card GPU-d892d94d-d502-7e6c-2a97-d08d177b9e6a
+[22:33:14] all 4 models warm
+[00:23:41] flight (team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-arrival-speeds-book-cut6000-ctx16k) ended, exit 0; records: /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261128-223324-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-arrival-speeds-book-cut6000-ctx16k.jsonl /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261128-223324-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-arrival-speeds-book-cut6000-ctx16k.md /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261128-223324-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-arrival-speeds-book-cut6000-ctx16k.progress.jsonl 
+6035 s of the mock's clock.
+
+**Mission: NOT MET** — Drone1 still in the air at the end; Drone1's agent did not end the mission itself; Drone1 ended after 5998 s of a 14400 s patrol; Drone2 still in the air at the end; Drone2's agent did not end the mission itself; Drone2 ended after 5994 s of a 14400 s patrol; Drone3 still in the air at the end; Drone3's agent did not end the mission itself; Drone3 ended after 5992 s of a 14400 s patrol; Drone4 still in the air at the end; Drone4's agent did not end the mission itself; Drone4 ended after 5994 s of a 14400 s patrol.
+raw     : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261128-223324-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-arrival-speeds-book-cut6000-ctx16k.jsonl
+summary : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261128-223324-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-arrival-speeds-book-cut6000-ctx16k.md
+[00:23:41] done

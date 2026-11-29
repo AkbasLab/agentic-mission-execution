@@ -51,7 +51,7 @@ sys.path.insert(0, ROOT)
 from agentic_nav.nav_ask import NavOllamaAsk, SplitAsk, split_drones  # noqa: E402
 from agentic_nav.nav_mission import as_ordered, load_mission  # noqa: E402
 from agentic_nav.nav_policy import echo_ask  # noqa: E402
-from agentic_nav.nav_team_flight import fly_nav_team_on_mock  # noqa: E402
+from agentic_nav.nav_team_flight import fly_nav_team_on_mock, team_visits  # noqa: E402
 from agentic_nav.places import make_places  # noqa: E402
 from agentic_uav.control.static_nav import StaticNav, parse_static_map  # noqa: E402
 from agentic_uav.experiments.llm import load_llm, preflight  # noqa: E402
@@ -250,6 +250,31 @@ def with_seed(config: Any, seed: int | None) -> Any:
     return config if seed is None else replace(config, options={**config.options, "seed": int(seed)})
 
 
+def cut_summary(run: Any, places: dict, mission: Any, floor_m: float, cut_s: float) -> dict[str, Any]:
+    """--stop-at-s (2026-11-28): a run stopped early, judged on what it flew up to the cut -- each place's visits and
+    longest wait to the cut, how the answers went, and the lowest battery. The full patrol's MET does not apply: the
+    drones are stopped in the air, mid-patrol, on purpose. Why: a four-hour patrol takes five hours to fly; its first
+    6,000 s already show how a change does, so a change is tried on the cut and only a winner flies the full patrol."""
+    paths = {d: [tuple(p) for p in e["path"]] for d, e in run.each.items() if e.get("kind") != "car"}
+    visits = team_visits(replace(mission, patrol_s=cut_s), places, paths, floor_m)
+    kinds: dict[str, int] = {}
+    lowest = None
+    for e in run.each.values():
+        for entry in (e.get("decisions") or {}).get("log", []):
+            if entry.get("kind") != "procedural" and entry.get("at", 0.0) <= cut_s:
+                kinds[entry["kind"]] = kinds.get(entry["kind"], 0) + 1
+        battery = (e.get("book") or {}).get("battery")
+        if battery is not None:
+            lowest = battery["lowest"] if lowest is None else min(lowest, battery["lowest"])
+    asked = sum(kinds.values())
+    gaps = [v["longest_wait_s"] for v in visits.values()]
+    return {"cut_s": cut_s, "visits": sum(v["visits"] for v in visits.values()),
+            "longest_gap_s": max(gaps, default=None), "places": visits, "answers": dict(sorted(kinds.items())),
+            "corrected_pct": round(100 * kinds.get("corrected", 0) / asked, 1) if asked else None,
+            "fallback_pct": round(100 * kinds.get("fallback", 0) / asked, 1) if asked else None,
+            "lowest_battery": lowest}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="A team of agents navigating the town on one mission.")
     parser.add_argument("--drones", type=int, default=2, help="how many drones, 2 to 4 (default 2)")
@@ -260,6 +285,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--map", default=DEFAULT_MAP, help="the static-map manifest")
     parser.add_argument("--out", default=DEFAULT_OUT)
     parser.add_argument("--block", metavar="LABEL", help="short label appended to the file names")
+    parser.add_argument("--stop-at-s", type=float, metavar="S",
+                        help="stop the patrol after S s of mission time and judge it on that stretch: visits, longest "
+                        "wait, answers, battery (2026-11-28)")
     parser.add_argument("--seed", type=int, help="with --policy ollama: the model's sampling seed for this run "
                         "(default: the pinned manifest's). At the pinned temperature, 0, it changes nothing")
     parser.add_argument("--start-seed", type=int, help="begin the agents in a seeded order, each up to 5 s later: "
@@ -281,6 +309,21 @@ def main(argv: list[str] | None = None) -> int:
                         help="the opening round begins with bids (2026-11-27): every drone's model gives, all at once, "
                         "a number per place to watch -- how costly it is for that drone -- and every bid is shown "
                         "for the claims; implies --agree")
+    parser.add_argument("--bid-arrival", action="store_true",
+                        help="with --bid: bids are seconds to get to each place, and each drone's model must bid "
+                        "again at every place it reaches (2026-11-28); every bid shown with its age")
+    parser.add_argument("--speed-table", action="store_true",
+                        help="every route from where the drone is shown at every allowed speed: its time, length "
+                        "and battery at each (2026-11-28)")
+    parser.add_argument("--bid-from-table", action="store_true",
+                        help="with --bid-arrival and --speed-table: each bid must be one of the drone's own route "
+                        "times to that place, in seconds, at a speed it chooses (2026-11-28)")
+    parser.add_argument("--book-flown-only", action="store_true",
+                        help="only a route that will be flown stays reserved on the team's board: the rule's fallback "
+                        "is worked out quietly, and a step that flies nothing drops any reservation (2026-11-28)")
+    parser.add_argument("--refusal-options", action="store_true",
+                        help="a route refused for a teammate: the correction says what is clear for the same place "
+                        "then, at each speed and height (2026-11-28)")
     parser.add_argument("--bid-anytime", action="store_true",
                         help="with --bid: each drone's model may change its bid in any reply, judged from where it is "
                         "then (2026-11-27); every bid shown with its age")
@@ -321,6 +364,10 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--drones is 2 to 4")
     if args.rebid and not args.bid:
         parser.error("--rebid goes with --bid")
+    if args.bid_arrival and not args.bid:
+        parser.error("--bid-arrival goes with --bid")
+    if args.bid_from_table and not (args.bid_arrival and args.speed_table):
+        parser.error("--bid-from-table goes with --bid-arrival and --speed-table")
     if args.bid_anytime and not args.bid:
         parser.error("--bid-anytime goes with --bid")
     if (args.policy == "ollama") != bool(args.ollama_host):
@@ -338,6 +385,8 @@ def main(argv: list[str] | None = None) -> int:
     mission = load_mission(args.mission)
     if mission.kind != "patrol":
         parser.error("a team's mission is a patrol")
+    if args.stop_at_s is not None and not 0 < args.stop_at_s < mission.patrol_s:
+        parser.error(f"--stop-at-s is between 0 and the patrol's {mission.patrol_s:g} s")
     places = make_places(nav, mission.place_spacing_m)
     ask, model, served = (None if args.policy == "rule" else echo_ask), "", {}
     if args.policy == "ollama":
@@ -393,14 +442,17 @@ def main(argv: list[str] | None = None) -> int:
     print(f"{args.drones} drones, mission {mission.name}, routes quoted at {mission.speed_mps:g} m/s ...", flush=True)
     try:
         run = fly_nav_team_on_mock(nav, mission, args.drones, "rule" if args.policy == "rule" else "llm", ask,
-                                   places=places, on_decision=on_decision, start_seed=args.start_seed,
+                                   places=places, max_s=args.stop_at_s, on_decision=on_decision,
+                                   start_seed=args.start_seed,
                                    think_s=args.think_s, ahead_s=args.ahead_s,
                                    parallel=args.parallel or len(hosts) > 1, cars=args.cars, sectors=args.sectors,
                                    show_blocked=args.show_blocked, prompt_order=args.prompt_order,
                                    blocked_at=args.blocked_at, wait_tool=args.wait_tool,
                                    share_plans=args.share_plans, agree=args.agree or args.bid, layers=args.layers,
                                    layer_clear_first=args.layer_clear_first, bid=args.bid, rebid=args.rebid,
-                                   bid_anytime=args.bid_anytime)
+                                   bid_anytime=args.bid_anytime, bid_arrival=args.bid_arrival,
+                                   speed_table=args.speed_table, bid_from_table=args.bid_from_table,
+                                   refusal_options=args.refusal_options, book_flown_only=args.book_flown_only)
     finally:
         progress.close()
     lines = summary(run, places, started_wall, nav, model)
@@ -424,13 +476,22 @@ def main(argv: list[str] | None = None) -> int:
                           + ", ".join(f"{d} at {h}" for d, h in served["servers"].items()) + ".", ""]
         if after:
             lines += ["", "**The server was not the pinned model's at the end:** " + "; ".join(after)]
-    settings = {"layers": args.layers, "layer_clear_first": args.layers and args.layer_clear_first, "agree": args.agree or args.bid, "bid": args.bid, "rebid": args.rebid, "bid_anytime": args.bid_anytime, "show_blocked": args.show_blocked,
+    settings = {"layers": args.layers, "layer_clear_first": args.layers and args.layer_clear_first, "agree": args.agree or args.bid, "bid": args.bid, "rebid": args.rebid, "bid_anytime": args.bid_anytime, "bid_arrival": args.bid_arrival, "speed_table": args.speed_table, "bid_from_table": args.bid_from_table, "refusal_options": args.refusal_options, "book_flown_only": args.book_flown_only, "show_blocked": args.show_blocked,
                 "blocked_at": args.blocked_at, "wait_tool": args.wait_tool, "share_plans": args.share_plans,
                 "prompt_order": args.prompt_order, "cars": args.cars, "sectors": args.sectors}
     lines[3:3] = ["Settings: " + ", ".join(f"`{k}` {v}" for k, v in settings.items()) + ".", ""]
+    cut = None
+    if args.stop_at_s is not None:
+        cut = cut_summary(run, places, mission, nav.cfg.floor_altitude_m, args.stop_at_s)
+        a = cut["answers"]
+        lines[3:3] = [f"**Stopped at {args.stop_at_s:g} s on purpose** (`--stop-at-s`): the MET line below is for the "
+                      f"full patrol and does not apply. On the stretch flown: {cut['visits']} visits, the longest wait "
+                      f"{cut['longest_gap_s']} s; {sum(a.values())} answers -- {a.get('corrected', 0)} corrected "
+                      f"({cut['corrected_pct']} %), {a.get('fallback', 0)} fallbacks ({cut['fallback_pct']} %); "
+                      f"lowest battery {cut['lowest_battery']} %.", ""]
     print("\n".join(lines))
     record = {"t": started_wall, "sim": "mock", "ask": args.policy, "llm": served, "thinking": thinking(run),
-              "teamwork": teamwork(run), "settings": settings,
+              "teamwork": teamwork(run), "settings": settings, "stop_at_s": args.stop_at_s, "cut": cut,
               "static_map": nav.as_json(), "places": {k: p.as_json() for k, p in places.items()},
               "wall_s": round(time.perf_counter() - wall, 1), "code": provenance(), **run.as_json()}
     with open(stem + ".jsonl", "w", encoding="utf-8", newline="\n") as handle:
@@ -438,7 +499,7 @@ def main(argv: list[str] | None = None) -> int:
     with open(stem + ".md", "w", encoding="utf-8", newline="\n") as handle:
         handle.write("\n".join(lines) + "\n")
     print(f"raw     : {stem}.jsonl\nsummary : {stem}.md")
-    return 0 if run.met else 1
+    return 0 if run.met or cut is not None else 1        # a cut run ends as asked; its numbers are in `cut`
 
 
 if __name__ == "__main__":

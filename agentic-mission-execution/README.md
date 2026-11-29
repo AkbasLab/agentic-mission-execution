@@ -23,7 +23,7 @@ older notes and freeze records name that path.
 - **What the runs found and fixed**, each as a frozen version of the flying code with its note in
   `configs/frozen.toml` (v7 to v21): the battery margin of a trip home held up by teammates, near-misses between a
   guardian's way home and a teammate's, drones hovering over the next pad, the battery estimate of slow legs, and
-  prompts cut by a full context window. The full story is told in seven [chapters](#the-story-chapter-by-chapter); every version in [`VERSIONS.md`](VERSIONS.md).
+  prompts cut by a full context window. The full story is told in eight [chapters](#the-story-chapter-by-chapter); every version in [`VERSIONS.md`](VERSIONS.md).
 - **Known limits**: a wait on the way home longer than the 40 s kept in hand; opening bids that cannot tell drones
   apart, and a model that never changes its bid when it may; everything here except the single-drone flights is on the mock, not live.
 
@@ -94,6 +94,7 @@ What was built and flown, in the order it happened; each chapter ends with what 
 5. **[Four-hour team patrols](chapters/05-four-hour-team-patrols.md)** (2026-11-20 to 11-23). Two and four drones for four hours: battery margins under 1 %, a 1.74 m near-miss, the model's thinking time paid, a server per drone (v13-v16).
 6. **[Cutting the wasted asks](chapters/06-cutting-the-wasted-asks.md)** (2026-11-25 to 11-26). Telling the model which routes are blocked, the prompt's order, a wait tool, shared plans, cruising layers and the opening agreement (v18).
 7. **[Layers, bids and the last fixes](chapters/07-layers-bids-and-the-last-fixes.md)** (2026-11-26 to 11-27). Layers on every start, the clear-at-layer display, bids, the pad area (v19), the battery estimate (v20), the long wait home, prompts cut by a full context (v21), the 16k context and bidding again re-flown, and a bid the model may change at any time.
+8. **[Bids from the table, the refusal note and phantom bookings](chapters/08-bids-from-the-table-and-phantom-bookings.md)** (2026-11-28 to 11-29). Bids in seconds and from the route table, a note of what is clear when a route is refused (1,361 visits, the most with thinking time paid), a bug that reserved routes no drone flew and its fix, a GPU card lost twice, and short runs cut at 6,000 s.
 
 Also: **[every frozen version, v7 to v21](VERSIONS.md)** · **[the findings](FINDINGS.md)** · **[every run](results/RUNS.md)**
 

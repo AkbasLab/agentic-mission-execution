@@ -1,0 +1,25 @@
+[20:39:57] job 85107 on gpu01, GPU(s) 3,2,1,0; mission agentic_nav/missions/team_patrol_4h.toml
+[20:39:57] one flight: 4 drones, 0 cars, block team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-ctx16k, start seed 2; thinking 10 s; 4 servers
+[20:39:58] code b74b9666, clean
+[20:39:58] model manifest nav16k, context 16384
+[20:39:58] cards given: gpu01-gpu/3+gpu01-gpu/2+gpu01-gpu/1+gpu01-gpu/0
+[20:39:58] gpu01 GPU 3: GPU-a41af134-bd51-e267-715b-b4df7b4aa9c6, 0 MiB in use
+[20:39:58] gpu01 GPU 2: GPU-bdd6c61a-366b-c0fb-6b6f-b6513ee56717, 0 MiB in use
+[20:39:58] gpu01 GPU 1: GPU-d8d03785-cfd6-71c9-4926-fee1818abbbf, 0 MiB in use
+[20:39:58] gpu01 GPU 0: GPU-f3c0c8e0-beef-6777-d2bf-b5466ea2c30b, 0 MiB in use
+[20:40:00] server A on gpu01, port 13301, pid 177898
+[20:40:00] server B on gpu01, port 13311, pid 177902
+[20:40:00] server C on gpu01, port 13341, pid 177906
+[20:40:01] server D on gpu01, port 13361, pid 177910
+[20:40:16] server A {"version":"0.40.6"} on CUDA, card GPU-a41af134-bd51-e267-715b-b4df7b4aa9c6
+[20:40:16] server B {"version":"0.40.6"} on CUDA, card GPU-bdd6c61a-366b-c0fb-6b6f-b6513ee56717
+[20:40:16] server C {"version":"0.40.6"} on CUDA, card GPU-d8d03785-cfd6-71c9-4926-fee1818abbbf
+[20:40:16] server D {"version":"0.40.6"} on CUDA, card GPU-f3c0c8e0-beef-6777-d2bf-b5466ea2c30b
+[20:41:34] all 4 models warm
+[00:37:28] flight (team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-ctx16k) ended, exit 1; records: /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261128-204146-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-ctx16k.jsonl /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261128-204146-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-ctx16k.md /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261128-204146-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-ctx16k.progress.jsonl 
+14472 s of the mock's clock.
+
+**Mission: NOT MET** — Drone1 ended after 6440 s of a 14400 s patrol; Drone1 ended early: the model gave no reply 3 times in a row; Drone2 ended after 1218 s of a 14400 s patrol; Drone2 ended early: the model gave no reply 3 times in a row.
+raw     : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261128-204146-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-ctx16k.jsonl
+summary : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261128-204146-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-ctx16k.md
+[00:37:28] done

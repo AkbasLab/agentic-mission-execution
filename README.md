@@ -1,24 +1,188 @@
-# Agentic Mission Execution
+<h1 align="center">Agentic Mission Execution</h1>
 
-**Drone teams run by a language model carry out a mission given to them in words, on a map of the town, under a
-safety guardian.** Each drone is its own agent: the pinned `llama3.3:70b` chooses its every step from tools and
-facts, never from a plan written in code. The simulator is [CarlaAir](https://github.com/louiszengCN/CarlaAir)
-(CARLA + AirSim, Town10HD); long team runs fly on a mock of it, with the model served on an HPC cluster (ERAU Vega).
+<p align="center">
+<b>Drone teams run by a language model carry out a mission given to them in words,<br>
+on a map of the town, under a safety guardian.</b>
+</p>
+
+<p align="center">
+<img alt="Model: llama3.3:70b" src="https://img.shields.io/badge/model-llama3.3%3A70b-2a78d6">
+<img alt="Simulator: CarlaAir" src="https://img.shields.io/badge/simulator-CarlaAir%20(CARLA%20%2B%20AirSim)-2a78d6">
+<img alt="Served on ERAU Vega" src="https://img.shields.io/badge/served%20on-ERAU%20Vega%20HPC-52514e">
+<img alt="Frozen version v21" src="https://img.shields.io/badge/flying%20code-freeze%20v21-52514e">
+<img alt="166 runs" src="https://img.shields.io/badge/runs-166%20(106%20MET)-2f9e44">
+<img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-52514e">
+</p>
+
+<a href="docs/dashboard/live-town10hd.png"><img src="docs/dashboard/live-town10hd.png" alt="The operations dashboard following a four-drone team live on Vega over Town10HD" width="100%"></a>
+
+<p align="center"><sub>The operations dashboard following a four-drone team live on Vega, two hours into a four-hour patrol over CarlaAir's Town10HD.</sub></p>
+
+Each drone is its own agent: the pinned `llama3.3:70b` chooses its every step from tools and facts, never from a plan
+written in code. The team shares one mission ("patrol these eight places for four hours, between you"), talks over a
+team radio, charges on its own pads and keeps itself apart, while a guardian with 14 checks refuses anything unsafe.
+The simulator is [CarlaAir](https://github.com/louiszengCN/CarlaAir) (CARLA + AirSim); long team runs fly on a mock of
+it, with a model server per drone on an HPC cluster (ERAU Vega).
+
+## At a glance
+
+<table>
+<tr>
+<td align="center" width="25%"><h2>166</h2>runs, 106 MET<br><sub>every one in <a href="agentic-mission-execution/results/RUNS.md">RUNS.md</a></sub></td>
+<td align="center" width="25%"><h2>97,890</h2>choices made by the model<br><sub>253 hours of mission time</sub></td>
+<td align="center" width="25%"><h2>50</h2>four-hour team patrols<br><sub>four drones, 34 MET</sub></td>
+<td align="center" width="25%"><h2>1,361</h2>place visits in four hours<br><sub>the best with the model's thinking time paid</sub></td>
+</tr>
+<tr>
+<td align="center"><h2>322 / 322</h2>usable replies, 4 h live<br><sub>one drone in CarlaAir, not one malformed</sub></td>
+<td align="center"><h2>v7 → v21</h2>frozen versions of the flying code<br><sub>almost every one a fix a run found</sub></td>
+<td align="center"><h2>17</h2>findings<br><sub>the surprising first, in <a href="agentic-mission-execution/FINDINGS.md">FINDINGS.md</a></sub></td>
+<td align="center"><h2>6 towns</h2>exported from CarlaAir<br><sub>Town01 to Town05 and Town10HD, 79,000 objects in Town10HD</sub></td>
+</tr>
+</table>
 
 ## Find your way
 
 | I want to... | Go to |
 |---|---|
+| See how it works | [How it works](#how-it-works) |
+| See the results so far | [Results so far](#results-so-far) · [the charts](#progress-run-by-run) |
+| See what changed, and why | [What changed](#what-changed) · [`VERSIONS.md`](agentic-mission-execution/VERSIONS.md): v7 to v21 |
 | Watch it fly | [The two videos](#watch-it-fly) |
-| See the progress at a glance | [The charts](#progress-run-by-run) |
-| See the operations dashboard | [The dashboard](#the-dashboard): a mission live on the map, in any exported town |
-| Read what we found | [`FINDINGS.md`](agentic-mission-execution/FINDINGS.md): 15 findings, the surprising first |
-| See every run and its result | [`RUNS.md`](agentic-mission-execution/results/RUNS.md): every run in one table |
-| See every version and what it fixed | [`VERSIONS.md`](agentic-mission-execution/VERSIONS.md): v7 to v21 |
-| Read the full story | [Seven chapters](agentic-mission-execution/README.md#the-story-chapter-by-chapter), in the order it happened |
-| Read the write-up | [`map-navigation.pdf`](docs/map-navigation/map-navigation.pdf) (to 2026-11-18) |
-| Understand the code | [`agentic_nav/`](agentic_nav/) (the agents) · [`agentic_uav/`](agentic_uav/) (the library and the guardian) · [`scripts/`](scripts/) · [`configs/`](configs/) · [`tests/`](tests/): each folder has a short guide |
+| See the operations dashboard | [The dashboard](#the-dashboard) |
+| Read what we found | [`FINDINGS.md`](agentic-mission-execution/FINDINGS.md): 17 findings |
+| Read the full story | [Eight chapters](agentic-mission-execution/README.md#the-story-chapter-by-chapter), in the order it happened |
+| Read the write-up | [`map-navigation.pdf`](docs/map-navigation/map-navigation.pdf) (the map, routing and the first flights, to 2026-11-18) |
+| Find my way in the code | [Repository structure](#repository-structure) |
 | Run it myself | [Running it](#running-it) |
+
+## How it works
+
+```mermaid
+flowchart LR
+    M(["Mission in words<br/>patrol 8 places for 4 h"]) --> T
+
+    subgraph T["The team: one agent per drone"]
+        direction TB
+        F["Facts<br/>battery · places · routes · teammates"] --> L["llama3.3:70b<br/>its own server on Vega"]
+        L -- "one tool call<br/>go_to · hold · charge · return_home" --> G{"Safety guardian<br/>14 checks"}
+        G -- "refused: why, and what is clear" --> L
+    end
+
+    G -- approved --> S["Simulator<br/>mock · CarlaAir"]
+    S -- "where it is now" --> F
+    T <-- "claims · bids · status" --> R(("team<br/>radio"))
+    S -. "record, as it is written" .-> D["Operations dashboard<br/>scripts/top_view.py"]
+```
+
+- **The map.** The town is a file of static objects (buildings, trees, poles, bridges) turned into a grid of
+  obstacle heights; routes at any height are found around them (A* or Dijkstra, `agentic_nav/`).
+- **The model decides.** Each ask gives a drone its facts and its tools; the model answers with one tool call and a
+  short reason. Code never chooses for it; when an answer cannot be flown the drone is told why and asked again.
+- **The guardian refuses.** Battery margins (with the landing, holds and the model's thinking time kept in hand),
+  keep-outs, the town's obstacles and the team's traffic are checked before anything flies (`agentic_uav/safety/`).
+- **Everything is recorded.** Every ask, answer, correction and message goes into the run's record, and each run is
+  judged at the end: every place visited, every drone home above its reserve, nothing touched, all landed.
+
+## Results so far
+
+| Milestone | Run | Result |
+|---|---|---|
+| First live flight across the town's map | `live1`, 2026-11-11 | **MET**: among buildings up to 34 m, out and back |
+| The model flies a four-hour patrol live in CarlaAir | `f4`, 2026-11-14 | 322 asks, every reply usable; NOT MET (a parked fire truck touched, 18.6 %) |
+| First four-hour team patrol, four drones | 2026-11-20 | One of four MET; every miss under 1 % of battery: the guardian's arithmetic (v13-v16) |
+| A model server per drone | 83256, 2026-11-23 | **MET**: each answer ~10 s, 2.4 h of wall time for a 4 h mission |
+| Cruising layers at 28 and 38 m | 84573-84589, 2026-11-26 | **MET** on every start; the single best change for the team |
+| No two drones nearer than 3.9 m | v19 on, 2026-11-27 | Home over the pad, then straight down its own column |
+| Most visits with thinking time paid | 85055, 2026-11-28 | **MET**: 1,361 visits, told what is clear when a route is refused |
+| A bug of ours behind most corrections | 85107 / 85145, 2026-11-28 | Fixed: corrections 44.7 % → 15.6 % over the first 1,100 s |
+
+<details>
+<summary><b>The latest comparison: the first 6,000 s of four settings (2026-11-28)</b></summary>
+
+<br>
+
+| First 6,000 s | Visits | Longest wait | Corrected | Fallbacks | Holds |
+|---|---|---|---|---|---|
+| 84920, arrival bids, with the bug | 459 | 753 s | 24.0 % | 0.3 % | 156 |
+| 85145, arrival bids, fixed | **532** | 1,114 s | **17.0 %** | 0.7 % | **112** |
+| 85055, refusal note, with the bug | 540 | 1,181 s | 36.2 % | 5.5 % | 167 |
+| 85095, table bids only, with the bug | 380 | 722 s | 43.4 % | 1.5 % | 292 |
+
+One run each, so a few percent is not a measured effect. The story is in
+[chapter 8](agentic-mission-execution/chapters/08-bids-from-the-table-and-phantom-bookings.md).
+
+</details>
+
+### Progress, run by run
+
+Every four-hour run in which the model flew the team, oldest to newest (runs stopped early on purpose are left out).
+
+<table>
+<tr>
+<td width="50%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/battery-dark.svg">
+  <img alt="Lowest battery in every four-hour model run, against the 20 % reserve" src="agentic-mission-execution/figures/battery-light.svg" width="100%">
+</picture>
+</td>
+<td width="50%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/met-dark.svg">
+  <img alt="Runs MET by frozen version" src="agentic-mission-execution/figures/met-light.svg" width="100%">
+</picture>
+</td>
+</tr>
+<tr>
+<td width="50%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/visits-dark.svg">
+  <img alt="Team visits in four hours, four drones, thinking time paid" src="agentic-mission-execution/figures/visits-light.svg" width="100%">
+</picture>
+</td>
+<td width="50%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/apart-dark.svg">
+  <img alt="The closest two drones came in each run" src="agentic-mission-execution/figures/apart-light.svg" width="100%">
+</picture>
+</td>
+</tr>
+</table>
+
+Drawn from the run records by [`make_progress_charts.py`](agentic-mission-execution/figures/make_progress_charts.py)
+(standard library only). Two v21 runs were NOT MET by a GPU card that failed on Vega, not by the flying
+(85035, 85107).
+
+### What the runs found
+
+1. **It patrols to the very edge of its battery, and never goes home by its own choice**: the guardian brings it home.
+2. **Every near-miss came from the safety net itself**: the guardian's own way home, not the model's choices (v14, v19).
+3. **A bug of ours, not the model, made most of the corrections**: routes reserved that no drone flew.
+4. **Told what is clear, the model takes it; given only a table, it flies flat out** at 8 m/s and holds.
+
+All 17, with the runs behind each: [`FINDINGS.md`](agentic-mission-execution/FINDINGS.md).
+
+## What changed
+
+The flying code is frozen; every change is a numbered version with its reason in
+[`configs/frozen.toml`](configs/frozen.toml). The story in eight chapters:
+
+| | Chapter | Dates | What changed |
+|---|---|---|---|
+| 1 | [The map and the first flights](agentic-mission-execution/chapters/01-the-map-and-the-first-flights.md) | 11-11&nbsp;to&nbsp;11-14 | The town as a map, routes clear of it, the first live flights, the speed test (**v7-v9**) |
+| 2 | [The model flies the mission](agentic-mission-execution/chapters/02-the-model-flies-the-mission.md) | 11-14&nbsp;to&nbsp;11-15 | One drone, the 70B choosing every step, four hours live in CarlaAir (**v10**) |
+| 3 | [A team given one mission](agentic-mission-execution/chapters/03-a-team-given-one-mission.md) | 11-15&nbsp;to&nbsp;11-17 | Several drones, a team radio, keeping apart (**v11, v12**) |
+| 4 | [Command's orders](agentic-mission-execution/chapters/04-commands-orders.md) | 11-18&nbsp;to&nbsp;11-20 | Orders that arrive mid-mission, and the model finishing early |
+| 5 | [Four-hour team patrols](agentic-mission-execution/chapters/05-four-hour-team-patrols.md) | 11-20&nbsp;to&nbsp;11-23 | Battery margins, a 1.74 m near-miss, thinking time paid, a server per drone (**v13-v16**) |
+| 6 | [Cutting the wasted asks](agentic-mission-execution/chapters/06-cutting-the-wasted-asks.md) | 11-25&nbsp;to&nbsp;11-26 | Blocked routes shown, prompt order, shared plans, cruising layers (**v18**) |
+| 7 | [Layers, bids and the last fixes](agentic-mission-execution/chapters/07-layers-bids-and-the-last-fixes.md) | 11-26&nbsp;to&nbsp;11-27 | Bids, the pad area, the battery estimate, a 16k context (**v19-v21**) |
+| 8 | [Bids from the table and phantom bookings](agentic-mission-execution/chapters/08-bids-from-the-table-and-phantom-bookings.md) | 11-28&nbsp;to&nbsp;11-29 | The refusal note, a booking bug and its fix, short runs cut at 6,000 s |
+
+Every version, what prompted it and its commit: [`VERSIONS.md`](agentic-mission-execution/VERSIONS.md).
+
+> [!NOTE]
+> Almost everything above is on the mock. Live in CarlaAir so far: single drones, the model included. Live team
+> missions, drones and a car together, are next.
 
 ## Watch it fly
 
@@ -45,16 +209,11 @@ Record: <a href="agentic-mission-execution/results/nav-agent-airsim-20261114-192
 `scripts/top_view.py` is the operations dashboard, in the browser. It follows the newest team mission as its record
 is written -- on the laptop, or on Vega over an SSH key login -- and puts it on the town's exported map: buildings,
 trees, poles, lights and roads; the patrol places, coloured by the time since a visit; each drone's tracks, battery
-and next choice; and every message between the agents. Any exported town (Town01 to Town05, Town10HD) can be shown,
-and any recent record picked again. With CarlaAir running it also shows the live drones (AirSim) and the cars and
-traffic signals (CARLA). It only reads: it sends no command.
+and next choice; and every message between the agents. Any exported town can be shown, and any recent record picked
+again. With CarlaAir running it also shows the live drones (AirSim) and the cars and traffic signals (CARLA). It only
+reads: it sends no command.
 
     python scripts/top_view.py --offline --vega <user>@<vega-login> --vega-key <key>   # then open http://127.0.0.1:8765
-
-<a href="docs/dashboard/live-town10hd.png"><img src="docs/dashboard/live-town10hd.png" alt="The dashboard following a four-drone team live on Vega, Town10HD: tracks, patrol places by time since a visit, messages" width="100%"></a>
-<br>A four-drone team followed live from Vega two hours into its patrol (freeze v16, 2026-11-25): P09, unvisited for
-over ten minutes, is red, and P12 and P13, close to it, amber; on the right, drones holding at a place to keep clear
-of a teammate say so to the team.
 
 <table>
 <tr>
@@ -74,47 +233,26 @@ of a teammate say so to the team.
   <img alt="The dashboard on a finished four-hour run: 1,957 decisions, 1,830 messages, 1,361 visits, every track" src="docs/dashboard/four-hours-light.png" width="100%">
 </picture>
 <br>A finished four-hour run opened again (freeze v21, 2026-11-28, MET): 1,957 decisions, 1,830 messages and 1,361
-visits, every route flown drawn on the map; the page follows the reader's light or dark theme.
+visits, every route flown drawn on the map; the page follows the reader's light or dark theme. The large picture at
+the top is the same dashboard following a team live (freeze v16, 2026-11-25): P09, unvisited for over ten minutes,
+is red, and P12 and P13, close to it, amber.
 
-## Progress, run by run
+## Repository structure
 
-Every four-hour run in which the model flew the team, oldest to newest. Each frozen version of the flying code (v12 to v20) was a fix for what the run before it found.
+```text
+agentic-mission-execution/   the account: README, 8 chapters, FINDINGS, VERSIONS
+  results/                   every run: record (.jsonl.gz), summary (.md), server logs, job printout; RUNS.md
+  figures/                   the progress charts and the script that draws them
+agentic_nav/                 the navigating agents: map grid and routes, the team, the model's asks, missions/
+agentic_uav/                 the library they run on: skills, the mock simulator, the safety guardian, the model client
+scripts/                     nav_team.py · nav_agent.py · nav_flight.py · top_view.py · plan_route.py · export_map.py · ...
+maps/                        the exported towns (Town01-05, Town10HD) and where AirSim's zero sits on each
+configs/                     the guardian, keep-outs, the static map, model manifests, frozen.toml
+docs/                        map-navigation/ (the write-up, PDF + LaTeX) · vega/ (job scripts) · dashboard/ (screenshots)
+tests/                       the tests of all of the above
+```
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/battery-dark.svg">
-  <img alt="Lowest battery in every four-hour model run, against the 20 % reserve" src="agentic-mission-execution/figures/battery-light.svg" width="100%">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/met-dark.svg">
-  <img alt="Runs MET by frozen version" src="agentic-mission-execution/figures/met-light.svg" width="100%">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/visits-dark.svg">
-  <img alt="Team visits in four hours, four drones, thinking time paid" src="agentic-mission-execution/figures/visits-light.svg" width="100%">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/apart-dark.svg">
-  <img alt="The closest two drones came in each run" src="agentic-mission-execution/figures/apart-light.svg" width="100%">
-</picture>
-
-The charts are drawn from the run records by [`agentic-mission-execution/figures/make_progress_charts.py`](agentic-mission-execution/figures/make_progress_charts.py) (standard library only); each point is one run in [`agentic-mission-execution/results/RUNS.md`](agentic-mission-execution/results/RUNS.md).
-
-## What is here
-
-| | |
-|---|---|
-| `agentic-mission-execution/` | The account, run by run, and the records: each run's `.jsonl.gz`, summary `.md`, model-server logs and job printout |
-| `agentic_nav/` | The navigating agents: the town as a grid of obstacle heights and routes at any height (A*, Dijkstra); the team (radio, claims, bids, charging, Command's orders); the model's asks and the procedure around them; the missions (`agentic_nav/missions/`) |
-| `agentic_uav/` | The library the agents run on: skills and the mock simulator, the safety guardian (with its `static_obstacle` and team-traffic checks), the static map in the mission's frame (`control/static_nav.py`), the model client |
-| `scripts/` | `nav_team.py` (a team on the mock), `nav_flight.py` / `nav_agent.py` (one drone, live or mock), `top_view.py` (the town from above), `plan_route.py`, `export_map.py`, `frame_check.py`, `speed_test.py`, `replay_asks.py`, `replay_variants.py` |
-| `maps/` | Town10HD as a file: 79,000 static objects, and where AirSim's zero sits on it |
-| `configs/` | The guardian, keep-outs, the static map, the model manifests (`llm/nav16k.toml` for the team runs), and `frozen.toml`: every frozen version of the flying code with a note of what changed and why |
-| `docs/map-navigation/` | The write-up: [**map-navigation.pdf**](docs/map-navigation/map-navigation.pdf) (to 2026-11-18), its LaTeX source and the script that makes its figures |
-| `docs/vega/` | The job scripts the team runs fly with (`nav_team_split.pbs`: a model server per drone) |
-| `tests/` | The tests of all of the above |
+Each code folder has a short guide of its own.
 
 ## Running it
 
@@ -124,7 +262,8 @@ policy needs no model:
     python scripts/nav_team.py --drones 4 --policy rule
 
 With the model, an Ollama server per drone serving the pinned `llama3.3:70b` (`configs/llm/nav16k.toml`); see
-`python scripts/nav_team.py --help` and `docs/vega/nav_team_split.pbs`. Tests: `cd tests && python -m unittest`.
+`python scripts/nav_team.py --help` and `docs/vega/nav_team_split.pbs`. To try a change in two hours instead of five,
+`--stop-at-s 6000` stops the patrol there and judges the stretch flown. Tests: `cd tests && python -m unittest`.
 
 ## Where it came from
 

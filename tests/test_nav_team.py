@@ -218,6 +218,53 @@ class RadioTests(unittest.TestCase):
             self.radio.link("Drone7")
 
 
+class UnreserveTests(unittest.TestCase):
+    """--book-flown-only (2026-11-28): a reservation can be dropped, and the rule's choice is worked out quietly."""
+
+    def setUp(self):
+        self.radio = TeamRadio(["Drone1", "Drone2"])
+        self.one, self.two = self.radio.link("Drone1"), self.radio.link("Drone2")
+        self.one.post(status(0.0, 0.0, 18.0))
+        self.two.post(status(100.0, 0.0, 18.0))
+        self.route = [(0.0, 0.0, 18.0), (50.0, 50.0, 18.0)]
+
+    def test_unreserve(self):
+        self.assertIsNone(self.one.conflict(self.route, 8.0, 0.0))
+        self.assertIn("reserved", self.radio.board["Drone1"])
+        crossing = [(100.0, 0.0, 18.0), (50.0, 50.0, 18.0)]
+        self.assertIsNotNone(self.two.conflict(crossing, 8.0, 0.0))          # kept clear of the reservation
+        self.one.unreserve()
+        self.assertNotIn("reserved", self.radio.board["Drone1"])
+        self.assertIsNone(self.two.conflict(crossing, 8.0, 0.0))             # nothing there now
+        self.radio.board.pop("Drone1")
+        self.one.unreserve()                                                  # nothing on the board: no error
+
+    def test_the_rule_choice_is_quiet_with_the_flag(self):
+        from agentic_nav.nav_policy import NavPolicy
+        link, route = self.one, self.route
+
+        class Rule:
+            def choose(self, belief):
+                link.conflict(route, 8.0, 0.0)
+                return "go_to", {"target": "P01", "speed_mps": 8.0}
+
+        class Core:
+            team, book_flown_only = link, False
+        stub = type("Stub", (), {"core": Core(), "rule": Rule()})()
+        self.assertEqual(NavPolicy._rule_choice(stub, None)[0], "go_to")
+        self.assertIn("reserved", self.radio.board["Drone1"])
+        self.one.unreserve()
+        refused = self.radio.refused
+        Core.book_flown_only = True
+        self.assertEqual(NavPolicy._rule_choice(stub, None)[0], "go_to")
+        self.assertNotIn("reserved", self.radio.board["Drone1"])
+        self.assertFalse(link.quiet)                                          # put back as it was
+        link.quiet = True
+        NavPolicy._rule_choice(stub, None)
+        self.assertTrue(link.quiet)
+        self.assertEqual(self.radio.refused, refused)
+
+
 class JudgeTests(unittest.TestCase):
     """The team's verdict, from made-up paths."""
 
@@ -503,6 +550,78 @@ class ModelTeamTests(TeamTown):
         self.assertGreaterEqual(run.apart["min_m"], MIN_APART_M)
         self.assertTrue(run.met, run.why)
 
+    def test_a_refused_route_is_told_what_is_clear_and_a_clear_layer_flies(self):
+        """--refusal-options (2026-11-28): the same refusal, now with what is clear for that place at each speed and
+        height; the model takes a layer it is told is clear, and that go_to flies. The refusals are in the record."""
+        import re
+        requests = []
+
+        def ask(request):
+            requests.append(request)
+            reply = json.loads(request["meta"]["rule_reply"])
+            context = json.loads(request["messages"][1]["content"])
+            going = [m["flying_to"] for m in context["team"].values() if m.get("flying_to")]
+            last = request["messages"][-1]["content"]
+            if request["meta"]["drone"] == "Drone1" and len(request["messages"]) > 2:
+                hit = re.search(r"Clear to (\w+) .*?at (\d+) m/s: [^;]*?altitude_m (\d+)", last)
+                if hit:
+                    reply.update(selected_tool="go_to", parameters={"target": hit.group(1), "speed_mps": float(hit.group(2)),
+                                                                    "altitude_m": float(hit.group(3))})
+            elif request["meta"]["drone"] == "Drone1" and going and "go_to" in context["tools_now"]:
+                reply.update(selected_tool="go_to", parameters={"target": going[0], "speed_mps": 8.0})
+            return json.dumps(reply, sort_keys=True)
+        run = fly_nav_team_on_mock(self.nav, self.patrol, 2, "llm", ask, places=self.places, layers=True,
+                                   refusal_options=True)
+        told = [r["messages"][-1]["content"] for r in requests if len(r["messages"]) > 2]
+        refused = [t for t in told if "cannot be flown to now" in t]
+        self.assertTrue(refused, told[:3])
+        self.assertTrue(all("Clear to " in t or "Nothing to " in t for t in refused), refused[:2])
+        self.assertTrue(any("altitude_m" in t for t in refused), refused[:2])     # a layer was offered
+        log = run.each["Drone1"]["decisions"]["log"]
+        took = [x for x in log if x["kind"] == "corrected" and x["tool"] == "go_to" and x["parameters"].get("altitude_m")]
+        self.assertTrue(took, "no offered layer was flown")
+        self.assertTrue(all(any("cannot be flown to now" in p for p in x["refused"][0]) for x in took))
+        self.assertGreaterEqual(run.apart["min_m"], MIN_APART_M)
+        self.assertTrue(run.met, run.why)
+        plain = [x for x in fly_nav_team_on_mock(self.nav, self.patrol, 2, "llm", ask, places=self.places,
+                                                 layers=True).each["Drone1"]["decisions"]["log"]
+                 if x["kind"] in ("corrected", "fallback")]
+        self.assertFalse([p for x in plain for ps in x.get("refused", []) for p in ps if "Clear to " in p])
+
+    def test_only_a_route_that_flies_stays_reserved(self):
+        """--book-flown-only (2026-11-28): in 85055 the rule's fallback, worked out before every ask, stayed RESERVED
+        on the board while the model held, and teammates were kept clear of a route nobody flew. Here the model always
+        holds in the air: without the flag a drone that is flying nothing has a reservation on the board at some ask;
+        with it, never."""
+        from unittest import mock
+        from agentic_nav import team as team_mod
+        radios = []
+        real = team_mod.TeamRadio.__init__
+
+        def keep(radio, *a, **k):
+            real(radio, *a, **k)
+            radios.append(radio)
+
+        def phantoms(**flags):
+            radios.clear()
+            seen = []
+
+            def ask(request):
+                reply = json.loads(request["meta"]["rule_reply"])
+                context = json.loads(request["messages"][1]["content"])
+                with radios[0].lock:
+                    seen.extend(d for d, s in radios[0].board.items() if s.get("reserved") and not s.get("flying"))
+                if "hold" in context["tools_now"]:
+                    reply.update(selected_tool="hold", parameters={"duration_s": 10})
+                return json.dumps(reply, sort_keys=True)
+            with mock.patch.object(team_mod.TeamRadio, "__init__", keep):
+                run = fly_nav_team_on_mock(self.nav, self.patrol, 2, "llm", ask, places=self.places, **flags)
+            return seen, run
+        before, _ = phantoms()
+        self.assertTrue(before, "no reservation was left by a drone flying nothing")
+        after, _ = phantoms(book_flown_only=True)
+        self.assertEqual(after, [])
+
     def test_the_say_field_is_a_teams_only(self):
         reply = json.dumps({"situation_assessment": "a", "plan": [], "selected_tool": "hold", "parameters": {"duration_s": 5},
                             "confidence": 1.0, "reason_code": "X", "say": [{"to": "team", "text": "hi"}]})
@@ -704,6 +823,36 @@ class ScriptTests(unittest.TestCase):
             self.assertIn(heading, text)
         self.assertRegex(text, r"\[ +\d+ s\] Drone2 rule +go_to")
         self.assertIn("**Mission: MET**", text)
+
+    def test_the_script_can_stop_a_patrol_early_and_judge_the_cut(self):
+        short = NavMission("short_team", "Patrol P02, P06, P09 and P11 together for five minutes.", ta.TARGETS,
+                           speed_mps=8.0, deadline_s=900.0, kind="patrol", patrol_s=300.0, hover_drain_per_s=0.03,
+                           move_drain_per_m=0.004, reserve=20.0, charge_per_s=0.5)
+        keep = script.load_mission
+        script.load_mission = lambda path: short
+        out = io.StringIO()
+        try:
+            with tempfile.TemporaryDirectory() as out_dir:
+                with redirect_stdout(out):
+                    code = script.main(["--drones", "2", "--out", out_dir, "--block", "t", "--stop-at-s", "120"])
+                with open(os.path.join(out_dir, next(n for n in os.listdir(out_dir) if n.endswith("-t.jsonl"))),
+                          encoding="utf-8") as handle:
+                    record = json.loads(handle.read())
+                with self.assertRaises(SystemExit), redirect_stdout(io.StringIO()), self.assertLogsNothing():
+                    script.main(["--drones", "2", "--out", out_dir, "--stop-at-s", "300"])   # not before the end
+        finally:
+            script.load_mission = keep
+        text = out.getvalue()
+        self.assertEqual(code, 0, text[-1500:])
+        self.assertIn("**Stopped at 120 s on purpose**", text)
+        cut = record["cut"]
+        self.assertEqual((record["stop_at_s"], cut["cut_s"]), (120.0, 120.0))
+        self.assertLess(record["duration_s"], 150.0)
+        self.assertGreater(cut["visits"], 0)
+        self.assertEqual(cut["visits"], sum(v["visits"] for v in cut["places"].values()))
+        self.assertLessEqual(cut["longest_gap_s"], 120.0)
+        self.assertEqual(cut["answers"], {"rule": sum(cut["answers"].values())})
+        self.assertEqual(cut["corrected_pct"], 0.0)
 
     def test_the_script_refuses_what_it_cannot_fly(self):
         for argv in (["--drones", "1"], ["--drones", "5"], ["--policy", "ollama"], ["--ollama-host", "http://x"]):

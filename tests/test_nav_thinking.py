@@ -1048,3 +1048,209 @@ class BidAnytimeTests(TeamTown):
         self.assertIn("## Bids changed in a reply", lines)
         self.assertIn(f"| Drone1 | {len(self.changed('Drone1'))} |", lines)
         self.assertIn("| Drone2 | 0 | -- | -- |", lines)
+
+
+ARRIVAL_SKIPPED = []
+
+
+def arrival_bidder(request):
+    """The bidder; at each place reached ("bid_now"), every drone bids its route time to each place from there. Drone2
+    leaves its first such bid out, to be asked again."""
+    ctx = json.loads(request["messages"][1]["content"])
+    reply = json.loads(bidder(request))
+    if "bid_now" in ctx:
+        routes = ctx["routes"]["from_here_to"]
+        reply["bid"] = {p: routes[p]["time_s"] if routes.get(p, {}).get("reachable") else 9999.0
+                        for p in ctx["patrol"]["places"]}
+        if request["meta"]["drone"] == "Drone2" and not ARRIVAL_SKIPPED and len(request["messages"]) == 2:
+            ARRIVAL_SKIPPED.append(True)
+            del reply["bid"]
+    return json.dumps(reply)
+
+
+class BidArrivalTests(TeamTown):
+    """--bid-arrival and --speed-table (2026-11-28): bids are seconds to each place, required at every place reached;
+    every route shown at every allowed speed. 84859: free to change its bid, the model never did."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        ARRIVAL_SKIPPED.clear()
+        cls.flight = fly_nav_team_on_mock(cls.nav, cls.patrol, 2, "llm", arrival_bidder, places=cls.places, agree=True,
+                                          bid=True, bid_arrival=True, speed_table=True)
+
+    def made(self, d):
+        return [x for x in asked(self.flight, d) if x["kind"] != "bid" and x.get("bid")]
+
+    def test_each_place_reached_brings_a_bid_in_seconds_that_reaches_the_team(self):
+        run = self.flight
+        self.assertTrue(run.met, run.why)
+        for d in run.drones:
+            due = [x for x in asked(run, d) if x.get("context") and "bid_now" in x["context"]]
+            self.assertTrue(due, f"{d} was never asked for a bid at a place")
+            self.assertTrue(self.made(d))
+        first = self.made("Drone1")[0]
+        routes = first["context"]["routes"]["from_here_to"]
+        want = {p: float(routes[p]["time_s"]) if routes.get(p, {}).get("reachable") else 9999.0
+                for p in self.patrol.targets}
+        self.assertEqual(first["bid"], want)
+        later = [y["context"] for y in asked(run, "Drone2") if y.get("context") and float(y["at"]) > float(first["at"]) + 1]
+        self.assertTrue(later)
+        self.assertIn("Drone1", later[0]["patrol"]["bids_made_s_ago"])
+        self.assertEqual({p: later[0]["patrol"]["places"][p]["bids"]["Drone1"] for p in self.patrol.targets}.keys(),
+                         set(self.patrol.targets))
+
+    def test_a_reply_without_the_bid_due_is_asked_again(self):
+        self.assertTrue(ARRIVAL_SKIPPED, "Drone2 never left its bid out: the test proves nothing")
+        again = [x for x in asked(self.flight, "Drone2") if x.get("context") and "bid_now" in x["context"]
+                 and len(x.get("replies", [])) > 1]
+        self.assertTrue(again)
+        self.assertEqual(again[0]["kind"], "corrected")
+        self.assertTrue(again[0].get("bid"))
+
+    def test_every_route_is_shown_at_every_speed_with_its_battery(self):
+        ctx = next(x["context"] for x in asked(self.flight, "Drone1")
+                   if x.get("context") and x["context"]["you"]["airborne"] and x["context"]["routes"]["from_here_to"])
+        speeds = [f"{s:g}" for s in self.patrol.speeds_mps]
+        rows = [r for r in ctx["routes"]["from_here_to"].values() if r.get("reachable") and "route_m" in r and not r.get("here")]
+        self.assertTrue(rows)
+        for r in rows:
+            self.assertEqual(list(r["at_speed_mps"]), speeds)
+            clear = [r["at_speed_mps"][s] for s in speeds if "route_m" in r["at_speed_mps"][s]]
+            self.assertTrue(clear)
+            self.assertTrue(all("battery_percent" in c and "time_s" in c for c in clear))
+
+    def test_rules_schema_and_flags(self):
+        from agentic_nav.nav_policy import (BID_ARRIVAL_RULE, BID_SECONDS_RULE, SPEED_TABLE_RULE, parse_reply,
+                                            reply_for, reply_schema)
+        s = reply_schema(bid_for=["P01", "P02"])
+        self.assertIn("bid", s["required"])
+        self.assertEqual(s["properties"]["bid"]["required"], ["P01", "P02"])
+        good = json.loads(reply_for("hold", {"duration_s": 10}))
+        self.assertEqual(parse_reply(json.dumps({**good, "bid": {"P01": 30, "P02": 50}}), bid_for=["P01", "P02"])[2], [])
+        self.assertIn("no bid for P02", parse_reply(json.dumps({**good, "bid": {"P01": 30}}), bid_for=["P01", "P02"])[2])
+        self.assertTrue(any("needed now" in p for p in parse_reply(json.dumps(good), bid_for=["P01"])[2]))
+        self.assertIn("SECONDS", BID_ARRIVAL_RULE)
+        self.assertIn("SECONDS", BID_SECONDS_RULE)
+        self.assertIn("at_speed_mps", SPEED_TABLE_RULE)
+        plain = fly_nav_team_on_mock(self.nav, self.patrol, 2, "llm", bidder, places=self.places, agree=True, bid=True)
+        ctxs = [x["context"] for d in plain.drones for x in asked(plain, d) if x.get("context")]
+        self.assertFalse([c for c in ctxs if "bid_now" in c])
+        self.assertFalse([r for c in ctxs for r in c["routes"]["from_here_to"].values() if "at_speed_mps" in r])
+        with self.assertRaises(ValueError):
+            fly_nav_team_on_mock(self.nav, self.patrol, 2, "llm", bidder, places=self.places, agree=True, bid_arrival=True)
+
+
+TABLE_MISSED = []
+
+
+def table_bidder(request):
+    """--bid-from-table: every bid, opening and at a place, is the time shown at 5 m/s ("bid_times_s"), 0 where it is.
+    Drone2's first bid at a place is in metres instead, to be asked again."""
+    ctx = json.loads(request["messages"][1]["content"])
+    reply = json.loads(bidder(request))
+    times = ctx.get("bid_times_s")
+    if times is not None and (request["meta"].get("ask") == "bid" or "bid_now" in ctx):
+        reply["bid"] = {p: (times[p].get("5", next(iter(times[p].values()))) if p in times else 9999.0)
+                        for p in ctx["patrol"]["places"]}
+        if ("bid_now" in ctx and request["meta"]["drone"] == "Drone2" and not TABLE_MISSED
+                and len(request["messages"]) == 2):
+            TABLE_MISSED.append(True)
+            routes = ctx["routes"]["from_here_to"]
+            reply["bid"] = {p: (routes[p]["route_m"] + 50.0 if routes.get(p, {}).get("reachable") else 9999.0)
+                            for p in ctx["patrol"]["places"]}
+    return json.dumps(reply)
+
+
+class BidFromTableTests(TeamTown):
+    """--bid-from-table (2026-11-28): each bid must be one of the drone's own route times in seconds. 84920: asked for
+    seconds, about half the bids came back as route metres and a third copied the last bid."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        TABLE_MISSED.clear()
+        cls.flight = fly_nav_team_on_mock(cls.nav, cls.patrol, 2, "llm", table_bidder, places=cls.places, agree=True,
+                                          bid=True, bid_arrival=True, speed_table=True, bid_from_table=True)
+
+    def test_the_times_are_shown_and_bids_are_taken_from_them(self):
+        run = self.flight
+        self.assertTrue(run.met, run.why)
+        opening = [x for x in asked(run, "Drone1") if x["kind"] == "bid"][0]
+        self.assertIn("bid_times_s", opening["context"])
+        self.assertIn("bid_times_s", opening["context"]["opening"])
+        self.assertEqual(set(opening["context"]["bid_times_s"]), set(self.patrol.targets))   # empty on the pad in 85035
+        self.assertTrue(all(len(v) > 1 for v in opening["context"]["bid_times_s"].values()))
+        self.assertEqual(opening["bid"], {p: v.get("5", next(iter(v.values())))
+                                          for p, v in opening["context"]["bid_times_s"].items()})
+        due = [x for x in asked(run, "Drone1") if x.get("context") and "bid_now" in x["context"]]
+        self.assertTrue(due)
+        ctx = due[0]["context"]
+        here = ctx["patrol"]["at_place"]
+        self.assertEqual(ctx["bid_times_s"][here], {"here": 0.0})
+        self.assertIn("bid_times_s", ctx["bid_now"])
+        for p, row in ctx["bid_times_s"].items():
+            if p != here:
+                at = ctx["routes"]["from_here_to"][p]["at_speed_mps"]
+                self.assertEqual(row, {s: r["time_s"] for s, r in at.items() if "time_s" in r})
+        self.assertEqual(due[0]["bid"][here], 0.0)
+
+    def test_a_bid_in_metres_is_asked_again(self):
+        self.assertTrue(TABLE_MISSED, "Drone2 never bid in metres: the test proves nothing")
+        again = [x for x in asked(self.flight, "Drone2") if x.get("context") and "bid_now" in x["context"]
+                 and len(x.get("replies", [])) > 1]
+        self.assertTrue(again)
+        self.assertEqual(again[0]["kind"], "corrected")
+        times = again[0]["context"]["bid_times_s"]
+        self.assertEqual(again[0]["bid"], {p: times[p].get("5", next(iter(times[p].values()))) if p in times
+                                           else 9999.0 for p in self.patrol.targets})
+
+    def test_checks_rule_and_flags(self):
+        from agentic_nav.nav_policy import BID_TABLE_RULE, _bid_off_table, parse_bid, parse_reply, reply_for
+        times = {"P01": {"3": 60.0, "5": 36.0, "8": 22.5}, "P02": {"here": 0.0}}
+        self.assertEqual(_bid_off_table({"P01": 36.4, "P02": 0}, times), [])
+        self.assertEqual(_bid_off_table({"P01": 180.0}, None), [])
+        bad = _bid_off_table({"P01": 180.0, "P02": 5.0}, times)
+        self.assertEqual(len(bad), 2)
+        self.assertIn("22.5 at 8 m/s", bad[0])
+        self.assertIn("0 (you are there)", bad[1])
+        good = json.loads(reply_for("hold", {"duration_s": 10}))
+        self.assertEqual(parse_reply(json.dumps({**good, "bid": {"P01": 22.5, "P02": 0}}),
+                                     bid_for=["P01", "P02"], bid_times=times)[2], [])
+        self.assertTrue(parse_reply(json.dumps({**good, "bid": {"P01": 180, "P02": 0}}),
+                                    bid_for=["P01", "P02"], bid_times=times)[2])
+        self.assertTrue(parse_bid(json.dumps({"bid": {"P01": 180, "P02": 0}}), ["P01", "P02"], times)[1])
+        self.assertIn("bid_times_s", BID_TABLE_RULE)
+        with self.assertRaises(ValueError):
+            fly_nav_team_on_mock(self.nav, self.patrol, 2, "llm", bidder, places=self.places, agree=True, bid=True,
+                                 bid_arrival=True, bid_from_table=True)
+
+
+class RefusalNoteTests(unittest.TestCase):
+    """--refusal-options (2026-11-28): the words added to a refusal for a teammate."""
+
+    class Core:
+        refusal_options = True
+
+        def __init__(self, ways):
+            self.ways, self.asked = ways, []
+
+        def clear_ways(self, belief, target):
+            self.asked.append(target)
+            return self.ways
+
+    def test_the_note(self):
+        from agentic_nav.nav_policy import REFUSAL_RULE, refusal_note
+        near = ["P09 cannot be flown to now: the route comes within 3 m of Drone3"]
+        core = self.Core({"5": ["usual", 38.0], "8": [28.0, 38.0]})
+        note = refusal_note(core, "go_to", {"target": "P09", "speed_mps": 8}, near, None)
+        self.assertEqual(note, "Clear to P09 when your next answer is acted on -- at 5 m/s: the usual heights and the "
+                               "38 m layer (altitude_m 38); at 8 m/s: the 28 m layer (altitude_m 28) and the 38 m layer "
+                               "(altitude_m 38).")
+        self.assertIn("Nothing to home", refusal_note(self.Core({}), "return_home", {"speed_mps": 8},
+                                                       ["home cannot be flown to now: x"], None))
+        self.assertIsNone(refusal_note(core, "go_to", {"target": "P09"}, ["no clear route to P09 at 8 m/s"], None))
+        self.assertIsNone(refusal_note(core, "hold", {}, near, None))
+        core.refusal_options = False
+        self.assertIsNone(refusal_note(core, "go_to", {"target": "P09"}, near, None))
+        self.assertIn("altitude_m", REFUSAL_RULE)

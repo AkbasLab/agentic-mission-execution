@@ -208,6 +208,11 @@ class NavCore:
         self._claims_since: float | None = None # when the claims began, after the bids
         self.rebid = False                      # with bid_round: bid again when back on its pad and charged (2026-11-27)
         self.bid_anytime = False                # with bid_round: the model may change its bid in any reply (2026-11-27)
+        self.bid_arrival = False                # with bid_round: at each place reached, a bid in seconds, required (2026-11-28)
+        self.speed_table = False                # every route from here shown at every allowed speed (2026-11-28)
+        self.bid_from_table = False             # each bid one of its own route times, in seconds (2026-11-28)
+        self.refusal_options = False            # a route refused for a teammate: what is clear then (2026-11-28)
+        self.book_flown_only = False            # only a route that will be flown stays reserved (2026-11-28)
         self.rebidding = False                  # the bid ask now due is such a bid again, not the opening's
         self.bid_at: float | None = None        # when this drone last bid (the board's clock)
         self._bid_flight = -1                   # its flights when it last bid: one bid again per landing
@@ -602,6 +607,40 @@ class NavCore:
             self.team.quiet = False
         return out
 
+    def clear_ways(self, belief: BeliefState, target: str) -> dict[str, list[Any]]:
+        """--refusal-options (2026-11-28): for one place (or home), at each allowed speed, the heights at which a flight
+        there would be clear of every teammate when the next answer is acted on: "usual" (the planner's heights) and
+        each cruising layer (`--layers`). Speeds with nothing clear are left out. Asked quietly, as `blocked_now`.
+
+        Why: in 85035 most corrections were a go_to refused for a teammate, and the retry was a hold -- the drone told
+        why, never what was open. 45 of the first 99 were routes shown clear that closed while four drones answered at
+        once; 16 ignored a layer shown clear."""
+        me = belief.self_
+        if self.team is None or not me.airborne:
+            return {}
+        out: dict[str, list[Any]] = {}
+        heights: list[float | None] = [None] + (list(LAYERS_M) if self.layers and target != HOME else [])
+        self.team.quiet = True
+        try:
+            for speed in self.mission.speeds_mps:
+                ok: list[Any] = []
+                for h in heights:
+                    label, goal, problems = self._goal(target, h, me)
+                    if problems or math.dist((me.x, me.y, me.altitude_m), goal) <= ARRIVED_M:
+                        continue
+                    try:
+                        route = self._route(me, goal, float(speed))
+                    except NoRouteError:
+                        continue
+                    if self.team.conflict(route, float(speed), me.updated_at + self.blocked_lookahead_s,
+                                          home=target == HOME) is None:
+                        ok.append("usual" if h is None else h)
+                if ok:
+                    out[f"{speed:g}"] = ok
+        finally:
+            self.team.quiet = False
+        return out
+
     def blocked_now(self, belief: BeliefState) -> dict[str, dict[str, str]]:
         """For each place left, and home: at each allowed speed, why the team's route check (`check`, `TeamLink.conflict`)
         would refuse flying there NOW; clear speeds are left out. Asked quietly: nothing is reserved or counted.
@@ -651,15 +690,34 @@ class NavCore:
                 continue
             legs = list(zip([(me.x, me.y, me.altitude_m)] + route[1:], route[1:]))
             length = sum(math.dist(a, b) for a, b in legs)
-            seconds = sum(max(math.dist(a, b) / speed, abs(b[2] - a[2]) / self.nav.cfg.climb_mps) + LEG_OVERHEAD_S
-                          for a, b in legs)
-            out[target] = {"reachable": True, "route_m": round(length, 1), "time_s": round(seconds, 1),
+            out[target] = {"reachable": True, "route_m": round(length, 1), "time_s": round(self._seconds(legs, speed), 1),
                            "legs": len(legs)}
+            if self.speed_table:                # every allowed speed (2026-11-28): what each would take and cost
+                out[target]["at_speed_mps"] = self._at_speeds(me, goal)
             if target in self.refused:
                 out[target]["refused"] = self.refused[target]
             if self.failures.get(target):
                 out[target]["failed_flights"] = self.failures[target]
         return out
+
+    def _seconds(self, legs: list[Any], speed: float) -> float:
+        return sum(max(math.dist(a, b) / speed, abs(b[2] - a[2]) / self.nav.cfg.climb_mps) + LEG_OVERHEAD_S
+                   for a, b in legs)
+
+    def _at_speeds(self, me: Any, goal: tuple[float, float, float]) -> dict[str, dict[str, Any]]:
+        """The route to `goal` at each speed the mission allows: its length and time, or that there is none (a
+        faster drone runs further past each waypoint, so a route clear slowly may not be clear fast)."""
+        rows: dict[str, dict[str, Any]] = {}
+        for s in self.mission.speeds_mps:
+            try:
+                route = self._route(me, goal, s)
+            except NoRouteError:
+                rows[f"{s:g}"] = {"reachable": False}
+                continue
+            legs = list(zip([(me.x, me.y, me.altitude_m)] + route[1:], route[1:]))
+            rows[f"{s:g}"] = {"route_m": round(sum(math.dist(a, b) for a, b in legs), 1),
+                              "time_s": round(self._seconds(legs, s), 1)}
+        return rows
 
     def between(self, belief: BeliefState) -> dict[str, dict[str, Any]]:
         """The route between every two places left, and from each to home, at the mission's speed. Computed.
@@ -776,6 +834,8 @@ class NavCore:
         self._flying = None
         decision = self._execute(tool, params, belief, reason)
         self._post(belief.self_)
+        if self.book_flown_only and self.team is not None and self._flying is None:
+            self.team.unreserve()                  # a step that flies nothing: no route of its own on the board
         return decision
 
     def _execute(self, tool: str, params: dict[str, Any], belief: BeliefState, reason: str = "") -> Decision:

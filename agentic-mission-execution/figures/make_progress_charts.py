@@ -41,7 +41,7 @@ def runs():
     out = []
     for f in sorted(glob.glob(os.path.join(RESULTS, "nav-team-mock-*team4h*.jsonl.gz"))):
         r = json.loads(gzip.open(f, "rt", encoding="utf-8").readline())
-        if r.get("policy") != "llm":
+        if r.get("policy") != "llm" or r.get("stop_at_s"):      # cut runs (--stop-at-s) are not four-hour runs
             continue
         day, t, label = re.match(r".*nav-team-mock-(\d{8})-(\d{6})-(.*)\.jsonl\.gz", f).groups()
         lows = [e["book"]["battery"]["lowest"] for e in r["each"].values() if "battery" in e.get("book", {})]

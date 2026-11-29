@@ -24,6 +24,10 @@ def main():
         kind, sim, day, hhmm, label = m.groups()
         v = re.search(r"(?:Mission|Flight): (MET|NOT MET)", t)
         verdict = v.group(1) if v else "--"
+        if "Stopped at" in t and "on purpose" in t:       # --stop-at-s: judged on the stretch flown, not MET or NOT MET
+            verdict = "cut " + re.search(r"Stopped at (\d+) s", t).group(1) + " s"
+        elif verdict == "NOT MET" and "the model gave no reply" in t:
+            verdict = "NOT MET (a model server failed)"
         drones = re.search(r"(\d) drones", t)
         nd = drones.group(1) if drones else ("1" if kind != "nav-team" else "")
         pol = re.search(r"policy `(\w+)`", t)
@@ -43,7 +47,7 @@ def main():
                      verdict, low, vis, os.path.basename(md)))
     rows.sort()
     met = sum(1 for r in rows if r[6] == "MET")
-    nm = sum(1 for r in rows if r[6] == "NOT MET")
+    nm = sum(1 for r in rows if r[6].startswith("NOT MET"))
     lines = ["# Every run", "",
              f"All {len(rows)} runs of Agentic Mission Execution, oldest first, generated from the summaries in this folder "
              "by `make_runs_index.py`.",
@@ -54,9 +58,9 @@ def main():
              "| When | Kind | Where | Drones | Policy | Label | Verdict | Lowest battery % | Team visits | Summary |",
              "|---|---|---|---|---|---|---|---|---|---|"]
     for d, k, s, n, p, lab, v, low, vis, md in rows:
-        lines.append(f"| {d} | {k} | {s} | {n} | {p} | {lab} | {'**NOT MET**' if v == 'NOT MET' else v} | {low} | {vis} | "
+        lines.append(f"| {d} | {k} | {s} | {n} | {p} | {lab} | {'**' + v + '**' if v.startswith('NOT MET') else v} | {low} | {vis} | "
                      f"[summary]({md}) |")
-    lines += ["", f"{met} MET, {nm} NOT MET, {len(rows) - met - nm} without a mission verdict (speed tests)."]
+    lines += ["", f"{met} MET, {nm} NOT MET, {len(rows) - met - nm} without a mission verdict (speed tests, and runs stopped early on purpose)."]
     open(os.path.join(HERE, "RUNS.md"), "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
     print(len(rows), met, nm)
 

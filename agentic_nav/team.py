@@ -237,6 +237,14 @@ class TeamLink:
             self.radio.board[self.drone] = dict(status)
             self.radio.statuses += 1
 
+    def unreserve(self) -> None:
+        """Drop the route this drone has reserved and not flown (`--book-flown-only`, 2026-11-28): after a step that
+        flies nothing, a reservation left on the board is a route nobody will fly."""
+        with self.radio.lock:
+            mine = self.radio.board.get(self.drone)
+            if mine is not None:
+                mine.pop("reserved", None)
+
     def mates(self) -> dict[str, dict[str, Any]]:
         with self.radio.lock:
             return {d: dict(s) for d, s in self.radio.board.items() if d != self.drone}

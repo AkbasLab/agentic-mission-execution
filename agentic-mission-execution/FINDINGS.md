@@ -2,7 +2,7 @@
 
 What the runs of Agentic Mission Execution showed, the surprising first. Each finding names the runs behind it;
 the full story, in date order, is in the [chapters](README.md#the-story-chapter-by-chapter), and every run is listed in
-[`results/RUNS.md`](results/RUNS.md) (159 runs: 102 MET, 53 NOT MET, 4 speed tests).
+[`results/RUNS.md`](results/RUNS.md) (166 runs: 106 MET, 55 NOT MET, 4 speed tests and 1 run stopped early on purpose).
 
 ## About the model
 
@@ -62,6 +62,15 @@ the full story, in date order, is in the [chapters](README.md#the-story-chapter-
 15. **The drone runs past a waypoint the faster it flies** -- 1.4 m at 3 m/s, 2.5 m at 5, 5.3-5.8 m at 8 -- and cruises
     at about 95 % of what it is told (speed test, live, 2026-11-14); the static-obstacle check allows for it (v9).
 
+16. **A bug of ours, not the model, made most of the corrections.** Before every ask the code worked out the rule's
+    fallback choice, and that check reserved the rule's route on the team board; when the model held or went
+    elsewhere the reservation stayed, and teammates were refused a route nobody flew. Fixed (`--book-flown-only`):
+    over the first 1,100 s, corrections fell from 44.7 % to 15.6 %, and refusals blaming a teammate standing still
+    from 39 to 5 ([chapter 8](chapters/08-bids-from-the-table-and-phantom-bookings.md)).
+17. **Told what is clear, the model takes it; given only a table, it flies flat out.** With bids taken from the route
+    table the drones flew almost every leg at 8 m/s and held 722 times (85095, 878 visits); told, when refused, which
+    speeds and heights were clear, they used 5 and 3 m/s again and made the most visits of any run that pays the model's thinking time (85055, 1,361).
+
 ## Known limits
 
 - **A wait on the way home longer than the 40 s kept in hand.** Routes home from the far side share one 205 m leg into
@@ -70,3 +79,4 @@ the full story, in date order, is in the [chapters](README.md#the-story-chapter-
 - **Almost everything is on the mock.** Live in CarlaAir: single drones only. The mock flies the plan it is given and
   agrees with itself; it is not evidence about the real simulator.
 - **One run per setting** in most comparisons: differences of a few percent are not measured effects.
+- **One of Vega's two GPU nodes lost a card twice in a day** (gpu01, 2026-11-28); two runs were NOT MET by it (85035, 85107), shown as "a model server failed" in [`RUNS.md`](results/RUNS.md). Runs since fly on gpu02.

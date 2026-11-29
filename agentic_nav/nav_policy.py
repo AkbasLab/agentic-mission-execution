@@ -264,6 +264,46 @@ sees every drone's latest bids, and "bids_made_s_ago" says how old each drone's 
 between you: bids and claims are how you tell each other who is best placed now."""
 
 
+
+BID_SECONDS_RULE = """
+THE BIDS. Before the claims, every drone bids, all at once: for each place to watch, how many SECONDS it would take
+YOU to get there from your pad (the places' positions are in "places"). Lower: you would get there sooner. Every bid
+is then shown to every teammate ("bids" under each place in "patrol"), and the team claims in turn, each seeing all
+the bids. A bid binds nobody; it is there to divide the work well."""
+
+
+BID_ARRIVAL_RULE = """
+YOUR BID AT EACH PLACE YOU REACH. Each time you are at a place to watch and choose what to do next ("bid_now" says
+so), your reply must carry "bid": for every place to watch, how many SECONDS it would take YOU to get there from
+where you are now, flown as you would fly it ("routes": "from_here_to" gives each route's time). Lower: you would get
+there sooner. Your bid stands until your next one. Every teammate sees every drone's latest bids under each place,
+and "bids_made_s_ago" says how old each drone's bids are, so the team can see who would get where soonest. Bids
+and claims are how you divide the work between you."""
+
+
+REFUSAL_RULE = """
+A ROUTE REFUSED. When a go_to is refused because it would come too near a teammate, you are told what is clear for
+the same place when your next answer is acted on: at which speeds, at the usual heights or at which layers
+(altitude_m). Taking one of those is usually better than holding; holding, or another place, is still yours to
+choose."""
+
+
+BID_TABLE_RULE = """
+EACH BID IS ONE OF YOUR TIMES. When a bid is asked for, "bid_times_s" gives, for each place to watch, the seconds
+your route there takes at each allowed speed (m/s), from where you are now: the same times as "routes":
+"from_here_to". Each number in your "bid" must be one of the times shown for that place, at the speed you would fly
+it -- the speed is yours to choose. A place you are at is 0. A bid in metres, or a bid copied from before, cannot be
+used."""
+
+
+SPEED_TABLE_RULE = """
+SPEEDS. Each route in "routes": "from_here_to" is also shown at every allowed speed: "at_speed_mps" gives, for each
+speed (m/s), the route's length, its time and its battery cost, or that there is no clear route at that speed (a
+faster drone runs further past each waypoint). The battery drains for every second in the air and for every metre
+flown, and those numbers are computed from that. A route a teammate blocks is blocked only at the speeds named.
+The speed of each flight is yours to choose: go_to's speed_mps."""
+
+
 LAYERS_RULE = f"""
 
 HEIGHTS. Drones are kept 10 m apart in THREE dimensions: two drones may fly the same street at different heights.
@@ -294,11 +334,95 @@ def _bids_anytime(core: Any) -> bool:
     return bool(getattr(core, "bid_round", False) and getattr(core, "bid_anytime", False))
 
 
+def _bids_arrival(core: Any) -> bool:
+    return bool(getattr(core, "bid_round", False) and getattr(core, "bid_arrival", False))
+
+
+def _bid_due(core: Any, context: dict[str, Any]) -> list[str] | None:
+    """The places a bid is needed for in this reply (--bid-arrival: at a place reached), else None."""
+    return list(core.mission.targets) if _bids_arrival(core) and "bid_now" in context else None
+
+
+def _bids_from_table(core: Any) -> bool:
+    return bool(getattr(core, "bid_from_table", False) and _bids_arrival(core) and getattr(core, "speed_table", False))
+
+
+def _bid_times(core: Any, options: dict[str, Any]) -> dict[str, dict[str, float]]:
+    """--bid-from-table (2026-11-28): for each place to watch, its route's seconds at each allowed speed, from here.
+    The place it is at is {"here": 0}; a place with no clear route at any speed is left out (any number goes)."""
+    out: dict[str, dict[str, float]] = {}
+    for t in core.mission.targets:
+        row = options.get(t) or {}
+        if row.get("reachable") and row.get("route_m", 1.0) < 1.0:
+            out[t] = {"here": 0.0}
+            continue
+        at = row.get("at_speed_mps") or {}
+        times = {s: r["time_s"] for s, r in at.items() if isinstance(r, dict) and "time_s" in r}
+        if times:
+            out[t] = times
+    return out
+
+
+def _bid_off_table(bids: dict[str, Any], times: dict[str, dict[str, float]] | None) -> list[str]:
+    """Problems with a bid not one of the shown times (within 1 s, or 2 %), place by place."""
+    if not times:
+        return []
+    out = []
+    for p, v in bids.items():
+        shown = times.get(p)
+        if not shown or isinstance(v, bool) or not isinstance(v, (int, float)):
+            continue
+        if not any(abs(v - s) <= max(1.0, 0.02 * s) for s in shown.values()):
+            out.append(f"the bid for {p}, {v:g}, is not one of your times to it in seconds: "
+                       + ", ".join(f"{s:g} at {k} m/s" if k != "here" else "0 (you are there)"
+                                   for k, s in shown.items()))
+    return out
+
+
+def refusal_note(core: Any, tool: str | None, params: dict[str, Any], problems: list[str],
+                 belief: BeliefState) -> str | None:
+    """--refusal-options (2026-11-28): a go_to or return_home refused for a teammate -- what is clear for the same
+    place when the next answer is acted on, at each speed and height. Facts only: the choice stays the model's."""
+    if not getattr(core, "refusal_options", False) or tool not in ("go_to", "return_home"):
+        return None
+    if not any("cannot be flown to now" in str(p) for p in problems):
+        return None
+    target = HOME if tool == "return_home" else params.get("target")
+    if not isinstance(target, str):
+        return None
+    ways = core.clear_ways(belief, target)
+    name = "home" if target == HOME else target
+    if not ways:
+        return (f"Nothing to {name} is clear when your next answer is acted on, at any speed or height: "
+                "hold a few seconds, or choose another place.")
+    parts = []
+    for speed, hs in ways.items():
+        words = ["the usual heights" if h == "usual" else f"the {h:g} m layer (altitude_m {h:g})" for h in hs]
+        parts.append(f"at {speed} m/s: " + (" and ".join(words) if len(words) < 3
+                                            else ", ".join(words[:-1]) + " and " + words[-1]))
+    return f"Clear to {name} when your next answer is acted on -- " + "; ".join(parts) + "."
+
+
+def _costed(mission: Any, v: dict[str, Any]) -> dict[str, Any]:
+    """A route with its battery cost, and its cost at each speed when it is shown at each (--speed-table)."""
+    if not (v.get("reachable") and "route_m" in v):
+        return v
+    v = {**v, "battery_percent": round(leg_cost(mission, v["route_m"], v["time_s"]), 1)}
+    if isinstance(v.get("at_speed_mps"), dict):
+        v["at_speed_mps"] = {s: ({**r, "battery_percent": round(leg_cost(mission, r["route_m"], r["time_s"]), 1)}
+                                 if "route_m" in r else r) for s, r in v["at_speed_mps"].items()}
+    return v
+
+
 def reply_schema(tools: tuple[str, ...] = TOOLS, say: bool = False, claim: bool = False,
-                 layer: bool = False, bid: bool = False) -> dict[str, Any]:
+                 layer: bool = False, bid: bool = False, bid_for: list[str] | None = None) -> dict[str, Any]:
     """The reply's JSON schema, as Ollama's `format` takes it: the shape, not the meaning."""
     schema = _reply_schema(tools)
-    if bid:                                     # optional: the model bids when it judges it should (2026-11-27)
+    if bid_for:                                 # required: a time for every place to watch (--bid-arrival, 2026-11-28)
+        schema["properties"][BID] = {"type": "object", "required": list(bid_for), "additionalProperties": False,
+                                     "properties": {t: {"type": "number"} for t in bid_for}}
+        schema["required"] = schema["required"] + [BID]
+    elif bid:                                   # optional: the model bids when it judges it should (2026-11-27)
         schema["properties"][BID] = {"type": "object", "additionalProperties": {"type": "number"}}
     if layer:
         schema["properties"][LAYER] = {"type": "number"}
@@ -321,7 +445,8 @@ def bid_schema(targets: list[str]) -> dict[str, Any]:
               "properties": {t: {"type": "number"} for t in targets}}}}
 
 
-def parse_bid(text: str, targets: list[str]) -> tuple[dict[str, float], list[str]]:
+def parse_bid(text: str, targets: list[str],
+              times: dict[str, dict[str, float]] | None = None) -> tuple[dict[str, float], list[str]]:
     """(bids, problems) from a bid ask's reply. Never raises; no problems means a number for every place."""
     try:
         data = json.loads(text)
@@ -335,6 +460,7 @@ def parse_bid(text: str, targets: list[str]) -> tuple[dict[str, float], list[str
     problems += [f"no bid for {t}" for t in targets if t not in bids]
     problems += [f"the bid for {k} must be a number" for k, v in bids.items()
                  if k in targets and (isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v))]
+    problems += _bid_off_table({k: v for k, v in bids.items() if k in targets}, times)
     return ({} if problems else {t: float(bids[t]) for t in targets}), problems
 
 
@@ -346,8 +472,12 @@ def _reply_schema(tools: tuple[str, ...]) -> dict[str, Any]:
 
 
 def parse_reply(text: str, tools: tuple[str, ...] = TOOLS, say: bool = False, claim: bool = False,
-                layer: bool = False, bid: bool = False) -> tuple[str | None, dict[str, Any], list[str]]:
-    """(tool, parameters, problems). Never raises; no problems means it can be checked."""
+                layer: bool = False, bid: bool = False,
+                bid_for: list[str] | None = None,
+                bid_times: dict[str, dict[str, float]] | None = None) -> tuple[str | None, dict[str, Any], list[str]]:
+    """(tool, parameters, problems). Never raises; no problems means it can be checked. With `bid_for`, a bid is
+    needed: a number for each of those places."""
+    bid = bid or bool(bid_for)
     try:
         data = json.loads(text)
     except (ValueError, TypeError) as exc:
@@ -360,6 +490,13 @@ def parse_reply(text: str, tools: tuple[str, ...] = TOOLS, say: bool = False, cl
     if bid and BID in data and not (isinstance(offer, dict) and all(
             isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in offer.values())):
         problems.append("bid must be an object of place id -> number")
+    if bid_for:
+        if not isinstance(offer, dict):
+            problems.append('"bid" is needed now: for every place to watch, the seconds it would take you to get there')
+        else:
+            problems += [f"no bid for {t}" for t in bid_for if t not in offer]
+            problems += [f"{k!r} is not a place to watch" for k in offer if k not in bid_for]
+            problems += _bid_off_table(offer, bid_times)
     if layer and LAYER in data and data[LAYER] not in (0, *LAYERS_M):
         problems.append(f"layer_m must be 0 (none) or one of {list(LAYERS_M)}")
     mine = data.get(CLAIM)
@@ -431,8 +568,7 @@ def build_context(core: NavCore, belief: BeliefState, events: tuple[Event, ...],
     patrol: dict[str, Any] = {}
     if core.patrol:                               # the battery cost of every route, computed; and the patrol's book
         t = core.elapsed()
-        options = {k: ({**v, "battery_percent": round(leg_cost(mission, v["route_m"], v["time_s"]), 1)}
-                       if v.get("reachable") and "route_m" in v else v) for k, v in options.items()}
+        options = {k: _costed(mission, v) for k, v in options.items()}
         between = {k: ({**v, "battery_percent": round(leg_cost(mission, v["route_m"], v["time_s"]), 1)}
                        if v.get("reachable") else v) for k, v in between.items()}
         patrol = {"patrol_time_left_s": round(core.patrol_left()), "at_place": core._at,
@@ -586,7 +722,7 @@ def build_context(core: NavCore, belief: BeliefState, events: tuple[Event, ...],
                     for n, row in context["patrol"]["places"].items():
                         if n in mission.targets:
                             row["bids"] = {m: b[n] for m, b in bids.items() if n in b}
-                    if getattr(core, "rebid", False) or getattr(core, "bid_anytime", False):
+                    if getattr(core, "rebid", False) or getattr(core, "bid_anytime", False) or _bids_arrival(core):
                         context["patrol"]["bids_made_s_ago"] = core.bid_ages(core.now)
                     if core.bidding and getattr(core, "rebidding", False):
                         context["tools_now"] = []
@@ -601,9 +737,25 @@ def build_context(core: NavCore, belief: BeliefState, events: tuple[Event, ...],
                             f"The team is dividing the places before anyone takes off: {1 + len(core.bid_mates)} drones "
                             f"(you and {', '.join(core.bid_mates)}), {len(mission.targets)} places to watch "
                             f"({', '.join(mission.targets)}). First every drone bids, all at once: answer with "
-                            '"situation_assessment" and "bid" -- for each place to watch, how costly it would be for '
-                            "you to look after it (lower: you are better placed). No tool now: the claims come next, in "
-                            "turn, each drone seeing every bid.")
+                            '"situation_assessment" and "bid" -- for each place to watch, '
+                            + ("how many seconds it would take you to get there from your pad (lower: sooner). "
+                               if _bids_arrival(core) else
+                               "how costly it would be for you to look after it (lower: you are better placed). ")
+                            + "No tool now: the claims come next, in turn, each drone seeing every bid.")
+                        if _bids_from_table(core):    # on the pad no routes are shown: the times from it, for the bid
+                            context["bid_times_s"] = _bid_times(core, core.options(belief))
+                            context["opening"] += (" Each bid must be one of your times to that place in "
+                                                   "\"bid_times_s\", at the speed you would fly it.")
+                if (_bids_arrival(core) and not core.bidding and me.airborne
+                        and context["patrol"].get("at_place") in mission.targets):
+                    context["bid_now"] = (
+                        f"You are at {context['patrol']['at_place']}. Your reply must carry \"bid\": for every place "
+                        "to watch, how many seconds it would take you to get there from here, flown as you would fly "
+                        "it. Lower: sooner.")
+                    if _bids_from_table(core):
+                        context["bid_times_s"] = _bid_times(core, context["routes"]["from_here_to"])
+                        context["bid_now"] += (" Each bid must be one of your times to that place in \"bid_times_s\","
+                                               " at the speed you would fly it.")
                 if core.opening:
                     waited = [m for m in core.agree_order if m not in claims]
                     after = [m for m in core.team.mates_of if m not in core.agree_order]
@@ -708,9 +860,16 @@ class NavPolicy:
             self.system += WAIT_RULE
         if getattr(core, "agree", False):              # the team divides the places by claims (2026-11-26)
             self.system += AGREE_RULE
-            self.system += BID_RULE if getattr(core, "bid_round", False) else ""
+            self.system += ((BID_SECONDS_RULE if _bids_arrival(core) else BID_RULE)
+                            if getattr(core, "bid_round", False) else "")
             self.system += REBID_RULE if getattr(core, "bid_round", False) and getattr(core, "rebid", False) else ""
             self.system += BID_ANYTIME_RULE if _bids_anytime(core) else ""
+            self.system += BID_ARRIVAL_RULE if _bids_arrival(core) else ""
+        if getattr(core, "speed_table", False):        # every route at every speed (2026-11-28)
+            self.system += SPEED_TABLE_RULE
+            self.system += BID_TABLE_RULE if _bids_from_table(core) else ""
+        if getattr(core, "refusal_options", False):    # 2026-11-28
+            self.system += REFUSAL_RULE
         if getattr(core, "layers", False):             # cruising layers (2026-11-26): what they are, how to use them
             self.system += LAYERS_RULE + (LAYER_CLEAR_FIRST_RULE if getattr(core, "layer_clear_first", False) else "")
             self.system += LAYER_CLAIM_RULE if getattr(core, "agree", False) else ""
@@ -731,7 +890,7 @@ class NavPolicy:
         if getattr(core, "bidding", False):            # the bidding round: the model bids, and nothing flies
             return self._bid(belief, events, now)
         ahead = self._arrived(belief, events)
-        rule_choice = self.rule.choose(belief)
+        rule_choice = self._rule_choice(belief)
         if ahead is not None:
             context, messages = ahead["context"], ahead["messages"]
         else:
@@ -741,10 +900,12 @@ class NavPolicy:
         tokens: list[int] = []
         if core.patrol and self.silent >= SILENT_N:               # the model has gone: nobody is asked, the rule brings it home
             problems = [f"not asked: the model gave no reply {self.silent} times in a row"]
+        self._refused = []                         # each refused answer's problems, kept in the record (2026-11-28)
         for attempt in range(0 if problems else CORRECTIONS + 1):
             started = self._clock()
+            due = _bid_due(core, context)
             request = {"messages": messages, "schema": reply_schema(core.tools, self.team, getattr(core, "agree", False),
-                                                                    _claims_layer(core), _bids_anytime(core)),
+                                                                    _claims_layer(core), _bids_anytime(core), due),
                        "meta": {"rule_reply": reply_for(*rule_choice), "drone": belief.self_.vehicle_id}}
             if attempt == 0 and ahead is not None:              # answered already, and checked on arrival
                 self.silent = 0
@@ -761,7 +922,7 @@ class NavPolicy:
                 self.silent += 1
                 if core.patrol and self.silent >= SILENT_N:
                     core.end_early(f"the model gave no reply {self.silent} times in a row")
-                    rule_choice = self.rule.choose(belief)
+                    rule_choice = self._rule_choice(belief)
                 break
             self.silent = 0
             latencies.append(round(self._clock() - started, 3))
@@ -769,12 +930,17 @@ class NavPolicy:
                 tokens.append(request["meta"]["tokens"])
             replies.append(raw)
             tool, params, problems = parse_reply(raw, core.tools, self.team, getattr(core, "agree", False),
-                                                 _claims_layer(core), _bids_anytime(core))
+                                                 _claims_layer(core), _bids_anytime(core), due,
+                                                 context.get("bid_times_s") if due else None)
             if not problems:
                 problems = core.check(tool, params, belief)
+                note = refusal_note(core, tool, params, problems, belief) if problems else None
+                if note:
+                    problems = problems + [note]
             if not problems:
                 parsed = json.loads(raw)
                 break
+            self._refused.append(list(problems))
             if attempt < CORRECTIONS:
                 messages = messages + [{"role": "assistant", "content": str(raw)},
                                        {"role": "user", "content": "That answer cannot be used: " + "; ".join(problems)
@@ -794,7 +960,8 @@ class NavPolicy:
         self._ask_ahead(belief, starting=True)
         done = belief.self_.updated_at                  # later than `now` by the time waited for the answer
         unsent = core.say(parsed.get(SAY), done) if self.team else []
-        if _bids_anytime(core) and isinstance(parsed.get(BID), dict):   # a bid made when the model chose to (2026-11-27)
+        if (_bids_anytime(core) or _bid_due(core, context)) and isinstance(parsed.get(BID), dict):
+            # a bid made when the model chose to (--bid-anytime, 2026-11-27), or at a place reached (--bid-arrival)
             offer = {p: float(v) for p, v in parsed[BID].items() if p in core.mission.targets}
             if offer:
                 core.bid = {**(core.bid or {}), **offer}
@@ -846,7 +1013,7 @@ class NavPolicy:
             if isinstance(request["meta"].get("tokens"), int):
                 tokens.append(request["meta"]["tokens"])
             replies.append(raw)
-            bids, problems = parse_bid(raw, targets)
+            bids, problems = parse_bid(raw, targets, context.get("bid_times_s"))
             if not problems:
                 break
             if attempt < CORRECTIONS:
@@ -889,6 +1056,8 @@ class NavPolicy:
             if parsed:
                 entry.update(assessment=parsed.get("situation_assessment"), confidence=parsed.get("confidence"),
                              reason_code=parsed.get("reason_code"), plan=parsed.get("plan"))
+        if kind in ("corrected", "fallback") and getattr(self, "_refused", None):   # why each answer was refused
+            entry["refused"], self._refused = self._refused, []
         if kind != "bid" and getattr(self, "_made_bid", None):      # a bid changed in this reply (--bid-anytime)
             entry["bid"], self._made_bid = self._made_bid, None
         if kind == "bid":     # before the sink, which writes the entry out at once (item 34, 2026-11-27: added after it)
@@ -943,12 +1112,29 @@ class NavPolicy:
         context, rule_choice = self._as_arrived(belief, left_s, flying["speed_mps"] * left_s)
         messages = self._render(context)
         request = {"messages": messages, "schema": reply_schema(core.tools, self.team, getattr(core, "agree", False),
-                                                                _claims_layer(core), _bids_anytime(core)),
+                                                                _claims_layer(core), _bids_anytime(core),
+                                                                _bid_due(core, context)),
                    "meta": {"rule_reply": reply_for(*rule_choice), "drone": me.vehicle_id}}
         self._ahead = {"job": _Background(self.ask, request), "request": request, "context": context,
                        "messages": messages, "target": core.target, "asked_at": me.updated_at,
                        "arrive_at": me.updated_at + left_s, "started": self._clock(), "news": self._news(),
                        "claimed": core.claimed()}
+
+    def _rule_choice(self, belief: BeliefState) -> tuple[str, dict[str, Any]]:
+        """The rule's choice, the fallback while the model is asked. With `--book-flown-only` (2026-11-28) it is worked
+        out quietly: nothing reserved, nothing counted. It is checked again, and reserved, only if it is flown.
+
+        Why: in 85055 the rule's choice, worked out before every ask, was RESERVED on the board and stayed there while
+        the model chose something else or held; teammates were kept clear of it as if it were flown. 139 of the 316
+        "nothing to P is clear at any speed or height" blamed a teammate standing still, more than 10 m off the path."""
+        core = self.core
+        if not getattr(core, "book_flown_only", False) or core.team is None:
+            return self.rule.choose(belief)
+        was, core.team.quiet = core.team.quiet, True
+        try:
+            return self.rule.choose(belief)
+        finally:
+            core.team.quiet = was
 
     def _as_arrived(self, belief: BeliefState, left_s: float,
                     left_m: float) -> tuple[dict[str, Any], tuple[str, dict[str, Any]]]:
@@ -1016,7 +1202,10 @@ class NavPolicy:
         except Exception as exc:
             reply, why = None, why or f"no reply: {exc!r}"
         latency = round(self._clock() - a["started"], 3)
-        tool, params, problems = (None, {}, []) if reply is None else parse_reply(reply, core.tools, self.team)
+        tool, params, problems = (None, {}, []) if reply is None else parse_reply(
+            reply, core.tools, self.team, getattr(core, "agree", False), _claims_layer(core), _bids_anytime(core),
+            _bid_due(core, a["context"]),
+            a["context"].get("bid_times_s") if _bid_due(core, a["context"]) else None)
         if why is None and not problems:
             chose = params.get("target") if tool == "go_to" else None
             holder = core.claimed().get(chose) if isinstance(chose, str) else None

@@ -347,7 +347,9 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
                          show_blocked: bool = False, prompt_order: str = "sorted", blocked_at: str = "now",
                          wait_tool: bool = False, share_plans: bool = False, agree: bool = False,
                          layers: bool = False, layer_clear_first: bool = False, bid: bool = False,
-                         rebid: bool = False, bid_anytime: bool = False) -> TeamRun:
+                         rebid: bool = False, bid_anytime: bool = False, bid_arrival: bool = False,
+                         speed_table: bool = False, bid_from_table: bool = False,
+                         refusal_options: bool = False, book_flown_only: bool = False) -> TeamRun:
     if policy not in ("rule", "llm"):
         raise ValueError("policy is 'rule' or 'llm'")
     if (policy == "llm") != (ask is not None):
@@ -368,6 +370,10 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
         raise ValueError("bidding again follows the bidding round: rebid needs bid")
     if bid_anytime and not bid:
         raise ValueError("a bid changed at any time follows the bidding round: bid_anytime needs bid")
+    if bid_arrival and not bid:
+        raise ValueError("a bid at each place reached follows the bidding round: bid_arrival needs bid")
+    if bid_from_table and not (bid_arrival and speed_table):
+        raise ValueError("a bid from the speed table needs both: bid_from_table needs bid_arrival and speed_table")
     names = team_drones(drones) if isinstance(drones, int) else sorted(drones)
     if not 0 <= cars <= 2:
         raise ValueError("a team has 0 to 2 cars")
@@ -419,6 +425,11 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
         core.bid_round = bid
         core.rebid = rebid
         core.bid_anytime = bid_anytime
+        core.bid_arrival = bid_arrival
+        core.speed_table = speed_table
+        core.bid_from_table = bid_from_table
+        core.refusal_options = refusal_options
+        core.book_flown_only = book_flown_only
         core.bid_mates = [m for m in names if m != d]
         core.layers = layers
         core.layer_clear_first = layers and layer_clear_first

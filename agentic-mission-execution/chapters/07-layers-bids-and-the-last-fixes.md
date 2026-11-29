@@ -2,7 +2,7 @@
 
 *2026-11-26 to 11-27.* Layers on every start, the clear-at-layer display, bids, the pad area (v19), the battery estimate (v20), the long wait home, and prompts cut by a full context (v21).
 
-[< 6. Cutting the wasted asks](06-cutting-the-wasted-asks.md) · [Account](../README.md)
+[< 6. Cutting the wasted asks](06-cutting-the-wasted-asks.md) · [Account](../README.md) · [8. Bids from the table, the refusal note and phantom bookings >](08-bids-from-the-table-and-phantom-bookings.md)
 
 ---
 
@@ -140,4 +140,4 @@ started 22:47, landed 01:51 (`results/nav-team-mock-20261127-225001-*`).
 
 ---
 
-[< 6. Cutting the wasted asks](06-cutting-the-wasted-asks.md) · [Account](../README.md)
+[< 6. Cutting the wasted asks](06-cutting-the-wasted-asks.md) · [Account](../README.md) · [8. Bids from the table, the refusal note and phantom bookings >](08-bids-from-the-table-and-phantom-bookings.md)
