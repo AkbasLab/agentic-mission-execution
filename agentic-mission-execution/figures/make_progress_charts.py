@@ -26,8 +26,10 @@ THEMES = {
     "dark": dict(surface="#1a1a19", ink="#f0efec", ink2="#c3c2b7", muted="#898781", grid="#2c2c2a", axis="#383835",
                  blue="#3987e5", red="#e66767", band="#242422"),
 }
-W, H = 960, 360
-L, R, T, B = 58, 18, 92, 44          # plot margins
+W, H = 960, 480
+L, R, T, B = 80, 22, 118, 58         # plot margins
+TEXT = 1.4                            # every label drawn this much larger: the charts sit full width on GitHub
+                                      # (2026-11-29: at 1.0 they read too small)
 FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
 
 
@@ -61,7 +63,7 @@ class Svg:
         self.parts.append(s)
 
     def text(self, x, y, s, size=12, fill=None, anchor="start", weight="normal"):
-        self.add(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" fill="{fill or self.th["ink2"]}" '
+        self.add(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size * TEXT:.1f}" fill="{fill or self.th["ink2"]}" '
                  f'text-anchor="{anchor}" font-weight="{weight}">{escape(s)}</text>')
 
     def line(self, x1, y1, x2, y2, stroke, width=1, dash=None):
@@ -69,11 +71,11 @@ class Svg:
         self.add(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{stroke}" '
                  f'stroke-width="{width}"{d}/>')
 
-    def dot(self, x, y, fill, tip, r=5.5):
+    def dot(self, x, y, fill, tip, r=7.5):
         self.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{fill}" stroke="{self.th["surface"]}" '
                  f'stroke-width="2"><title>{escape(tip)}</title></circle>')
 
-    def cross(self, x, y, fill, tip, s=6):
+    def cross(self, x, y, fill, tip, s=8):
         p = (f"M{x - s},{y - s} L{x + s},{y + s} M{x + s},{y - s} L{x - s},{y + s}")
         self.add(f'<g><title>{escape(tip)}</title><path d="{p}" stroke="{self.th["surface"]}" stroke-width="6" '
                  f'stroke-linecap="round"/><path d="{p}" stroke="{fill}" stroke-width="3" stroke-linecap="round"/></g>')
@@ -84,8 +86,8 @@ class Svg:
                 f'font-family="{FONT}" role="img" aria-label="{escape(title)}">'
                 f'<title>{escape(title)}</title>'
                 f'<rect width="{W}" height="{self.h}" rx="10" fill="{th["surface"]}"/>'
-                f'<text x="20" y="34" font-size="18" font-weight="700" fill="{th["ink"]}">{escape(title)}</text>'
-                f'<text x="20" y="58" font-size="13" fill="{th["ink2"]}">{escape(sub)}</text>')
+                f'<text x="24" y="44" font-size="26" font-weight="700" fill="{th["ink"]}">{escape(title)}</text>'
+                f'<text x="24" y="74" font-size="17" fill="{th["ink2"]}">{escape(sub)}</text>')
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(head + "".join(self.parts) + "</svg>\n")
 
@@ -131,8 +133,8 @@ def legend(svg, x, y, items):
             svg.line(x - 4, y - 4, x + 14, y - 4, colour, 1.4, "6 4")
         else:
             svg.cross(x + 6, y - 4, colour, label, 5)
-        svg.text(x + 17, y, label, 12, svg.th["ink2"])
-        x += 30 + 7.5 * len(label)
+        svg.text(x + 18, y, label, 12, svg.th["ink2"])
+        x += 44 + 7.6 * TEXT * len(label)
 
 
 def tip(r, extra=""):
@@ -174,9 +176,10 @@ def visits(rs, th, out):
              (next(i for i, r in enumerate(sel) if "static-first" in r["label"]), "prompt reordered"),
              (next(i for i, r in enumerate(sel) if "layers" in r["label"]), "cruising layers"),
              (next(i for i, r in enumerate(sel) if r["label"].endswith("-bid")), "bids")]
-    for i, label in notes:
-        svg.line(x(i), y(sel[i]["visits"]) + 9, x(i), y(sel[i]["visits"]) + 26, th["muted"])
-        svg.text(x(i), y(sel[i]["visits"]) + 40, label, 12, th["ink2"], "middle")
+    for k, (i, label) in enumerate(notes):                  # along the top, two rows, a line down to the run
+        ty = T + 16 + 24 * (k % 2)
+        svg.line(x(i), ty + 6, x(i), y(sel[i]["visits"]) - 10, th["muted"], 1, "3 3")
+        svg.text(x(i), ty, label, 12, th["ink2"], "middle")
     legend(svg, L + 6, H - B + 30, [("dot", "MET", th["blue"]), ("cross", "NOT MET", th["red"])])
     svg.text(W - R, H - B + 30, f"{len(sel)} runs, four drones, the model's 10 s per answer paid in mission time", 12,
              th["muted"], "end")
@@ -221,7 +224,7 @@ def apart(rs, th, out):
     svg.text(x(w) + 12, y(rs[w]["apart"]) + 4, f"{rs[w]['apart']:.2f} m: the guardian's own way home (fixed in v14)",
              12, th["ink"])
     v19 = next(i for i, r in enumerate(rs) if r["ver"] >= 19)
-    svg.text(W - R - 4, y(1.75), "since v19 (home over the pad, then straight down): 3.95 m or more", 12,
+    svg.text(W - R - 4, y(3.72), "since v19: 3.95 m or more", 12,
              th["ink2"], "end")
     legend(svg, L + 6, H - B + 30, [("dash", "4 m: two drones over neighbouring pads", th["ink2"])])
     svg.text(W - R, H - B + 30, f"{len(rs)} four-hour runs, oldest to newest; bands: frozen version", 12,
@@ -268,30 +271,30 @@ def first_stretch():
 
 
 def first(rows, th, out):
-    h = 150 + 58 * len(rows)
+    h = 170 + 68 * len(rows)
     svg = Svg(th, h)
     left, right = 230, W - 260
     top = T + 6
     most = max(r["visits"] for r in rows)
     scale = lambda v: left + (right - left) * v / (most * 1.08)
     for v in range(0, int(most * 1.08), 200):
-        svg.line(scale(v), top - 6, scale(v), h - 66, th["grid"])
-        svg.text(scale(v), h - 50, f"{v:,}", 11, th["muted"], "middle")
+        svg.line(scale(v), top - 6, scale(v), h - 76, th["grid"])
+        svg.text(scale(v), h - 54, f"{v:,}", 11, th["muted"], "middle")
     for k, r in enumerate(rows):
-        yc = top + 22 + 58 * k
+        yc = top + 26 + 68 * k
         colour = th["blue"] if r["fixed"] else th["muted"]
-        svg.text(left - 14, yc - 2, r["name"], 14, th["ink"], "end", "600")
-        svg.text(left - 14, yc + 15, f"job {r['job']}", 11, th["muted"], "end")
-        svg.add(f'<rect x="{left}" y="{yc - 14:.1f}" width="{scale(r["visits"]) - left:.1f}" height="26" rx="4" '
+        svg.text(left - 14, yc - 4, r["name"], 14, th["ink"], "end", "600")
+        svg.text(left - 14, yc + 18, f"job {r['job']}", 11, th["muted"], "end")
+        svg.add(f'<rect x="{left}" y="{yc - 16:.1f}" width="{scale(r["visits"]) - left:.1f}" height="32" rx="4" '
                 f'fill="{colour}"><title>{r["name"]} ({r["job"]}): {r["visits"]} visits, {r["corrected"]:.1f} % '
                 f'corrected, {r["holds"]} holds in the first {CUT_S:,.0f} s</title></rect>')
-        svg.text(scale(r["visits"]) + 10, yc + 5, f"{r['visits']:,}", 15, th["ink"], "start", "700")
-        svg.text(right + 70, yc - 2, f"{r['corrected']:.1f} % corrected", 12, th["ink2"])
-        svg.text(right + 70, yc + 15, f"{r['holds']} holds", 12, th["ink2"])
-    svg.add(f'<rect x="{W - 330}" y="{h - 28}" width="12" height="12" rx="2" fill="{th["muted"]}"/>')
-    svg.text(W - 312, h - 18, "with the booking bug", 12, th["ink2"])
-    svg.add(f'<rect x="{W - 170}" y="{h - 28}" width="12" height="12" rx="2" fill="{th["blue"]}"/>')
-    svg.text(W - 152, h - 18, "booking bug fixed", 12, th["ink2"])
+        svg.text(scale(r["visits"]) + 10, yc + 7, f"{r['visits']:,}", 15, th["ink"], "start", "700")
+        svg.text(right + 70, yc - 4, f"{r['corrected']:.1f} % corrected", 12, th["ink2"])
+        svg.text(right + 70, yc + 18, f"{r['holds']} holds", 12, th["ink2"])
+    svg.add(f'<rect x="{W - 470}" y="{h - 30}" width="15" height="15" rx="2" fill="{th["muted"]}"/>')
+    svg.text(W - 448, h - 17, "with the booking bug", 12, th["ink2"])
+    svg.add(f'<rect x="{W - 222}" y="{h - 30}" width="15" height="15" rx="2" fill="{th["blue"]}"/>')
+    svg.text(W - 200, h - 17, "booking bug fixed", 12, th["ink2"])
     best = max(rows, key=lambda r: r["visits"])
     second = max(r["visits"] for r in rows if r is not best)
     svg.save(out, f"The first {CUT_S:,.0f} s: {best['name'].lower()} visits {100 * (best['visits'] / second - 1):.0f} % more",
