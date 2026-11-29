@@ -71,7 +71,7 @@ the full story, in date order, is in the [chapters](README.md#the-story-chapter-
 17. **Told what is clear, the model takes it; given only a table, it flies flat out.** With bids taken from the route
     table the drones flew almost every leg at 8 m/s and held 722 times (85095, 878 visits); told, when refused, which
     speeds and heights were clear, they used 5 and 3 m/s again and made the most visits of any run that pays the model's thinking time (85055, 1,361).
-    With the booking fix as well, the first 6,000 s gave 775 visits, 43 % more than any other setting (85151).
+    With the booking fix as well, the first 6,000 s gave 772 visits, 43 % more than any other setting (85151).
 
 ## Known limits
 

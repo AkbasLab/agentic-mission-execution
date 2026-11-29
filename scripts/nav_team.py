@@ -255,7 +255,7 @@ def cut_summary(run: Any, places: dict, mission: Any, floor_m: float, cut_s: flo
     longest wait to the cut, how the answers went, and the lowest battery. The full patrol's MET does not apply: the
     drones are stopped in the air, mid-patrol, on purpose. Why: a four-hour patrol takes five hours to fly; its first
     6,000 s already show how a change does, so a change is tried on the cut and only a winner flies the full patrol."""
-    paths = {d: [tuple(p) for p in e["path"]] for d, e in run.each.items() if e.get("kind") != "car"}
+    paths = {d: [tuple(p) for p in e["path"] if p[0] <= cut_s] for d, e in run.each.items() if e.get("kind") != "car"}
     visits = team_visits(replace(mission, patrol_s=cut_s), places, paths, floor_m)
     kinds: dict[str, int] = {}
     lowest = None

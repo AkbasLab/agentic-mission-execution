@@ -96,7 +96,12 @@ flowchart LR
 | No two drones nearer than 3.9 m | v19 on, 2026-11-27 | Home over the pad, then straight down its own column |
 | Most visits with thinking time paid | 85055, 2026-11-28 | **MET**: 1,361 visits, told what is clear when a route is refused |
 | A bug of ours behind most corrections | 85107 / 85145, 2026-11-28 | Fixed: corrections 44.7 % → 15.6 % over the first 1,100 s |
-| **The best setting yet** | 85151, 2026-11-29 | **775 visits in the first 6,000 s, 43 % more than any other**: the refusal note with the booking fix |
+| **The best setting yet** | 85151, 2026-11-29 | **772 visits in the first 6,000 s, 43 % more than any other**: the refusal note with the booking fix |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/first6000-dark.svg">
+  <img alt="Team visits in the first 6,000 s of five settings: the refusal note with the booking fix 772, the next best 540" src="agentic-mission-execution/figures/first6000-light.svg" width="100%">
+</picture>
 
 <details>
 <summary><b>The latest comparison: the first 6,000 s of five settings (2026-11-28/29)</b></summary>
@@ -109,7 +114,7 @@ flowchart LR
 | 85145, arrival bids, fixed | 532 | 1,114 s | 17.0 % | 0.7 % | 112 | 21.4 % |
 | 85055, refusal note, with the bug | 540 | 1,181 s | 36.2 % | 5.5 % | 167 | 21.4 % |
 | 85095, table bids only, with the bug | 380 | 722 s | 43.4 % | 1.5 % | 292 | 21.2 % |
-| **85151, refusal note, fixed** | **775** | 911 s | 19.8 % | 3.5 % | **75** | 20.7 % |
+| **85151, refusal note, fixed** | **772** | 911 s | 19.8 % | 3.5 % | **75** | 20.7 % |
 
 The booking fix and the refusal note together give 43 % more visits than any other setting, with half the holds;
 this is the setting carried forward to other towns and to the live runs. One run each, so a few percent is not a
@@ -122,40 +127,29 @@ measured effect; 43 % is not one of those. The story is in
 
 Every four-hour run in which the model flew the team, oldest to newest (runs stopped early on purpose are left out).
 
-<table>
-<tr>
-<td width="50%">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/battery-dark.svg">
-  <img alt="Lowest battery in every four-hour model run, against the 20 % reserve" src="agentic-mission-execution/figures/battery-light.svg" width="100%">
-</picture>
-</td>
-<td width="50%">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/met-dark.svg">
-  <img alt="Runs MET by frozen version" src="agentic-mission-execution/figures/met-light.svg" width="100%">
-</picture>
-</td>
-</tr>
-<tr>
-<td width="50%">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/visits-dark.svg">
   <img alt="Team visits in four hours, four drones, thinking time paid" src="agentic-mission-execution/figures/visits-light.svg" width="100%">
 </picture>
-</td>
-<td width="50%">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/battery-dark.svg">
+  <img alt="Lowest battery in every four-hour model run, against the 20 % reserve" src="agentic-mission-execution/figures/battery-light.svg" width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/met-dark.svg">
+  <img alt="Runs MET by frozen version" src="agentic-mission-execution/figures/met-light.svg" width="100%">
+</picture>
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/apart-dark.svg">
   <img alt="The closest two drones came in each run" src="agentic-mission-execution/figures/apart-light.svg" width="100%">
 </picture>
-</td>
-</tr>
-</table>
 
 Drawn from the run records by [`make_progress_charts.py`](agentic-mission-execution/figures/make_progress_charts.py)
-(standard library only). Two v21 runs were NOT MET by a GPU card that failed on Vega, not by the flying
-(85035, 85107).
+(standard library only), and redrawn whenever runs are added. Two v21 runs were NOT MET by a GPU card that
+failed on Vega, not by the flying (85035, 85107).
 
 ### What the runs found
 
@@ -174,14 +168,14 @@ The flying code is frozen; every change is a numbered version with its reason in
 
 | | Chapter | Dates | What changed |
 |---|---|---|---|
-| 1 | [The map and the first flights](agentic-mission-execution/chapters/01-the-map-and-the-first-flights.md) | 11-11&nbsp;to&nbsp;11-14 | The town as a map, routes clear of it, the first live flights, the speed test (**v7-v9**) |
-| 2 | [The model flies the mission](agentic-mission-execution/chapters/02-the-model-flies-the-mission.md) | 11-14&nbsp;to&nbsp;11-15 | One drone, the 70B choosing every step, four hours live in CarlaAir (**v10**) |
-| 3 | [A team given one mission](agentic-mission-execution/chapters/03-a-team-given-one-mission.md) | 11-15&nbsp;to&nbsp;11-17 | Several drones, a team radio, keeping apart (**v11, v12**) |
-| 4 | [Command's orders](agentic-mission-execution/chapters/04-commands-orders.md) | 11-18&nbsp;to&nbsp;11-20 | Orders that arrive mid-mission, and the model finishing early |
-| 5 | [Four-hour team patrols](agentic-mission-execution/chapters/05-four-hour-team-patrols.md) | 11-20&nbsp;to&nbsp;11-23 | Battery margins, a 1.74 m near-miss, thinking time paid, a server per drone (**v13-v16**) |
-| 6 | [Cutting the wasted asks](agentic-mission-execution/chapters/06-cutting-the-wasted-asks.md) | 11-25&nbsp;to&nbsp;11-26 | Blocked routes shown, prompt order, shared plans, cruising layers (**v18**) |
-| 7 | [Layers, bids and the last fixes](agentic-mission-execution/chapters/07-layers-bids-and-the-last-fixes.md) | 11-26&nbsp;to&nbsp;11-27 | Bids, the pad area, the battery estimate, a 16k context (**v19-v21**) |
-| 8 | [Bids from the table and phantom bookings](agentic-mission-execution/chapters/08-bids-from-the-table-and-phantom-bookings.md) | 11-28&nbsp;to&nbsp;11-29 | The refusal note, a booking bug and its fix, short runs cut at 6,000 s: the best setting yet (85151) |
+| 1 | [The map and the first flights](agentic-mission-execution/chapters/01-the-map-and-the-first-flights.md) | Nov&nbsp;11–14 | The town as a map, routes clear of it, the first live flights, the speed test (**v7-v9**) |
+| 2 | [The model flies the mission](agentic-mission-execution/chapters/02-the-model-flies-the-mission.md) | Nov&nbsp;14–15 | One drone, the 70B choosing every step, four hours live in CarlaAir (**v10**) |
+| 3 | [A team given one mission](agentic-mission-execution/chapters/03-a-team-given-one-mission.md) | Nov&nbsp;15–17 | Several drones, a team radio, keeping apart (**v11, v12**) |
+| 4 | [Command's orders](agentic-mission-execution/chapters/04-commands-orders.md) | Nov&nbsp;18–20 | Orders that arrive mid-mission, and the model finishing early |
+| 5 | [Four-hour team patrols](agentic-mission-execution/chapters/05-four-hour-team-patrols.md) | Nov&nbsp;20–23 | Battery margins, a 1.74 m near-miss, thinking time paid, a server per drone (**v13-v16**) |
+| 6 | [Cutting the wasted asks](agentic-mission-execution/chapters/06-cutting-the-wasted-asks.md) | Nov&nbsp;25–26 | Blocked routes shown, prompt order, shared plans, cruising layers (**v18**) |
+| 7 | [Layers, bids and the last fixes](agentic-mission-execution/chapters/07-layers-bids-and-the-last-fixes.md) | Nov&nbsp;26–27 | Bids, the pad area, the battery estimate, a 16k context (**v19-v21**) |
+| 8 | [Bids from the table and phantom bookings](agentic-mission-execution/chapters/08-bids-from-the-table-and-phantom-bookings.md) | Nov&nbsp;28–29 | The refusal note, a booking bug and its fix, short runs cut at 6,000 s: the best setting yet (85151) |
 
 Every version, what prompted it and its commit: [`VERSIONS.md`](agentic-mission-execution/VERSIONS.md).
 

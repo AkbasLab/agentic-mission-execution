@@ -8,6 +8,7 @@ into this folder:
   visits-{light,dark}.svg    team visits of the four-drone runs that pay the model's thinking time
   met-{light,dark}.svg       how many runs were MET, by frozen version
   apart-{light,dark}.svg     the closest two drones came in each run
+  first6000-{light,dark}.svg the first 6,000 s of the settings compared in chapter 8
 Colours: the reference data-viz palette (blue series, red with a cross for NOT MET), checked for colour-blindness.
 """
 import glob
@@ -160,10 +161,12 @@ def battery(rs, th, out):
 
 def visits(rs, th, out):
     sel = [r for r in rs if r["drones"] == 4 and r["paid"]]
-    svg, y = Svg(th), scaler(550, 1080)
+    lo = min(r["visits"] for r in sel) // 100 * 100 - 50          # the scale fits every run (85055: 1,361)
+    hi = (max(r["visits"] for r in sel) // 100 + 1) * 100 + 40
+    svg, y = Svg(th), scaler(lo, hi)
     x, step = xpos(len(sel))
     bands(svg, sel, x, step)
-    yaxis(svg, [600, 700, 800, 900, 1000], y, lambda v: f"{v:,}")
+    yaxis(svg, list(range((lo // 200 + 1) * 200, hi, 200)), y, lambda v: f"{v:,}")
     svg.add(path([(x(i), y(r["visits"])) for i, r in enumerate(sel)], th["blue"], 2.5))
     for i, r in enumerate(sel):
         (svg.dot if r["met"] else svg.cross)(x(i), y(r["visits"]), th["blue"] if r["met"] else th["red"], tip(r))
@@ -227,11 +230,81 @@ def apart(rs, th, out):
              "Drones in the air are routed 10 m apart; lower is a closer pass between two of them")
 
 
+CUT_S = 6000.0
+ARRIVED_M = 2.5          # agentic_nav/nav_core.py: within this of a place on the ground plane, and at least
+FLOOR_M = 5.0            # half a metre under the floor height up: a visit (as agentic_nav/nav_team_flight.team_visits)
+SETTINGS = [             # the runs compared over their first 6,000 s (chapter 8), oldest first
+    ("20261128-025050", "84920", "Arrival bids", False),
+    ("20261128-174607", "85095", "Bids from the table", False),
+    ("20261128-125806", "85055", "Refusal note", False),
+    ("20261128-223324", "85145", "Arrival bids + fix", True),
+    ("20261129-004318", "85151", "Refusal note + fix", True),
+]
+
+
+def first_stretch():
+    """Visits, corrections and holds in each compared run's first CUT_S seconds, from its record."""
+    out = []
+    for stamp, job, name, fixed in SETTINGS:
+        f = glob.glob(os.path.join(RESULTS, f"nav-team-mock-{stamp}-*.jsonl.gz"))[0]
+        r = json.loads(gzip.open(f, "rt", encoding="utf-8").readline())
+        places = [(p["x"], p["y"]) for k, p in r["places"].items() if k in r["visits"]]
+        visits = 0
+        for e in r["each"].values():
+            for px, py in places:
+                inside = False
+                for t, x, y, alt in e["path"]:
+                    if t > CUT_S:
+                        break
+                    here = ((x - px) ** 2 + (y - py) ** 2) ** 0.5 <= ARRIVED_M and alt >= FLOOR_M - 0.5
+                    visits += here and not inside
+                    inside = here
+        asks = [x for e in r["each"].values() for x in e["decisions"]["log"]
+                if x.get("at", 0) <= CUT_S and x["kind"] in ("llm", "corrected", "fallback", "bid")]
+        out.append(dict(job=job, name=name, fixed=fixed, visits=visits,
+                        corrected=100 * sum(x["kind"] == "corrected" for x in asks) / len(asks),
+                        holds=sum(x.get("tool") == "hold" for x in asks)))
+    return out
+
+
+def first(rows, th, out):
+    h = 150 + 58 * len(rows)
+    svg = Svg(th, h)
+    left, right = 230, W - 260
+    top = T + 6
+    most = max(r["visits"] for r in rows)
+    scale = lambda v: left + (right - left) * v / (most * 1.08)
+    for v in range(0, int(most * 1.08), 200):
+        svg.line(scale(v), top - 6, scale(v), h - 66, th["grid"])
+        svg.text(scale(v), h - 50, f"{v:,}", 11, th["muted"], "middle")
+    for k, r in enumerate(rows):
+        yc = top + 22 + 58 * k
+        colour = th["blue"] if r["fixed"] else th["muted"]
+        svg.text(left - 14, yc - 2, r["name"], 14, th["ink"], "end", "600")
+        svg.text(left - 14, yc + 15, f"job {r['job']}", 11, th["muted"], "end")
+        svg.add(f'<rect x="{left}" y="{yc - 14:.1f}" width="{scale(r["visits"]) - left:.1f}" height="26" rx="4" '
+                f'fill="{colour}"><title>{r["name"]} ({r["job"]}): {r["visits"]} visits, {r["corrected"]:.1f} % '
+                f'corrected, {r["holds"]} holds in the first {CUT_S:,.0f} s</title></rect>')
+        svg.text(scale(r["visits"]) + 10, yc + 5, f"{r['visits']:,}", 15, th["ink"], "start", "700")
+        svg.text(right + 70, yc - 2, f"{r['corrected']:.1f} % corrected", 12, th["ink2"])
+        svg.text(right + 70, yc + 15, f"{r['holds']} holds", 12, th["ink2"])
+    svg.add(f'<rect x="{W - 330}" y="{h - 28}" width="12" height="12" rx="2" fill="{th["muted"]}"/>')
+    svg.text(W - 312, h - 18, "with the booking bug", 12, th["ink2"])
+    svg.add(f'<rect x="{W - 170}" y="{h - 28}" width="12" height="12" rx="2" fill="{th["blue"]}"/>')
+    svg.text(W - 152, h - 18, "booking bug fixed", 12, th["ink2"])
+    best = max(rows, key=lambda r: r["visits"])
+    second = max(r["visits"] for r in rows if r is not best)
+    svg.save(out, f"The first {CUT_S:,.0f} s: {best['name'].lower()} visits {100 * (best['visits'] / second - 1):.0f} % more",
+             "Team visits in each setting's first 6,000 s, four drones, start 2, freeze v21; corrections and holds at right")
+
+
 if __name__ == "__main__":
-    all_runs = runs()
+    all_runs, stretch = runs(), first_stretch()
+    print([(r['job'], r['visits']) for r in stretch])
     for name, theme in THEMES.items():
         battery(all_runs, theme, os.path.join(HERE, f"battery-{name}.svg"))
         visits(all_runs, theme, os.path.join(HERE, f"visits-{name}.svg"))
         met(all_runs, theme, os.path.join(HERE, f"met-{name}.svg"))
         apart(all_runs, theme, os.path.join(HERE, f"apart-{name}.svg"))
+        first(stretch, theme, os.path.join(HERE, f"first6000-{name}.svg"))
     print(len(all_runs), "runs")

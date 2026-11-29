@@ -2,7 +2,7 @@
 
 *2026-11-28 to 11-29.* Bids in seconds, bids taken from the route table, a note of what is clear when a route is
 refused, a bug that reserved routes no drone flew, and short runs to test a change in two hours instead of five.
-The best setting yet: the refusal note with the fix, 775 visits in the first 6,000 s (85151).
+The best setting yet: the refusal note with the fix, 772 visits in the first 6,000 s (85151).
 
 [< 7. Layers, bids and the last fixes](07-layers-bids-and-the-last-fixes.md) · [Account](../README.md)
 
@@ -65,10 +65,15 @@ lowest battery); the full patrol's MET does not apply. **85145** flew 84920's se
 | 85145, arrival bids, fixed | 532 | 1,114 s | 17.0 % | 0.7 % | 112 | 21.4 % |
 | 85055, refusal note, with the bug | 540 | 1,181 s | 36.2 % | 5.5 % | 167 | 21.4 % |
 | 85095, table bids only, with the bug | 380 | 722 s | 43.4 % | 1.5 % | 292 | 21.2 % |
-| **85151, refusal note, fixed** | **775** | 911 s | 19.8 % | 3.5 % | **75** | 20.7 % |
+| **85151, refusal note, fixed** | **772** | 911 s | 19.8 % | 3.5 % | **75** | 20.7 % |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../figures/first6000-dark.svg">
+  <img alt="Team visits in the first 6,000 s of the five settings" src="../figures/first6000-light.svg" width="100%">
+</picture>
 
 - **The fix helps either setting**: more visits and fewer corrections and holds than the same setting with the bug.
-- **With the refusal note it helps most.** The note and the fix each gave 530-540 visits; together, 775 -- 43 %
+- **With the refusal note it helps most.** The note and the fix each gave 530-540 visits; together, 772 -- 43 %
   more than any other setting -- with half the holds, and the longest wait down from 1,181 s to 911 s. Its cost:
   rule fallbacks of 3.5 % against under 1 % with arrival bids, and the tightest battery margin (20.66 %, above the
   20 % reserve, within the 20.3-21.3 % of every MET run since v20).
