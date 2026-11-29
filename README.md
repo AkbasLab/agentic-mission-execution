@@ -11,6 +11,7 @@ facts, never from a plan written in code. The simulator is [CarlaAir](https://gi
 |---|---|
 | Watch it fly | [The two videos](#watch-it-fly) |
 | See the progress at a glance | [The charts](#progress-run-by-run) |
+| See the operations dashboard | [The dashboard](#the-dashboard): a mission live on the map, in any exported town |
 | Read what we found | [`FINDINGS.md`](agentic-mission-execution/FINDINGS.md): 15 findings, the surprising first |
 | See every run and its result | [`RUNS.md`](agentic-mission-execution/results/RUNS.md): every run in one table |
 | See every version and what it fixed | [`VERSIONS.md`](agentic-mission-execution/VERSIONS.md): v7 to v21 |
@@ -38,6 +39,42 @@ Record: <a href="agentic-mission-execution/results/nav-agent-airsim-20261114-192
 </td>
 </tr>
 </table>
+
+## The dashboard
+
+`scripts/top_view.py` is the operations dashboard, in the browser. It follows the newest team mission as its record
+is written -- on the laptop, or on Vega over an SSH key login -- and puts it on the town's exported map: buildings,
+trees, poles, lights and roads; the patrol places, coloured by the time since a visit; each drone's tracks, battery
+and next choice; and every message between the agents. Any exported town (Town01 to Town05, Town10HD) can be shown,
+and any recent record picked again. With CarlaAir running it also shows the live drones (AirSim) and the cars and
+traffic signals (CARLA). It only reads: it sends no command.
+
+    python scripts/top_view.py --offline --vega <user>@<vega-login> --vega-key <key>   # then open http://127.0.0.1:8765
+
+<a href="docs/dashboard/live-town10hd.png"><img src="docs/dashboard/live-town10hd.png" alt="The dashboard following a four-drone team live on Vega, Town10HD: tracks, patrol places by time since a visit, messages" width="100%"></a>
+<br>A four-drone team followed live from Vega two hours into its patrol (freeze v16, 2026-11-25): P09, unvisited for
+over ten minutes, is red, and P12 and P13, close to it, amber; on the right, drones holding at a place to keep clear
+of a teammate say so to the team.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="docs/dashboard/town04.png"><img src="docs/dashboard/town04.png" alt="The dashboard showing Town04" width="100%"></a>
+<br>The same mission with the map set to Town04, exported from CarlaAir.
+</td>
+<td width="50%" valign="top">
+<a href="docs/dashboard/town05.png"><img src="docs/dashboard/town05.png" alt="The dashboard showing Town05" width="100%"></a>
+<br>And Town05: every exported town can be opened, ready for missions beyond Town10HD.
+</td>
+</tr>
+</table>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/dashboard/four-hours-dark.png">
+  <img alt="The dashboard on a finished four-hour run: 1,957 decisions, 1,830 messages, 1,361 visits, every track" src="docs/dashboard/four-hours-light.png" width="100%">
+</picture>
+<br>A finished four-hour run opened again (freeze v21, 2026-11-28, MET): 1,957 decisions, 1,830 messages and 1,361
+visits, every route flown drawn on the map; the page follows the reader's light or dark theme.
 
 ## Progress, run by run
 

@@ -208,7 +208,7 @@
   <div class="tile"><span class="k">Cars</span><span class="v" id="m-cars">0</span></div>
   <div class="tile"><span class="k">Decisions</span><span class="v" id="m-decisions">0</span></div>
   <div class="tile"><span class="k">Messages</span><span class="v" id="m-messages">0</span></div>
-  <div class="tile"><span class="k">Lowest battery</span><span class="v" id="m-lowbat">–</span></div>
+  <div class="tile"><span class="k">Lowest battery now</span><span class="v" id="m-lowbat">–</span></div>
   <div class="tile"><span class="k">Longest unvisited</span><span class="v" id="m-stale">–</span></div>
   <div class="spacer"></div>
   <div class="tile"><span class="k">Map</span>
@@ -752,7 +752,8 @@ function showMission() {
   where.className = "where" + (d.source === "vega" ? " vega" : "") + (d.running ? " running" : "");
   let text = "no mission";
   if (d.source === "vega") {
-    const run = (d.jobs || []).filter(j => j.state === "R" && /^nav/.test(j.name || "")).map(j => `${j.id}${j.node ? " · " + j.node : ""}`);
+    // our running jobs, shown only for a record still being written: an ended record is not theirs (2026-11-29)
+    const run = d.running ? (d.jobs || []).filter(j => j.state === "R" && /^nav/.test(j.name || "")).map(j => `${j.id}${j.node ? " · " + j.node : ""}`) : [];
     text = `VEGA${run.length ? " · " + run.join(", ") : ""}`;
   } else if (d.source === "laptop") text = "LAPTOP";
   $("m-where-text").textContent = text + (d.source ? (d.running ? " · LIVE" : " · ENDED") : "");
