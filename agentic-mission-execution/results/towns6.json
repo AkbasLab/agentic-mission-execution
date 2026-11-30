@@ -1,0 +1,464 @@
+{
+ "Town10HD": {
+  "pads_at": [
+   0.0,
+   0.0
+  ],
+  "places": {
+   "P01": {
+    "model": 54,
+    "model_wait": 476.6,
+    "rule": 113,
+    "rule_wait": 313.4,
+    "from_pads_m": 189.2
+   },
+   "P02": {
+    "model": 48,
+    "model_wait": 719.6,
+    "rule": 120,
+    "rule_wait": 313.3,
+    "from_pads_m": 269.6
+   },
+   "P05": {
+    "model": 84,
+    "model_wait": 498.2,
+    "rule": 124,
+    "rule_wait": 330.9,
+    "from_pads_m": 135.2
+   },
+   "P07": {
+    "model": 159,
+    "model_wait": 461.8,
+    "rule": 129,
+    "rule_wait": 329.7,
+    "from_pads_m": 187.9
+   },
+   "P09": {
+    "model": 135,
+    "model_wait": 677.8,
+    "rule": 166,
+    "rule_wait": 316.5,
+    "from_pads_m": 340.0
+   },
+   "P10": {
+    "model": 102,
+    "model_wait": 728.7,
+    "rule": 134,
+    "rule_wait": 303.7,
+    "from_pads_m": 267.4
+   },
+   "P12": {
+    "model": 64,
+    "model_wait": 910.6,
+    "rule": 126,
+    "rule_wait": 325.5,
+    "from_pads_m": 285.1
+   },
+   "P13": {
+    "model": 126,
+    "model_wait": 677.6,
+    "rule": 119,
+    "rule_wait": 318.9,
+    "from_pads_m": 358.8
+   }
+  },
+  "model": {
+   "file": "nav-team-mock-20261129-004318-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-cut6000-ctx16k.jsonl",
+   "visits": 772,
+   "longest_wait_s": 910.6,
+   "fewest": 48
+  },
+  "rule": {
+   "file": "nav-team-mock-20261129-062445-rule-town10hd.jsonl",
+   "visits": 1031,
+   "longest_wait_s": 330.9,
+   "fewest": 113
+  },
+  "ratio_pct": 74.9
+ },
+ "Town01": {
+  "pads_at": [
+   -5.0,
+   -10.0
+  ],
+  "places": {
+   "P03": {
+    "model": 18,
+    "model_wait": 1268.5,
+    "rule": 74,
+    "rule_wait": 339.9,
+    "from_pads_m": 196.2
+   },
+   "P05": {
+    "model": 19,
+    "model_wait": 1275.9,
+    "rule": 69,
+    "rule_wait": 351.7,
+    "from_pads_m": 230.2
+   },
+   "P06": {
+    "model": 36,
+    "model_wait": 760.5,
+    "rule": 73,
+    "rule_wait": 324.8,
+    "from_pads_m": 248.0
+   },
+   "P13": {
+    "model": 90,
+    "model_wait": 363.4,
+    "rule": 79,
+    "rule_wait": 301.6,
+    "from_pads_m": 130.6
+   },
+   "P24": {
+    "model": 51,
+    "model_wait": 739.6,
+    "rule": 78,
+    "rule_wait": 307.4,
+    "from_pads_m": 162.3
+   },
+   "P27": {
+    "model": 142,
+    "model_wait": 499.1,
+    "rule": 81,
+    "rule_wait": 334.0,
+    "from_pads_m": 134.5
+   },
+   "P29": {
+    "model": 101,
+    "model_wait": 592.9,
+    "rule": 71,
+    "rule_wait": 320.3,
+    "from_pads_m": 216.4
+   },
+   "P33": {
+    "model": 21,
+    "model_wait": 989.3,
+    "rule": 70,
+    "rule_wait": 325.4,
+    "from_pads_m": 206.8
+   }
+  },
+  "model": {
+   "file": "nav-team-mock-20261129-042035-town01-v22-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-cut6000-ctx16k.jsonl",
+   "visits": 478,
+   "longest_wait_s": 1275.9,
+   "fewest": 18
+  },
+  "rule": {
+   "file": "nav-team-mock-20261129-024111-rule-town01.jsonl",
+   "visits": 595,
+   "longest_wait_s": 351.7,
+   "fewest": 69
+  },
+  "ratio_pct": 80.3
+ },
+ "Town02": {
+  "pads_at": [
+   0.0,
+   25.0
+  ],
+  "places": {
+   "P01": {
+    "model": 49,
+    "model_wait": 811.9,
+    "rule": 151,
+    "rule_wait": 287.7,
+    "from_pads_m": 235.9
+   },
+   "P04": {
+    "model": 49,
+    "model_wait": 421.4,
+    "rule": 147,
+    "rule_wait": 281.4,
+    "from_pads_m": 118.3
+   },
+   "P05": {
+    "model": 131,
+    "model_wait": 386.8,
+    "rule": 164,
+    "rule_wait": 287.9,
+    "from_pads_m": 105.4
+   },
+   "P06": {
+    "model": 137,
+    "model_wait": 381.8,
+    "rule": 169,
+    "rule_wait": 268.0,
+    "from_pads_m": 157.0
+   },
+   "P08": {
+    "model": 87,
+    "model_wait": 842.0,
+    "rule": 162,
+    "rule_wait": 280.4,
+    "from_pads_m": 223.4
+   },
+   "P09": {
+    "model": 198,
+    "model_wait": 391.3,
+    "rule": 176,
+    "rule_wait": 273.5,
+    "from_pads_m": 145.3
+   },
+   "P12": {
+    "model": 48,
+    "model_wait": 877.7,
+    "rule": 153,
+    "rule_wait": 289.8,
+    "from_pads_m": 231.1
+   },
+   "P13": {
+    "model": 44,
+    "model_wait": 762.9,
+    "rule": 155,
+    "rule_wait": 278.8,
+    "from_pads_m": 109.9
+   }
+  },
+  "model": {
+   "file": "nav-team-mock-20261129-062425-town02-v22-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-cut6000-ctx16k.jsonl",
+   "visits": 743,
+   "longest_wait_s": 877.7,
+   "fewest": 44
+  },
+  "rule": {
+   "file": "nav-team-mock-20261129-024108-rule-town02.jsonl",
+   "visits": 1277,
+   "longest_wait_s": 289.8,
+   "fewest": 147
+  },
+  "ratio_pct": 58.2
+ },
+ "Town03": {
+  "pads_at": [
+   -55.0,
+   45.0
+  ],
+  "places": {
+   "P01": {
+    "model": 51,
+    "model_wait": 279.1,
+    "rule": 65,
+    "rule_wait": 333.3,
+    "from_pads_m": 171.2
+   },
+   "P02": {
+    "model": 83,
+    "model_wait": 346.6,
+    "rule": 64,
+    "rule_wait": 337.1,
+    "from_pads_m": 154.0
+   },
+   "P16": {
+    "model": 67,
+    "model_wait": 617.8,
+    "rule": 65,
+    "rule_wait": 319.2,
+    "from_pads_m": 233.7
+   },
+   "P23": {
+    "model": 100,
+    "model_wait": 305.0,
+    "rule": 66,
+    "rule_wait": 322.1,
+    "from_pads_m": 176.9
+   },
+   "P33": {
+    "model": 42,
+    "model_wait": 535.4,
+    "rule": 74,
+    "rule_wait": 323.4,
+    "from_pads_m": 161.1
+   },
+   "P43": {
+    "model": 14,
+    "model_wait": 1239.5,
+    "rule": 64,
+    "rule_wait": 331.0,
+    "from_pads_m": 325.6
+   },
+   "P44": {
+    "model": 8,
+    "model_wait": 2677.1,
+    "rule": 68,
+    "rule_wait": 315.7,
+    "from_pads_m": 239.8
+   },
+   "P45": {
+    "model": 30,
+    "model_wait": 1231.2,
+    "rule": 62,
+    "rule_wait": 334.7,
+    "from_pads_m": 272.5
+   }
+  },
+  "model": {
+   "file": "nav-team-mock-20261129-082147-town03-v22-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-cut6000-ctx16k.jsonl",
+   "visits": 395,
+   "longest_wait_s": 2677.1,
+   "fewest": 8
+  },
+  "rule": {
+   "file": "nav-team-mock-20261129-024113-rule-town03.jsonl",
+   "visits": 528,
+   "longest_wait_s": 337.1,
+   "fewest": 62
+  },
+  "ratio_pct": 74.8
+ },
+ "Town04": {
+  "pads_at": [
+   -180.0,
+   40.0
+  ],
+  "places": {
+   "P12": {
+    "model": 42,
+    "model_wait": 699.4,
+    "rule": 33,
+    "rule_wait": 441.4,
+    "from_pads_m": 443.4
+   },
+   "P14": {
+    "model": 16,
+    "model_wait": 1222.0,
+    "rule": 33,
+    "rule_wait": 473.3,
+    "from_pads_m": 656.8
+   },
+   "P23": {
+    "model": 62,
+    "model_wait": 490.2,
+    "rule": 39,
+    "rule_wait": 427.7,
+    "from_pads_m": 228.4
+   },
+   "P51": {
+    "model": 18,
+    "model_wait": 905.2,
+    "rule": 40,
+    "rule_wait": 400.7,
+    "from_pads_m": 442.3
+   },
+   "P63": {
+    "model": 48,
+    "model_wait": 642.1,
+    "rule": 42,
+    "rule_wait": 377.2,
+    "from_pads_m": 264.9
+   },
+   "P72": {
+    "model": 66,
+    "model_wait": 639.9,
+    "rule": 40,
+    "rule_wait": 466.9,
+    "from_pads_m": 243.2
+   },
+   "P87": {
+    "model": 37,
+    "model_wait": 1002.2,
+    "rule": 38,
+    "rule_wait": 436.2,
+    "from_pads_m": 432.3
+   },
+   "P105": {
+    "model": 10,
+    "model_wait": 1293.2,
+    "rule": 37,
+    "rule_wait": 426.6,
+    "from_pads_m": 476.4
+   }
+  },
+  "model": {
+   "file": "nav-team-mock-20261129-121635-town04-v22-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-cut6000-ctx16k.jsonl",
+   "visits": 299,
+   "longest_wait_s": 1293.2,
+   "fewest": 10
+  },
+  "rule": {
+   "file": "nav-team-mock-20261129-024121-rule-town04.jsonl",
+   "visits": 302,
+   "longest_wait_s": 473.3,
+   "fewest": 33
+  },
+  "ratio_pct": 99.0
+ },
+ "Town05": {
+  "pads_at": [
+   -20.0,
+   0.0
+  ],
+  "places": {
+   "P01": {
+    "model": 27,
+    "model_wait": 684.0,
+    "rule": 57,
+    "rule_wait": 340.6,
+    "from_pads_m": 253.3
+   },
+   "P09": {
+    "model": 56,
+    "model_wait": 533.1,
+    "rule": 59,
+    "rule_wait": 339.7,
+    "from_pads_m": 264.4
+   },
+   "P10": {
+    "model": 37,
+    "model_wait": 772.9,
+    "rule": 55,
+    "rule_wait": 345.0,
+    "from_pads_m": 260.6
+   },
+   "P33": {
+    "model": 51,
+    "model_wait": 478.6,
+    "rule": 61,
+    "rule_wait": 323.1,
+    "from_pads_m": 185.5
+   },
+   "P37": {
+    "model": 92,
+    "model_wait": 359.0,
+    "rule": 59,
+    "rule_wait": 345.1,
+    "from_pads_m": 211.6
+   },
+   "P53": {
+    "model": 41,
+    "model_wait": 769.3,
+    "rule": 56,
+    "rule_wait": 359.5,
+    "from_pads_m": 264.7
+   },
+   "P54": {
+    "model": 77,
+    "model_wait": 424.9,
+    "rule": 55,
+    "rule_wait": 353.8,
+    "from_pads_m": 268.6
+   },
+   "P64": {
+    "model": 34,
+    "model_wait": 843.3,
+    "rule": 59,
+    "rule_wait": 323.5,
+    "from_pads_m": 233.5
+   }
+  },
+  "model": {
+   "file": "nav-team-mock-20261129-101019-town05-v22-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-cut6000-ctx16k.jsonl",
+   "visits": 415,
+   "longest_wait_s": 843.3,
+   "fewest": 27
+  },
+  "rule": {
+   "file": "nav-team-mock-20261129-024116-rule-town05.jsonl",
+   "visits": 461,
+   "longest_wait_s": 359.5,
+   "fewest": 55
+  },
+  "ratio_pct": 90.0
+ }
+}

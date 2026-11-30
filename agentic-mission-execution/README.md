@@ -83,6 +83,37 @@ Every four-hour run in which the model flew the team, oldest to newest. Each fro
 
 The charts are drawn from the run records by [`figures/make_progress_charts.py`](figures/make_progress_charts.py) (standard library only); each point is one run in [`results/RUNS.md`](results/RUNS.md).
 
+## Six towns
+
+The same four-drone patrol in every CARLA town exported to a map (Town01-05 and Town10HD): eight places to watch,
+the pads at each town's open spawn, the model team (llama3.3:70b, the settings of 85151) against the rule team.
+One run each, start seed 2, on the mock; both teams cut at 6,000 s and counted one way.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/towns-visits-dark.svg">
+  <img alt="Visits in the first 6,000 s in six towns, model team against rule team" src="figures/towns-visits-light.svg" width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/towns-wait-dark.svg">
+  <img alt="The longest a watched place went unvisited in six towns, model team against rule team" src="figures/towns-wait-light.svg" width="100%">
+</picture>
+
+| Town | Visits, model | Visits, rule | Model / rule | Longest wait, model | Longest wait, rule | Fewest visits, model / rule |
+|---|---:|---:|---:|---:|---:|---:|
+| Town01 | 478 | 595 | 80 % | 1,276 s | 352 s | 18 / 69 |
+| Town02 | 743 | 1,277 | 58 % | 878 s | 290 s | 44 / 147 |
+| Town03 | 395 | 528 | 75 % | 2,677 s | 337 s | 8 / 62 |
+| Town04 | 299 | 302 | 99 % | 1,293 s | 473 s | 10 / 33 |
+| Town05 | 415 | 461 | 90 % | 843 s | 360 s | 27 / 55 |
+| Town10HD | 772 | 1,031 | 75 % | 911 s | 331 s | 48 / 113 |
+
+The totals hide the shape: in every town the model leaves some place waiting 2.3-8 times longer than the rule does,
+and in three towns the far places are the ones left ([finding 18](FINDINGS.md#across-towns)). The numbers are in
+[`results/towns6.json`](results/towns6.json), each with the record it came from; the charts are drawn by
+[`figures/make_town_charts.py`](figures/make_town_charts.py). One seed per town: a pattern across towns, not a
+measured rate.
+
 ## The story, chapter by chapter
 
 What was built and flown, in the order it happened; each chapter ends with what its runs found and what was changed for it.

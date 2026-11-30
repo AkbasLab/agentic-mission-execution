@@ -97,6 +97,7 @@ flowchart LR
 | Most visits with thinking time paid | 85055, 2026-11-28 | **MET**: 1,361 visits, told what is clear when a route is refused |
 | A bug of ours behind most corrections | 85107 / 85145, 2026-11-28 | Fixed: corrections 44.7 % → 15.6 % over the first 1,100 s |
 | **The best setting yet** | 85151, 2026-11-29 | **772 visits in the first 6,000 s, 43 % more than any other**: the refusal note with the booking fix |
+| The same patrol in six towns | 2026-11-29 | 58-99 % of the rule team's visits; in every town some place waits 2.3-8 times longer ([six towns](agentic-mission-execution/README.md#six-towns)) |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/first6000-dark.svg">
@@ -158,8 +159,10 @@ failed on Vega, not by the flying (85035, 85107).
 3. **A bug of ours, not the model, made most of the corrections**: routes reserved that no drone flew; fixed, and
    with the refusal note the team made 43 % more visits (85151).
 4. **Told what is clear, the model takes it; given only a table, it flies flat out** at 8 m/s and holds.
+5. **In six towns it visits less evenly than the rule**, even where it visits as often: some place always waits
+   2.3-8 times longer.
 
-All 17, with the runs behind each: [`FINDINGS.md`](agentic-mission-execution/FINDINGS.md).
+All 18, with the runs behind each: [`FINDINGS.md`](agentic-mission-execution/FINDINGS.md).
 
 ## What changed
 

@@ -73,6 +73,19 @@ the full story, in date order, is in the [chapters](README.md#the-story-chapter-
     speeds and heights were clear, they used 5 and 3 m/s again and made the most visits of any run that pays the model's thinking time (85055, 1,361).
     With the booking fix as well, the first 6,000 s gave 772 visits, 43 % more than any other setting (85151).
 
+## Across towns
+
+18. **In every town it visits less evenly than the rule, even where it visits as often.** The same four-drone patrol
+    in all six exported CARLA towns, the model team (the settings of 85151) against the rule team, both cut at 6,000 s
+    and counted one way (one run each, start seed 2; [the six towns](README.md#six-towns)): the model made 58-99 % of
+    the rule's visits (Town02 58 %, Town03 75 %, Town10HD 75 %, Town01 80 %, Town05 90 %, Town04 99 %), but in every
+    town its longest unvisited wait was 2.3-8 times the rule's (Town03: one place waited 2,677 s against 337 s) and
+    its least-visited place got 2-8 times fewer visits. In Town04, level on visits (299 against 302), one place had 10
+    visits to the rule's 33. The far places are the ones left behind in three towns (Spearman, distance from the pads
+    against the model's share of a place's visits relative to the rule's: Town04 -0.74, Town03 -0.64, Town01 -0.43)
+    and not in the others (Town10HD +0.12, Town05 +0.10, Town02 -0.17); over all 48 places, -0.41. How evenly the
+    places are spread does not predict the ratio (-0.09 over the six towns).
+
 ## Known limits
 
 - **A wait on the way home longer than the 40 s kept in hand.** Routes home from the far side share one 205 m leg into
