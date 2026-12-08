@@ -102,7 +102,7 @@ class SceneAdapter(Protocol):
         ...
 
     def add_vehicle(self, vehicle_id: str, vehicle_type: str, position: Position) -> bool:
-        """Spawn a vehicle into the running simulator. AirSim ignores the pose."""
+        """Spawn a vehicle into the running simulator. AirSim makes the pose its own zero (v23: always add at the zero)."""
         ...
 
     def place_vehicle(self, vehicle_id: str, position: Position,

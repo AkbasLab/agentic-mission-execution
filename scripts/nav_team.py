@@ -29,7 +29,7 @@ for anyone, first one no teammate is flying to. `echo` answers what the
 rule would, through the model's own path. `ollama` is the real model.
 
 Every choice is printed as it is made and written at once to
-`<stem>.progress.jsonl`. Writes `runs/nav-team/nav-team-mock-<stamp>[-label].jsonl`
+`<stem>.progress.jsonl`. Writes `runs/nav-team/nav-team-<mock|airsim>-<stamp>[-label].jsonl`
 and `.md`.
 
 THE MOCK IS NOT EVIDENCE of what several drones do in CarlaAir.
@@ -38,6 +38,7 @@ THE MOCK IS NOT EVIDENCE of what several drones do in CarlaAir.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import os
 import sys
@@ -51,10 +52,13 @@ sys.path.insert(0, ROOT)
 from agentic_nav.nav_ask import NavOllamaAsk, SplitAsk, split_drones  # noqa: E402
 from agentic_nav.nav_mission import as_ordered, load_mission  # noqa: E402
 from agentic_nav.nav_policy import echo_ask  # noqa: E402
-from agentic_nav.nav_team_flight import fly_nav_team_on_mock, team_visits  # noqa: E402
+from agentic_nav.nav_team_flight import fly_nav_team_live, fly_nav_team_on_mock, team_visits  # noqa: E402
+from agentic_uav.core.clock import RealClock  # noqa: E402
+from agentic_uav.simulator.airsim_adapter import AIRSIM_PORT, AirSimAdapter  # noqa: E402
 from agentic_nav.places import make_places  # noqa: E402
 from agentic_uav.control.static_nav import StaticNav, parse_static_map  # noqa: E402
-from agentic_uav.experiments.llm import load_llm, preflight  # noqa: E402
+from agentic_uav.experiments.llm import preflight  # noqa: E402
+from agentic_nav.nav_llm import load_nav_llm  # noqa: E402
 from agentic_uav.experiments.provenance import provenance  # noqa: E402
 from agentic_uav.experiments.runner import load_toml  # noqa: E402
 
@@ -109,13 +113,45 @@ def teamwork(run) -> dict:
             "held_share": round(held / chose, 3) if chose else None, "words_to_team": to_team, "words_to_one": to_one}
 
 
+def _lookup_line(run) -> str:
+    """NAV-04 arm C: how many look-ups, of what, in how many choices."""
+    looks = [x for e in run.each.values() for d in e["decisions"]["log"] for x in d.get("lookups", [])]
+    choices = sum(1 for e in run.each.values() for d in e["decisions"]["log"] if d.get("lookups"))
+    asked = sum(1 for e in run.each.values() for d in e["decisions"]["log"] if d.get("kind") in
+                ("llm", "corrected", "fallback"))
+    by: dict[str, int] = {}
+    for x in looks:
+        by[str(x.get("tool"))] = by.get(str(x.get("tool")), 0) + 1
+    return (f"{len(looks)} look-ups in {choices} of {asked} choices"
+            + (" (" + ", ".join(f"{n} {t}" for t, n in sorted(by.items())) + ")" if by else ""))
+
+
 def summary(run, places, started_wall: str, nav, model: str = "") -> list[str]:
     m = run.mission
     lines = [f"# Navigation team — mock, {len(run.drones)} drones, policy `{run.policy}`" + (f", model `{model}`" if model else ""),
              "", f"Run {started_wall}, `scripts/nav_team.py`. Map {nav.town.name} ({nav.cfg.sha256[:12]}…), "
              f"{len(places)} named places at {m.place_spacing_m:g} m spacing. Routes quoted at {m.speed_mps:g} m/s.", "",
-             f"**Mission `{m.name}`:** {m.text}", "",
-             "## The team's patrol", "",
+             f"**Mission `{m.name}`:** {m.text}", ""]
+    if run.search:                              # a search (2026-12-04): the thing, who found and confirmed it, the teamwork
+        s = run.search
+        lines += ["## The search", "",
+                  f"{s['what'].capitalize()} hidden at **{s['truck_spot']}** {tuple(s['truck_xy'])} (search seed "
+                  f"{s['seed']}), seen within {s['sight_m']:g} m; what each drone knew of the others: **{s['info']}**."
+                  + (" The finder was told to wait **near** it, its spot left free (NAV-04 arm A)."
+                     if s.get("finder") == "near" else "")
+                  + (" The points beside teammates were shown **with their routes** (NAV-04 arm B)."
+                     if s.get("point_routes") else "")
+                  + (" The model could **look things up** over MCP before answering (NAV-04 arm C): "
+                     + _lookup_line(run) + "." if s.get("lookups") else ""), "",
+                  "| | |", "|---|---|",
+                  f"| Found | {s['found_by'] or 'nobody'}" + (f", at {s['found_at_s']:g} s" if s['found_by'] else "") + " |",
+                  f"| Confirmed | {s['confirmed_by'] or 'nobody'}" + (f", at {s['confirmed_at_s']:g} s" if s['confirmed_by'] else "")
+                  + " |",
+                  f"| Spots searched | {s['spots_searched']} of {s['spots_total']} |",
+                  f"| Spots searched more than once | {s['spots_searched_more_than_once']} |",
+                  f"| Spots by each drone | " + ", ".join(f"{d} {n}" for d, n in s["spots_by_drone"].items()) + " |",
+                  f"| Messages sent | {s['texts_sent']} |", ""]
+    lines += ["## The team's patrol", "",
              "| Place | Visits by the team | " + " | ".join(run.drones) + " | Longest without a visit s |",
              "|---|---|" + "---|" * len(run.drones) + "---|"]
     for t in as_ordered(m).targets:
@@ -221,7 +257,7 @@ def summary(run, places, started_wall: str, nav, model: str = "") -> list[str]:
                   + ("the asks of drones waiting at once were made together. "
                      if a["parallel"] else "the server answered one ask at a time. ")
                   + f"They waited {waited:.0f} s in all, across {len(run.drones)} vehicles."]
-        if a["ahead_s"] is not None:
+        if a.get("ahead_s") is not None:
             why: dict[str, int] = {}
             for x in unused:
                 k = "a teammate has taken the place it chose" if " has taken " in x["why"] else x["why"].split(":")[0]
@@ -279,6 +315,15 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="A team of agents navigating the town on one mission.")
     parser.add_argument("--drones", type=int, default=2, help="how many drones, 2 to 4 (default 2)")
     parser.add_argument("--policy", choices=("rule", "echo", "ollama"), default="rule")
+    parser.add_argument("--sim", choices=("mock", "airsim"), default="mock",
+                        help="airsim: LIVE in CarlaAir (Town10HD, a fresh launch), the same team as the mock (2026-11-29)")
+    parser.add_argument("--traffic-room", action=argparse.BooleanOptionalAction, default=None,
+                        help="keep clear of the traffic's room over every road (default: on live, off on the mock, "
+                        "which has no traffic; v25)")
+    parser.add_argument("--car-view", choices=("chase", "driver", "above", "none"), default="chase",
+                        help="live, with --cars: the first car's camera, shown live in the dashboard's Car view")
+    parser.add_argument("--host", default="127.0.0.1", help="with --sim airsim: AirSim's host")
+    parser.add_argument("--port", type=int, default=AIRSIM_PORT, help="with --sim airsim: AirSim's port")
     parser.add_argument("--ollama-host", metavar="URL", help="with --policy ollama: the server, e.g. http://127.0.0.1:11435")
     parser.add_argument("--llm", default="default", help="the model manifest in configs/llm/ (default: the pinned 70B)")
     parser.add_argument("--mission", default=DEFAULT_MISSION)
@@ -290,6 +335,22 @@ def main(argv: list[str] | None = None) -> int:
                         "wait, answers, battery (2026-11-28)")
     parser.add_argument("--seed", type=int, help="with --policy ollama: the model's sampling seed for this run "
                         "(default: the pinned manifest's). At the pinned temperature, 0, it changes nothing")
+    parser.add_argument("--search-seed", type=int, metavar="K",
+                        help="a search mission (2026-12-04): where the thing is hidden -- seed K takes the K-th of one "
+                        "fixed shuffle of the spots, so seeds 0..n-1 hide it at n different spots (default 0)")
+    parser.add_argument("--search-info", choices=("board", "talk", "none", "talk_points", "talk_plan"),
+                        help="a search mission: what each drone knows of the others' search, over the mission file's: "
+                        "the shared board, only what teammates say, or nothing (no messages); talk_points: talk, plus clear points "
+                        "within sight of each hovering teammate (2026-12-05); talk_plan: talk_points after a planning round, each drone "
+                        "in turn saying its plan before take-off (2026-12-06)")
+    parser.add_argument("--point-routes", action="store_true",
+                        help="a search in talk_points or talk_plan (NAV-04 arm B, 2026-12-07): the points shown beside "
+                        "hovering teammates also get a planned route in \"routes\" (length, time, battery, blocked or "
+                        "not), as a spot has")
+    parser.add_argument("--lookups", action="store_true",
+                        help="a search (NAV-04 arm C, 2026-12-07): before answering, the model may look things up "
+                        "over MCP -- points_within_sight and route_to, at most 3 per choice, each paid as an answer's "
+                        "thinking time (agentic_nav/lookups.py)")
     parser.add_argument("--start-seed", type=int, help="begin the agents in a seeded order, each up to 5 s later: "
                         "a different start, so a different run (default: roster order, 0.1 s apart)")
     parser.add_argument("--cars", type=int, default=0, help="cars on the roads with the drones, 0 to 2 (default 0)")
@@ -372,6 +433,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--bid-anytime goes with --bid")
     if (args.policy == "ollama") != bool(args.ollama_host):
         parser.error("--policy ollama and --ollama-host go together")
+    if args.sim == "airsim" and (args.policy == "echo" or args.ahead_s is not None):
+        parser.error("live (--sim airsim): the rule or the model, no asking ahead")
     if args.seed is not None and args.policy != "ollama":
         parser.error("--seed is the model's: it goes with --policy ollama")
     try:
@@ -381,16 +444,35 @@ def main(argv: list[str] | None = None) -> int:
 
     started_wall = time.strftime("%Y-%m-%dT%H:%M:%S")
     print("reading the static map ...", flush=True)
-    nav = StaticNav(parse_static_map(load_toml(args.map), args.map))
+    traffic_room = args.sim == "airsim" if args.traffic_room is None else args.traffic_room
+    nav = StaticNav(parse_static_map(load_toml(args.map), args.map), traffic=traffic_room)
+    if traffic_room:
+        print(f"keeping clear of the traffic's room over every road ({len(nav.town.roads)} road points)", flush=True)
     mission = load_mission(args.mission)
     if mission.kind != "patrol":
         parser.error("a team's mission is a patrol")
+    if (args.search_seed is not None or args.search_info or args.point_routes or args.lookups) \
+            and mission.search is None:
+        parser.error("--search-seed, --search-info, --point-routes and --lookups are for a search mission "
+                     "(a [search] table)")
+    if args.lookups and args.ahead_s is not None:
+        parser.error("--lookups: look-ups are made when the drone is asked, not ahead (--ahead-s)")
+    if args.search_info or args.point_routes or args.lookups:
+        try:
+            mission = dataclasses.replace(mission, search=dataclasses.replace(
+                mission.search, info=args.search_info or mission.search.info,
+                point_routes=args.point_routes or mission.search.point_routes,
+                lookups=args.lookups or mission.search.lookups))
+        except ValueError as exc:
+            parser.error(str(exc))
+    if mission.search is not None and args.sim != "mock":
+        parser.error("a search is flown on the mock for now")
     if args.stop_at_s is not None and not 0 < args.stop_at_s < mission.patrol_s:
         parser.error(f"--stop-at-s is between 0 and the patrol's {mission.patrol_s:g} s")
     places = make_places(nav, mission.place_spacing_m)
     ask, model, served = (None if args.policy == "rule" else echo_ask), "", {}
     if args.policy == "ollama":
-        config = load_llm(args.llm)
+        config, deviation = load_nav_llm(args.llm)
         pinned_seed = config.options.get("seed")
         config = with_seed(config, args.seed)
         for host in hosts:
@@ -406,13 +488,23 @@ def main(argv: list[str] | None = None) -> int:
         roster = [f"Drone{i + 1}" for i in range(args.drones)] + [f"Car{i + 1}" for i in range(args.cars)]
         ask, model = (asks[0] if len(asks) == 1 else SplitAsk(asks, roster)), config.model
         served = {"model": config.as_json(), "endpoint": args.ollama_host, "seed": config.options.get("seed"),
-                  "pinned_seed": pinned_seed}
+                  "pinned_seed": pinned_seed, "temperature": config.options.get("temperature"),
+                  "deviation": deviation}
         if len(hosts) > 1:
             served["servers"] = {d: hosts[i] for d, i in split_drones(roster, len(hosts)).items()}
-        print(f"asking {config.model} at {args.ollama_host}, seed {config.options.get('seed')} ...", flush=True)
+        if args.sim == "airsim":                  # live: every server loaded before a drone leaves the ground
+            for host, a in zip(hosts, asks):
+                print(f"loading {config.model} at {host} (up to a minute) ...", flush=True)
+                try:
+                    a.warm_up()
+                except Exception as exc:
+                    print(f"NOT RUN: the model at {host} did not answer the warm-up question: {exc!r}")
+                    return 2
+        print(f"asking {config.model} at {args.ollama_host}, temperature {config.options.get('temperature')}, "
+              f"seed {config.options.get('seed')} ...", flush=True)
     wall = time.perf_counter()
     os.makedirs(args.out, exist_ok=True)
-    stem = os.path.join(args.out, f"nav-team-mock-{time.strftime('%Y%m%d-%H%M%S')}" + (f"-{args.block}" if args.block else ""))
+    stem = os.path.join(args.out, f"nav-team-{args.sim}-{time.strftime('%Y%m%d-%H%M%S')}" + (f"-{args.block}" if args.block else ""))
     progress = open(stem + ".progress.jsonl", "w", encoding="utf-8", newline="\n")
     first: list[float] = []
 
@@ -441,33 +533,61 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"{args.drones} drones, mission {mission.name}, routes quoted at {mission.speed_mps:g} m/s ...", flush=True)
     try:
-        run = fly_nav_team_on_mock(nav, mission, args.drones, "rule" if args.policy == "rule" else "llm", ask,
-                                   places=places, max_s=args.stop_at_s, on_decision=on_decision,
-                                   start_seed=args.start_seed,
-                                   think_s=args.think_s, ahead_s=args.ahead_s,
-                                   parallel=args.parallel or len(hosts) > 1, cars=args.cars, sectors=args.sectors,
-                                   show_blocked=args.show_blocked, prompt_order=args.prompt_order,
-                                   blocked_at=args.blocked_at, wait_tool=args.wait_tool,
-                                   share_plans=args.share_plans, agree=args.agree or args.bid, layers=args.layers,
-                                   layer_clear_first=args.layer_clear_first, bid=args.bid, rebid=args.rebid,
-                                   bid_anytime=args.bid_anytime, bid_arrival=args.bid_arrival,
-                                   speed_table=args.speed_table, bid_from_table=args.bid_from_table,
-                                   refusal_options=args.refusal_options, book_flown_only=args.book_flown_only)
+        kind = "rule" if args.policy == "rule" else "llm"
+        settings = dict(show_blocked=args.show_blocked, prompt_order=args.prompt_order, blocked_at=args.blocked_at,
+                        wait_tool=args.wait_tool, share_plans=args.share_plans, agree=args.agree or args.bid,
+                        layers=args.layers, layer_clear_first=args.layer_clear_first, bid=args.bid, rebid=args.rebid,
+                        bid_anytime=args.bid_anytime, bid_arrival=args.bid_arrival, speed_table=args.speed_table,
+                        bid_from_table=args.bid_from_table, refusal_options=args.refusal_options,
+                        book_flown_only=args.book_flown_only, sectors=args.sectors)
+        if args.sim == "mock":
+            run = fly_nav_team_on_mock(nav, mission, args.drones, kind, ask, places=places, max_s=args.stop_at_s,
+                                       on_decision=on_decision, start_seed=args.start_seed, think_s=args.think_s,
+                                       ahead_s=args.ahead_s, parallel=args.parallel or len(hosts) > 1,
+                                       cars=args.cars, search_seed=(args.search_seed if mission.search is not None
+                                                                     else None), **settings)
+        else:
+            print(f"connecting to the simulator at {args.host}:{args.port}, resetting the scene ...", flush=True)
+
+            def connect():
+                return AirSimAdapter.connect(args.host, args.port)
+            carla_world = None
+            if args.cars:                     # the cars are CARLA vehicles: CARLA's own port (2000) on the same host
+                import carla
+                client = carla.Client(args.host, 2000)
+                client.set_timeout(30.0)
+                carla_world = client.get_world()
+            run = fly_nav_team_live(nav, mission, connect(), connect, RealClock(), args.drones, kind, ask,
+                                    places=places, max_s=args.stop_at_s, on_decision=on_decision,
+                                    start_seed=args.start_seed, think_s=args.think_s,
+                                    parallel=args.parallel or len(hosts) > 1, cars=args.cars,
+                                    carla_world=carla_world,
+                                    car_view=None if args.car_view == "none" else args.car_view, **settings)
     finally:
         progress.close()
+    # The raw record first (2026-11-29): the first live model flight to reach its end lost it to a bug in the
+    # summary below (a KeyError), keeping only the progress file. Rewritten in full at the end.
+    with open(stem + ".jsonl", "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps({"t": started_wall, "sim": args.sim, "ask": args.policy, "provisional": True,
+                                 "stop_at_s": args.stop_at_s, "code": provenance(), **run.as_json()},
+                                sort_keys=True, default=str) + "\n")
     lines = summary(run, places, started_wall, nav, model)
     if args.start_seed is not None:
         lines[3:3] = [f"Start seed **{args.start_seed}**: the agents began "
                       + ", ".join(f"{d} at {s:g} s" for d, s in sorted(run.start['delays_s'].items(), key=lambda kv: kv[1]))
                       + ".", ""]
-    if served.get("seed") is not None:
+    if served.get("deviation"):
+        lines[3:3] = [f"**Temperature {served['temperature']:g}**, sampling seed **{served['seed']}** — manifest "
+                      f"`{args.llm}`, a declared deviation from rule {served['deviation']['from']}: "
+                      f"{served['deviation']['reason']} (approved: {served['deviation']['approved']}).", ""]
+    elif served.get("seed") is not None:
         lines[3:3] = [f"The model's sampling seed: **{served['seed']}** (the pinned manifest's is "
                       f"{served['pinned_seed']}; temperature and everything else as pinned).", ""]
     if args.policy == "ollama":
         after = []
         for host in hosts:
             try:
-                after += [f"{host}: {p}" for p in preflight(load_llm(args.llm), host)]
+                after += [f"{host}: {p}" for p in preflight(load_nav_llm(args.llm)[0], host)]
             except Exception as exc:
                 after.append(f"the server at {host} did not answer afterwards: {exc!r}")
         served["preflight_after"] = after
@@ -490,7 +610,7 @@ def main(argv: list[str] | None = None) -> int:
                       f"({cut['corrected_pct']} %), {a.get('fallback', 0)} fallbacks ({cut['fallback_pct']} %); "
                       f"lowest battery {cut['lowest_battery']} %.", ""]
     print("\n".join(lines))
-    record = {"t": started_wall, "sim": "mock", "ask": args.policy, "llm": served, "thinking": thinking(run),
+    record = {"t": started_wall, "sim": args.sim, "ask": args.policy, "llm": served, "thinking": thinking(run),
               "teamwork": teamwork(run), "settings": settings, "stop_at_s": args.stop_at_s, "cut": cut,
               "static_map": nav.as_json(), "places": {k: p.as_json() for k, p in places.items()},
               "wall_s": round(time.perf_counter() - wall, 1), "code": provenance(), **run.as_json()}

@@ -21,11 +21,11 @@ older notes and freeze records name that path.
   radio, charging on their own pads, under orders from Command that can arrive mid-mission. Four-hour patrols on
   the mock, with the 70B deciding: 1,000-odd place visits a run, drones kept at least 4 m apart since freeze v19.
 - **What the runs found and fixed**, each as a frozen version of the flying code with its note in
-  `configs/frozen.toml` (v7 to v21): the battery margin of a trip home held up by teammates, near-misses between a
+  `configs/frozen.toml` (v7 to v28): the battery margin of a trip home held up by teammates, near-misses between a
   guardian's way home and a teammate's, drones hovering over the next pad, the battery estimate of slow legs, and
-  prompts cut by a full context window. The full story is told in eight [chapters](#the-story-chapter-by-chapter); every version in [`VERSIONS.md`](VERSIONS.md).
+  prompts cut by a full context window. The full story is told in ten [chapters](#the-story-chapter-by-chapter); every version in [`VERSIONS.md`](VERSIONS.md).
 - **Known limits**: a wait on the way home longer than the 40 s kept in hand; opening bids that cannot tell drones
-  apart, and a model that never changes its bid when it may; everything here except the single-drone flights is on the mock, not live.
+  apart, and a model that never changes its bid when it may; everything here except the single-drone flights and the short live team flights of chapter 9 is on the mock, not live.
 
 | | |
 |---|---|
@@ -114,6 +114,59 @@ and in three towns the far places are the ones left ([finding 18](FINDINGS.md#ac
 [`figures/make_town_charts.py`](figures/make_town_charts.py). One seed per town: a pattern across towns, not a
 measured rate.
 
+## A team search
+
+Can the team plan together? A red truck is hidden at one of 42 spots in Town10HD
+([`missions/team_search.toml`](../agentic_nav/missions/team_search.toml), `agentic_nav/search.py`); four drones must find
+it, and a second drone must see it to confirm. What each drone knows of the others is the one thing varied: a shared
+**board** (spots searched, sightings, points to confirm from), **talk** (only what teammates say), or **none** (positions
+only). Ten seeds each, the 70B on Ollama (jobs 87597-87626), and the rule team on the board. All 40 MET. Medians:
+
+| Team | Found | Confirmed | Find to confirm | Spots searched twice | Messages |
+|---|---:|---:|---:|---:|---:|
+| Rule, board | 37 s | 43 s | 5 s | 0 | 0 |
+| Model, board | 72 s | 123 s | 33 s | 0 | 31.5 |
+| Model, talk | 87 s | 294 s | 167 s | 20.5 | 84.5 |
+| Model, none | 88 s | 274 s | 122 s | 22.5 | 0 |
+
+With the board the model team never searches a spot twice and confirms in half a minute. Talk is no better than
+silence: the drones send 50-180 messages and react to a find at once, but each then tries to fly onto the finder's spot,
+is refused, and drifts off; none works out that anywhere within 20 m would do. Structure, not chat, is what lets them
+plan together. The records are in [`results/`](results/RUNS.md) (`*search-board-*`, `*search-talk-*`, `*search-none-*`,
+`*search-rule-*`, `*search-talk_points-*`, `*search-talk_plan-*`).
+
+Was that the only gap? A fourth mode, **talk_points**, is talk plus the board's geometry and nothing else: for any
+teammate hovering in the air, a few clear points within sight of it. Nothing says what anyone has seen or what to do.
+Ten more seeds (jobs 87887-87896), all MET:
+
+| Team | Found | Confirmed | Find to confirm | Spots searched twice | Messages |
+|---|---:|---:|---:|---:|---:|
+| Model, talk_points | 104 s | 154 s | 34 s | 7 | 44 |
+
+Find to confirm falls from 167 s to 34 s, the board's 33 s, and is shorter than talk's on 9 of the 10 seeds. The drones
+already understood the find from talk; what they lacked was where to stand. Spots searched twice fall too (20.5 to 7),
+most likely because the search ends sooner, but not to the board's 0: talk carries the find, not a record of where
+everyone has been.
+
+Would talking first help them divide the town? A fifth mode, **talk_plan**, is talk_points plus a planning round
+before take-off: each drone in turn says its plan, having heard those before it. Ten more seeds (jobs 87970,
+87987-87995), all MET (`*search-talk_plan-*`):
+
+| Team | Found | Confirmed | Find to confirm | Spots searched twice | Messages |
+|---|---:|---:|---:|---:|---:|
+| Model, talk_plan | 235 s | 381 s | 52 s | 23.5 | 92.5 |
+
+Planning made the search slower. The round ran as meant, and its words were the same on all ten seeds, since nothing
+is known before take-off: "I plan to search P01, P02, and P03 first", then P04-P06, P07-P09, and P10-P12. The plans split
+the spots by number, not by area. The numbers run west to east, so the four plans cover the town's west edge, 12
+spots of 42. After its three, each drone kept going up the list into the next drone's range, and all four swept the
+eastern spots one after another. With the truck at P02-P14 it was found in 47-62 s, faster than with talk_points on
+3 of those 4 seeds. With the truck at P24 or beyond it took 224-404 s, about twice as long. A turn to speak is not a
+division of the map: the model planned by spot number, and only the board's record of where each drone has been kept
+the drones apart.
+
+**Since then** ([chapter 10](chapters/10-the-team-search.md), partial on 12-07): the search in five more towns (250 runs; 144 done, 135 MET at 12-07 20:00), where every miss is a truck found but never confirmed; why: the finder holds over the truck, every route to its spot is refused, and the teammates keep asking for it (finding 22, [`results/search_index.csv`](results/search_index.csv)); a study of the model's temperature (42 of 120 done); and three changes to make confirming deliberate, built but not yet run.
+
 ## The story, chapter by chapter
 
 What was built and flown, in the order it happened; each chapter ends with what its runs found and what was changed for it.
@@ -126,8 +179,10 @@ What was built and flown, in the order it happened; each chapter ends with what 
 6. **[Cutting the wasted asks](chapters/06-cutting-the-wasted-asks.md)** (2026-11-25 to 11-26). Telling the model which routes are blocked, the prompt's order, a wait tool, shared plans, cruising layers and the opening agreement (v18).
 7. **[Layers, bids and the last fixes](chapters/07-layers-bids-and-the-last-fixes.md)** (2026-11-26 to 11-27). Layers on every start, the clear-at-layer display, bids, the pad area (v19), the battery estimate (v20), the long wait home, prompts cut by a full context (v21), the 16k context and bidding again re-flown, and a bid the model may change at any time.
 8. **[Bids from the table, the refusal note and phantom bookings](chapters/08-bids-from-the-table-and-phantom-bookings.md)** (2026-11-28 to 11-29). Bids in seconds and from the route table, a note of what is clear when a route is refused (1,361 visits, the most with thinking time paid), a bug that reserved routes no drone flew and its fix, a GPU card lost twice, and short runs cut at 6,000 s: the refusal note with the fix, 772 visits in 6,000 s, 43 % more than any other setting.
+9. **[Six towns, live teams and the car](chapters/09-live-teams-and-the-car.md)** (2026-11-29 to 12-04). Patrols in every town (v22), the four-drone team flown live in CarlaAir and what only the live simulator showed (v23, v24, v26), the traffic's room over the roads (v25), a car driven on the lanes with the drones (v27), and the 3 m rule from a drone pulled up into another.
+10. **[The team search](chapters/10-the-team-search.md)** (2026-12-04 to 12-07). A hidden truck found and confirmed in five ways of knowing about each other, the same search in five more towns, why found trucks go unconfirmed, the model's temperature (v28), and three changes to make confirming deliberate, one of them look-ups over MCP. Partial: two studies were still running.
 
-Also: **[every frozen version, v7 to v21](VERSIONS.md)** · **[the findings](FINDINGS.md)** · **[every run](results/RUNS.md)**
+Also: **[every frozen version, v7 to v28](VERSIONS.md)** · **[the findings](FINDINGS.md)** · **[every run](results/RUNS.md)**
 
 ## What these flights do not show
 

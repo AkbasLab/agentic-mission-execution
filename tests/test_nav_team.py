@@ -35,8 +35,9 @@ from agentic_nav.nav_mission import (  # noqa: E402
 from agentic_nav.nav_policy import (  # noqa: E402
     PATROL_SYSTEM, TEAM_COMMAND_SYSTEM, TEAM_SYSTEM, echo_ask, parse_reply, reply_schema)
 from agentic_nav.nav_team_flight import (  # noqa: E402
-    MIN_APART_M, START_SPREAD_S, closest, fly_nav_team_on_mock, judge_team, start_delays, team_visits)
-from agentic_nav.team import CLEAR_M, COMMAND, TEAM, TEXT_MAX, TeamRadio, along, mate_at, team_drones, team_pads, team_scenario  # noqa: E402
+    MIN_APART_M, START_SPREAD_S, closest, fly_nav_team_live, fly_nav_team_on_mock, judge_team, mock_ground,
+    start_delays, team_visits)
+from agentic_nav.team import ACROSS_M, CLEAR_M, COMMAND, TEAM, TEXT_MAX, TeamRadio, along, mate_at, team_drones, team_pads, team_scenario  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("nav_team_script", os.path.join(ROOT, "scripts", "nav_team.py"))
 script = importlib.util.module_from_spec(_spec)
@@ -92,7 +93,62 @@ class RadioTests(unittest.TestCase):
         self.assertIn("hovering at P07", why)
         self.assertEqual(self.radio.refused, 1)
         self.assertNotIn("reserved", self.radio.board["Drone1"])            # nothing refused is reserved
-        self.assertIsNone(self.one.conflict([(0.0, 0.0, 10.0), (100.0, 0.0, 40.0)], 8.0, 0.0))   # over it: 25 m up
+        self.assertIn("across", self.one.conflict([(0.0, 0.0, 10.0), (100.0, 0.0, 40.0)], 8.0, 0.0))  # over it, 25 m
+        self.assertIsNone(self.one.conflict([(0.0, 0.0, 10.0), (100.0, 10.0, 40.0)], 8.0, 0.0))    # 5 m across
+
+    def test_no_drone_waits_over_or_under_a_teammate_at_any_height(self):
+        """85456, live: Drone3 parked 20 m over Drone1 at P13 -- cleared by distance -- and the pair blocked each
+        other, then touched. A route may not END in a waiting teammate's column, however high; passing 4 m or more
+        across is fine (passing straight over is not: the next tests)."""
+        self.two.post(status(276.9, -228.2, 18.0, doing="hovering at P13"))
+        self.one.post(status(238.8, -241.3, 38.0))
+        why = self.one.conflict([(238.8, -241.3, 38.0), (276.9, -228.2, 38.0)], 8.0, 0.0)
+        self.assertIn("Drone2 waits (hovering at P13)", why)
+        self.assertIn("20 m over it", why)
+        self.assertIn("never wait one over the other", why)
+        self.assertIsNone(self.one.conflict([(238.8, -241.3, 38.0), (320.0, -250.0, 38.0)], 8.0, 0.0))  # by, on
+
+    def test_no_drone_waits_where_a_teammate_will_wait_either(self):
+        """The P12 pair: Drone2 was sent to P12 at 18 m while Drone4's route there, at 38 m, was still being flown."""
+        self.two.post(status(240.0, -117.0, 38.0, doing="flying to P12", target="P12",
+                             flying={"route": [(240.0, -117.0, 38.0), (276.5, -69.5, 38.0)], "speed_mps": 8.0,
+                                     "at": 0.0}))
+        self.one.post(status(241.3, -118.7, 28.0))
+        why = self.one.conflict([(241.3, -118.7, 28.0), (276.5, -69.5, 18.0)], 8.0, 30.0)
+        self.assertIn("20 m under it", why)
+
+    def test_no_drone_passes_straight_over_a_teammate_at_any_height(self):
+        """fast2, live, 2026-11-30: Drone1 passed 0.5 m across and 14.4 m over Drone2 hovering at P05, and CarlaAir
+        snapped Drone2 up into it. Measured 12-04: within ~0.3-0.6 m across, at 10, 25 and 40 m above alike. The 10 m
+        rule (14.4 m away: clear) let it by; ACROSS_M does not, however high."""
+        self.two.post(status(122.1, -59.4, 14.1, doing="hovering at P05"))
+        self.one.post(status(40.0, -20.0, 28.5))
+        for over in (14.4, 25.0, 40.0):
+            with self.subTest(over=over):
+                high = 14.1 + over
+                why = self.one.conflict([(40.0, -20.0, high), (240.0, -117.6, high)], 8.0, 0.0)
+                self.assertIn(f"from Drone2 (hovering at P05)", why)
+                self.assertIn(f"{over:.0f} m over it", why)
+                self.assertIn(f"kept {ACROSS_M:g} m apart across, at any height", why)
+        self.assertEqual(self.radio.refused, 3)
+        self.assertNotIn("reserved", self.radio.board["Drone1"])
+
+    def test_a_pass_more_than_3_m_across_is_clear_at_any_height(self):
+        self.two.post(status(0.0, 0.0, 14.0, doing="hovering at P05"))
+        self.one.post(status(-60.0, 4.0, 28.0))
+        self.assertIsNone(self.one.conflict([(-60.0, 4.0, 28.0), (60.0, 4.0, 28.0)], 8.0, 0.0))     # 4 m across
+
+    def test_a_pass_between_two_steps_is_still_seen(self):
+        """At 8 m/s the steps are 4 m apart: a pass 2.5 m across, closest midway between two, is still refused."""
+        self.two.post(status(2.0, 2.5, 10.0, doing="hovering"))
+        self.one.post(status(-60.0, 0.0, 30.0))
+        why = self.one.conflict([(-60.0, 0.0, 30.0), (60.0, 0.0, 30.0)], 8.0, 0.0)
+        self.assertIn("2.5 m across", why)
+
+    def test_a_drone_may_always_fly_out_from_over_a_teammate(self):
+        self.two.post(status(0.0, 0.0, 10.0, doing="hovering"))
+        self.one.post(status(0.0, 0.0, 30.0))
+        self.assertIsNone(self.one.conflict([(0.0, 0.0, 30.0), (80.0, 0.0, 30.0)], 8.0, 0.0))
 
     def test_a_teammate_on_the_ground_is_not_in_the_way(self):
         self.two.post(status(50.0, 0.0, 0.0, airborne=False, doing="charging on its pad"))
@@ -163,21 +219,30 @@ class RadioTests(unittest.TestCase):
     def test_a_way_home_down_its_own_column_passes_a_drone_hovering_over_the_next_pad(self):
         """Freeze v19 (jobs 84647, 84655): Drone2 just took off and hovers 5 m over its pad, 4 m from Drone1's.
         Drone1's way home sloping down onto its pad from the east passes 2 m from it, and is refused for as long
-        as it hovers; over its own pad at height and straight down, it is clear."""
+        as it hovers; over its own pad at height and straight down, it is clear -- unless that height passes within
+        ACROSS_M of the hovering drone's column (2026-12-04): this approach passes 1.5 m across, 23 m over it, and
+        waits until it has gone; from a side that keeps 3 m across, or once Drone2 is down, it is clear."""
         self.two.post(status(4.0, 0.0, 5.0, doing="hovering"))
         self.one.post(status(200.0, -80.0, 28.0))
         self.assertIn("from where Drone2 is now",
                       self.one.conflict([(200.0, -80.0, 28.0), (0.0, 0.0, 5.0)], 5.0, 0.0, home=True))
-        self.assertIsNone(self.one.conflict([(200.0, -80.0, 28.0), (0.0, 0.0, 28.0), (0.0, 0.0, 5.0)], 5.0, 0.0,
-                                            home=True))
+        over_its_column = [(200.0, -80.0, 28.0), (0.0, 0.0, 28.0), (0.0, 0.0, 5.0)]
+        self.assertIn("1.5 m across", self.one.conflict(over_its_column, 5.0, 0.0, home=True))
+        self.one.post(status(0.0, -200.0, 28.0))
+        self.assertIsNone(self.one.conflict([(0.0, -200.0, 28.0), (0.0, 0.0, 28.0), (0.0, 0.0, 5.0)], 5.0, 0.0,
+                                            home=True))                                         # 4 m across
+        self.two.post(status(4.0, 0.0, 0.0, airborne=False, doing="on its pad"))
+        self.one.post(status(200.0, -80.0, 28.0))
+        self.assertIsNone(self.one.conflict(over_its_column, 5.0, 0.0, home=True))
 
     def test_two_drones_may_come_down_onto_their_own_pads_together(self):
-        self.two.post(status(4.0, 0.0, 5.0, doing="over its pad"))         # waiting to land on its pad
+        # The pads along y since v23: Drone2's at (0, 4).
+        self.two.post(status(0.0, 4.0, 5.0, doing="over its pad"))         # waiting to land on its pad
         self.one.post(status(0.0, 0.0, 12.0))
         self.assertIsNone(self.one.conflict([(0.0, 0.0, 12.0), (0.0, 0.0, 5.0)], 8.0, 0.0))        # down onto its own
-        self.assertIsNotNone(self.one.conflict([(0.0, 0.0, 12.0), (4.0, 6.0, 5.0)], 8.0, 0.0))     # beside it instead
-        self.one.post(status(30.0, 0.0, 5.0))
-        self.assertIsNotNone(self.one.conflict([(30.0, 0.0, 5.0), (0.0, 0.0, 5.0)], 8.0, 0.0))     # past it, low: waits
+        self.assertIsNotNone(self.one.conflict([(0.0, 0.0, 12.0), (6.0, 4.0, 5.0)], 8.0, 0.0))     # beside it instead
+        self.one.post(status(0.0, 30.0, 5.0))
+        self.assertIsNotNone(self.one.conflict([(0.0, 30.0, 5.0), (0.0, 0.0, 5.0)], 8.0, 0.0))     # past it, low: waits
 
     def test_where_the_guardian_last_heard_of_a_teammate_is_kept_clear_too(self):
         """A teammate just climbing off a place is still there to the guardian, which heard of it a second ago."""
@@ -208,7 +273,7 @@ class RadioTests(unittest.TestCase):
 
     def test_the_roster_and_the_pads(self):
         self.assertEqual(team_drones(3), ["Drone1", "Drone2", "Drone3"])
-        self.assertEqual(team_pads(team_drones(3)), {"Drone1": (0.0, 0.0), "Drone2": (4.0, 0.0), "Drone3": (8.0, 0.0)})
+        self.assertEqual(team_pads(team_drones(3)), {"Drone1": (0.0, 0.0), "Drone2": (0.0, 4.0), "Drone3": (0.0, 8.0)})
         for bad in (0, 5):
             with self.assertRaises(ValueError):
                 team_drones(bad)
@@ -448,7 +513,7 @@ class RuleTeamTests(TeamTown):
     def test_a_scenario_for_a_team_has_every_drone_on_its_own_pad(self):
         scenario = team_scenario(self.nav, self.patrol, team_drones(3))
         self.assertEqual([(v.id, v.start_x, v.start_y) for v in scenario.vehicles],
-                         [("Drone1", 0.0, 0.0), ("Drone2", 4.0, 0.0), ("Drone3", 8.0, 0.0)])
+                         [("Drone1", 0.0, 0.0), ("Drone2", 0.0, 4.0), ("Drone3", 0.0, 8.0)])   # along y, v23
 
 
 class ModelTeamTests(TeamTown):
@@ -576,11 +641,11 @@ class ModelTeamTests(TeamTown):
         refused = [t for t in told if "cannot be flown to now" in t]
         self.assertTrue(refused, told[:3])
         self.assertTrue(all("Clear to " in t or "Nothing to " in t for t in refused), refused[:2])
-        self.assertTrue(any("altitude_m" in t for t in refused), refused[:2])     # a layer was offered
-        log = run.each["Drone1"]["decisions"]["log"]
-        took = [x for x in log if x["kind"] == "corrected" and x["tool"] == "go_to" and x["parameters"].get("altitude_m")]
-        self.assertTrue(took, "no offered layer was flown")
-        self.assertTrue(all(any("cannot be flown to now" in p for p in x["refused"][0]) for x in took))
+        # Since 2026-11-29 (85456, live) the place a teammate is going to is closed at EVERY height: no layer is
+        # offered there, so the refusal says nothing is clear, and no drone parks over or under the other.
+        stacked = [t for t in refused if "never wait one over the other" in t]
+        self.assertTrue(stacked, refused[:2])
+        self.assertTrue(all("Nothing to " in t and "altitude_m" not in t for t in stacked), stacked[:2])
         self.assertGreaterEqual(run.apart["min_m"], MIN_APART_M)
         self.assertTrue(run.met, run.why)
         plain = [x for x in fly_nav_team_on_mock(self.nav, self.patrol, 2, "llm", ask, places=self.places,
@@ -863,6 +928,71 @@ class ScriptTests(unittest.TestCase):
         import contextlib
         return contextlib.redirect_stderr(io.StringIO())
 
+
+
+class LiveTeamTests(ta.Town):
+    """The live team runner (2026-11-29), with the mock world on the real clock standing in for CarlaAir -- as the
+    single drone's live path is tested: the code only a live flight runs, run before any live flight."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.short = NavMission("short_live_team", "Patrol P02, P06, P09 and P11 together for a minute.", ta.TARGETS,
+                               speed_mps=8.0, deadline_s=400.0, kind="patrol", patrol_s=60.0, hover_drain_per_s=0.03,
+                               move_drain_per_m=0.004, reserve=20.0, charge_per_s=0.5)
+
+    def world(self, names):
+        from agentic_uav.core.clock import RealClock
+        from agentic_uav.simulator.mock_adapter import MockVehicleAdapter, MockWorld
+        clock = RealClock()
+        world = MockWorld(declared=names, clock=clock, obstacle_at=self.nav.hit, ground_z=mock_ground(self.nav))
+        return clock, MockVehicleAdapter(world), (lambda: MockVehicleAdapter(world))
+
+    def test_a_live_flight_keeps_the_rules_and_only_the_spawn_layout(self):
+        clock, scene, connect = self.world(("Drone1", "Drone2"))
+        for policy, ask, extra in (("llm", None, {}), ("rule", echo_ask, {}), ("other", None, {}),
+                                   ("rule", None, {"think_s": 10.0})):
+            with self.subTest(policy=policy, extra=extra), self.assertRaises(ValueError):
+                fly_nav_team_live(self.nav, self.short, scene, connect, clock, 2, policy, ask, places=self.places,
+                                  **extra)
+        moved = NavMission(**{**self.short.__dict__, "pads_at": (25.0, 0.0)})
+        with self.assertRaises(ValueError):
+            fly_nav_team_live(self.nav, moved, scene, connect, clock, 2, "rule", places=self.places)
+
+    def test_a_stop_holds_every_drone_and_never_raises(self):
+        """2026-11-29: Ctrl+C (or any end) tells every drone to hover where it is, through the adapter's client; one
+        drone's failure does not keep the others from it, and a dead connection does not make the stop fail."""
+        from agentic_nav.nav_team_flight import hover_all
+        told = []
+
+        class Client:
+            def hoverAsync(self, vehicle_name):
+                told.append(vehicle_name)
+                if vehicle_name == "Drone2":
+                    raise RuntimeError("gone")
+        hover_all(lambda: SimpleNamespace(client=Client()), ["Drone1", "Drone2", "Drone3"])
+        self.assertEqual(told, ["Drone1", "Drone2", "Drone3"])
+
+        def dead():
+            raise ConnectionError("no simulator")
+        hover_all(dead, ["Drone1"])                                     # returns, quietly
+
+    @unittest.skipUnless(os.environ.get("AUV_SLOW_TESTS"), "real time: set AUV_SLOW_TESTS=1 (about 3 minutes)")
+    def test_the_live_team_whole_in_real_time(self):
+        clock, scene, connect = self.world(("Drone1", "Drone2"))
+        run = fly_nav_team_live(self.nav, self.short, scene, connect, clock, 2, "llm", echo_ask, places=self.places,
+                                think_s=2.0, parallel=True, layers=True, layer_clear_first=True,
+                                refusal_options=True, book_flown_only=True, show_blocked=True, blocked_at="answer")
+        self.assertTrue(run.met, run.why)
+        self.assertTrue(run.live["collision_polling"]["usable"])
+        self.assertEqual(run.as_json()["asking"], {"think_s": 2.0, "parallel": True})
+        self.assertIn("live", run.as_json())
+        for d in ("Drone1", "Drone2"):
+            skills = [s for s, _ in run.each[d]["skills"]]
+            self.assertEqual((skills[0], run.each[d]["skills"][-1]), ("TAKE_OFF", ["LAND", "success"]))
+            log = run.each[d]["decisions"]["log"]
+            self.assertTrue(any(x.get("thought_s") for x in log))             # every choice waited for its answer
+        self.assertEqual(run.start["delays_s"], {"Drone1": 0.0, "Drone2": 3.1})   # 0.1 s apart, and 3 s live
 
 if __name__ == "__main__":
     unittest.main()

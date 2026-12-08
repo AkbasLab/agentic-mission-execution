@@ -183,6 +183,8 @@ def state_payload(frame: Frame | None, drones: list[dict[str, Any]], actors: lis
                 "y": round(a["y"], 2), "height_m": round(a["z"] - road_level, 2), "yaw": round(a.get("yaw", 0.0), 1),
                 "speed": round(a.get("speed", 0.0), 2)}
         item.update(describe_vehicle(a.get("type", ""), a.get("attributes", {})))
+        if str(item.get("role", "")).startswith("auv_"):        # our own team car (car_live: role_name auv_Car1)
+            item["team"] = item["role"][4:]
         out_actors.append(item)
     out_lights = []
     for light in lights or []:

@@ -66,6 +66,43 @@ class NavOllamaAsk:
             request.setdefault("meta", {})["tokens"] = sum(n for n in counted if n is not None)
         return response["message"]["content"]
 
+    def chat_round(self, ask: dict[str, Any]) -> dict[str, Any]:
+        """One ask that may be answered by tool calls (NAV-04 arm C, 2026-12-07): Ollama's chat with `tools`, and
+        no `format` while tools are offered (a reply schema would forbid a call). Returns the reply's text, its tool
+        calls as {"name", "arguments"}, the assistant message to send back with the tools' answers, and the tokens."""
+        with self._count:
+            self.calls += 1
+        kwargs: dict[str, Any] = {"model": self.model, "messages": ask["messages"], "options": self.options}
+        if ask.get("tools"):
+            kwargs["tools"] = ask["tools"]
+        if ask.get("schema"):
+            kwargs["format"] = ask["schema"]
+        with contextlib.nullcontext() if self.parallel else self._lock:
+            response = self.client.chat(**kwargs)
+        message = response["message"]
+        calls = []
+        for c in _get(message, "tool_calls") or []:
+            f = _get(c, "function")
+            arguments = _get(f, "arguments")
+            calls.append({"name": _get(f, "name"),
+                          "arguments": dict(arguments) if hasattr(arguments, "keys") else arguments})
+        content = _get(message, "content") or ""
+        assistant: dict[str, Any] = {"role": "assistant", "content": content}
+        if calls:
+            assistant["tool_calls"] = [{"function": {"name": c["name"], "arguments": c["arguments"]}} for c in calls]
+        counted = [response["prompt_eval_count"], response["eval_count"]]
+        return {"content": content, "tool_calls": calls, "assistant": assistant,
+                "tokens": sum(n for n in counted if n is not None)}
+
+
+def _get(obj: Any, key: str) -> Any:
+    """A field of Ollama's reply, as a dict (tests, older clients) or as the client's typed objects."""
+    if obj is None:
+        return None
+    if isinstance(obj, dict):
+        return obj.get(key)
+    return getattr(obj, key, None)
+
 
 def split_drones(drones: list[str], n: int) -> dict[str, int]:
     """Which of `n` servers each drone asks: the roster in n blocks, in order (4 drones, 2 servers: 1-2, 3-4)."""
@@ -87,6 +124,9 @@ class SplitAsk:
 
     def __call__(self, request: dict[str, Any]) -> str:
         return self.asks[self.of[request["meta"]["drone"]]](request)
+
+    def chat_round(self, ask: dict[str, Any]) -> dict[str, Any]:
+        return self.asks[self.of[ask["meta"]["drone"]]].chat_round(ask)
 
     @property
     def calls(self) -> int:

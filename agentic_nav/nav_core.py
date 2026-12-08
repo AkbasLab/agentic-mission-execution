@@ -206,6 +206,9 @@ class NavCore:
         self.bidding = False                    # the bid ask is due: the model's policy asks it
         self.bid_mates: list[str] = []          # the other drones, who bid too (a car does not)
         self._claims_since: float | None = None # when the claims began, after the bids
+        self.plan_round = False                 # talk_plan: before take-off each model SAYS its plan, in turn (2026-12-06)
+        self.plan_order: list[str] = []         # the teammates who speak before this drone in the planning round
+        self.planned = False                    # this drone's planning turn is over (its words, if any, are sent)
         self.rebid = False                      # with bid_round: bid again when back on its pad and charged (2026-11-27)
         self.bid_anytime = False                # with bid_round: the model may change its bid in any reply (2026-11-27)
         self.bid_arrival = False                # with bid_round: at each place reached, a bid in seconds, required (2026-11-28)
@@ -217,6 +220,8 @@ class NavCore:
         self.bid_at: float | None = None        # when this drone last bid (the board's clock)
         self._bid_flight = -1                   # its flights when it last bid: one bid again per landing
         self.flights = 0                        # take-offs, the model's and the procedure's alike
+        self.search: Any = None                 # a team search's SearchLog, shared by the team (2026-12-04, search.py)
+        self.sighted: dict[str, float] | None = None    # where and when this drone saw what the search is for
 
     # ------------------------------------------------------------------ the team
 
@@ -243,7 +248,8 @@ class NavCore:
                None if self._flying is None else self._flying["at"], round(me.x), round(me.y), round(me.altitude_m),
                tuple(self.plan) if self.share_plans else (),
                tuple(self.claim) if self.agree and self.claim is not None else None, self.layer,
-               tuple(sorted(self.bid.items())) if self.bid_round and self.bid is not None else None, self.bid_at)
+               tuple(sorted(self.bid.items())) if self.bid_round and self.bid is not None else None, self.bid_at,
+               self.sighted is not None, self.planned)
         if key == self._posted:
             return
         self._posted = key
@@ -257,7 +263,10 @@ class NavCore:
                         **({"claim": list(self.claim)} if self.agree and self.claim is not None else {}),
                         **({"layer_m": self.layer} if self.layer is not None else {}),
                         **({"bid": dict(self.bid), "bid_at": self.bid_at}
-                           if self.bid_round and self.bid is not None else {})})
+                           if self.bid_round and self.bid is not None else {}),
+                        **({"sighted": dict(self.sighted)} if self.sighted is not None and self.search is not None
+                           and self.search.spec.info == "board" else {}),
+                        **({"planned": True} if self.plan_round and self.planned else {})})
 
     def traffic(self, route: list[tuple[float, float, float]], speed: float, now: float, home: bool) -> str | None:
         """The guardian's question about a fallback of its own (`Guardian(traffic=...)`, freeze v14): why this route
@@ -287,6 +296,8 @@ class NavCore:
 
     def say(self, texts: Any, now: float) -> list[str]:
         """Send a reply's words. The problems with any that could not be sent; the rest are sent."""
+        if getattr(self, "search", None) is not None and self.search.spec.info == "none":
+            return []                           # a search without talking: nothing is sent (2026-12-04)
         if not texts:
             return []
         if self.team is None:
@@ -320,6 +331,12 @@ class NavCore:
         on the board."""
         mates = self.team.mates() if self.team is not None else {}
         return [m for m in self.agree_order if "claim" not in (mates.get(m) or {})]
+
+    def unplanned_before(self) -> list[str]:
+        """The planning round (talk_plan, 2026-12-06): the teammates due to speak before this drone whose turn is
+        not yet over. Only that their turn is over is on the board; what they planned reaches it only as words."""
+        mates = self.team.mates() if self.team is not None else {}
+        return [m for m in self.plan_order if not (mates.get(m) or {}).get("planned")]
 
     def unbid(self) -> list[str]:
         """The bidding round (2026-11-27): the teammates whose bids are not yet on the board."""
@@ -372,7 +389,13 @@ class NavCore:
         if self.ended is not None:
             return []
         if self.patrol:
-            return list(self.mission.targets) if self.patrol_left() > 0 else []
+            if self.patrol_left() <= 0:
+                return []
+            if self.search is not None:         # the spots not yet searched: by anyone (the board), or by this drone
+                from .search import searched_spots
+                done = searched_spots(self, self.search.spec.info == "board")
+                return [t for t in self.mission.targets if t not in done]
+            return list(self.mission.targets)
         return [t for t in self.mission.targets if t not in self.visited]
 
     def end_early(self, why: str) -> None:
@@ -406,6 +429,12 @@ class NavCore:
             self.started_at = me.updated_at
         self.now = me.updated_at
         self._hear()
+        if self.search is not None:             # what the search is for, seen: logged; a second drone ends the search
+            for e in events:
+                if e.trigger is Trigger.TARGET_DETECTED and self.sighted is None:
+                    self.sighted = {"at": e.at, "x": float(e.detail["x"]), "y": float(e.detail["y"])}
+                    self.search.saw(self.team.drone if self.team is not None else me.vehicle_id, e.at,
+                                    self.sighted["x"], self.sighted["y"])
         refusals = [e for e in events if e.trigger is Trigger.GUARD_REJECTED]
         for e in events:
             if e.trigger not in (Trigger.SKILL_SUCCEEDED, Trigger.SKILL_FAILED, Trigger.SKILL_ABORTED):
@@ -864,7 +893,7 @@ class NavCore:
             self.flights += 1
             self.opening = False
             return Decision.start(TakeOffCommand(altitude_m=self.nav.cfg.floor_altitude_m,
-                                                 speed_mps=self.mission.speed_mps), "take off", reason)
+                                                 speed_mps=self.nav.cfg.climb_mps), "take off", reason)   # v23: the climb rate
         home = tool == "return_home"
         label, goal, _ = self._goal(HOME if home else params["target"], params.get("altitude_m"), me)
         route = self._route(me, goal, float(params["speed_mps"]))
@@ -879,6 +908,11 @@ class NavCore:
                               f"reach {label}", reason)
 
     def report(self) -> str:
+        if self.search is not None:
+            mine = sorted(n for n in self.mission.targets if self.visits.get(n))
+            return (f"searched {len(mine)} spots in {self.elapsed():.0f} s"
+                    + (f"; saw {self.search.spec.what} at ({self.sighted['x']:.0f}, {self.sighted['y']:.0f})"
+                       if self.sighted else "") + (f"; {self.ended}" if self.ended else "") + "; landed at home")
         if self.patrol:
             seen = ", ".join(f"{n} x{self.visits.get(n, 0)}" for n in self.mission.targets)
             return (f"patrolled {self.elapsed():.0f} s of {self.mission.patrol_s:g}: {seen}"
@@ -897,6 +931,10 @@ class NavCore:
                        elapsed_s=round(self.elapsed(), 1))
         if self.team is not None:
             out["team"] = {"said": self.said, "heard": len(self.heard)}
+        if self.search is not None:
+            out["search"] = {"searched": sorted(n for n in self.mission.targets if self.visits.get(n)),
+                             "sighted": None if self.sighted is None else
+                             {k: round(v, 1) for k, v in self.sighted.items()}}
         return out
 
 
@@ -945,6 +983,18 @@ def procedure(core: NavCore, belief: BeliefState, events: tuple[Event, ...]) -> 
                 return Decision.carry_on(reason=f"procedure: the opening round: {', '.join(before)} to claim first")
             core.opened = core.opening = True
             return None                               # the model claims its places, and takes off
+        if core.plan_round and not core.opened and core.stage == GROUND:
+            # The planning round (talk_plan, 2026-12-06): before the first take-off each drone's model says its plan
+            # to the team, in the team's start order, so each hears the plans said before its own. In plain talk the
+            # drones never divided the town (about 20 of 42 spots searched twice); here each is given its turn to.
+            # Waits at most AGREE_WAIT_S for those before it, as the opening round does.
+            if core._opening_since is None:
+                core._opening_since = me.updated_at
+            before = core.unplanned_before()
+            if before and me.updated_at - core._opening_since < AGREE_WAIT_S:
+                return Decision.carry_on(reason=f"procedure: the planning round: {', '.join(before)} to speak first")
+            core.opened = core.opening = True
+            return None                               # the model says its plan, and takes off
         if core.charging_until is not None:
             if me.updated_at < core.charging_until - 1e-9:
                 return Decision.carry_on(reason="procedure: charging on the pad")
@@ -966,7 +1016,7 @@ def procedure(core: NavCore, belief: BeliefState, events: tuple[Event, ...]) -> 
         core.takeoffs += 1
         core.flights += 1
         core.stage = TAKING_OFF
-        return Decision.start(TakeOffCommand(altitude_m=core.nav.cfg.floor_altitude_m, speed_mps=core.mission.speed_mps),
+        return Decision.start(TakeOffCommand(altitude_m=core.nav.cfg.floor_altitude_m, speed_mps=core.nav.cfg.climb_mps),
                               "take off", "procedure: the mission was given")
     if core.stage == OVER_HOME:
         core.stage = LANDING

@@ -141,7 +141,7 @@ def parse_static_map(data: dict[str, Any], source: str = "") -> StaticMapConfig:
 
 
 class StaticNav:
-    def __init__(self, cfg: StaticMapConfig, root: str = REPO_ROOT) -> None:
+    def __init__(self, cfg: StaticMapConfig, root: str = REPO_ROOT, traffic: bool = False) -> None:
         path = cfg.map if os.path.isabs(cfg.map) else os.path.join(root, cfg.map)
         found = digest(path)
         if found != cfg.sha256:
@@ -150,6 +150,9 @@ class StaticNav:
         self.cfg = cfg
         self.frame = Frame(*cfg.airsim_zero)
         self.town = load_map(path)
+        if traffic:                                  # live, with traffic on the roads: keep clear of its room (v25)
+            self.town = self.town.with_traffic()
+        self.traffic = traffic
         self.grid = HeightGrid.from_map(self.town, cfg.cell_m)
         self._need = (self.grid.grown(cfg.clearance_m) + cfg.vertical_clearance_m).tolist()
         self._top = self.grid.top.tolist()
@@ -329,4 +332,5 @@ class StaticNav:
         return None
 
     def as_json(self) -> dict[str, Any]:
-        return {**self.cfg.as_json(), "town": self.town.name, "obstacles": len(self.town.obstacles())}
+        return {**self.cfg.as_json(), "town": self.town.name, "obstacles": len(self.town.obstacles()),
+                **({"traffic_room": True} if self.traffic else {})}          # recorded only when kept (v25)

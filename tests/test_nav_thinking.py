@@ -72,6 +72,18 @@ class ThinkingTests(TeamTown):
         super().setUpClass()
         cls.paid = fly_nav_team_on_mock(cls.nav, cls.patrol, 2, "llm", echo_ask, places=cls.places, think_s=THINK_S)
 
+    def test_the_summary_reads_a_live_run_that_never_asks_ahead(self):
+        """2026-11-29: the first live model flight to reach its end crashed in the summary (KeyError 'ahead_s'):
+        the live runner's `asking` had no such key. Its summary is written whether the key is there or not."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("nav_team_script", os.path.join(ROOT, "scripts", "nav_team.py"))
+        script = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(script)
+        live_shaped = replace(self.paid, asking={"think_s": THINK_S, "parallel": True})      # as before the fix
+        text = "\n".join(script.summary(live_shaped, self.places, "now", self.nav))
+        self.assertIn("## The model's time", text)
+        self.assertNotIn("Asked ahead", text)
+
     def test_without_it_the_run_is_the_run_it_always_was(self):
         plain = fly_nav_team_on_mock(self.nav, self.patrol, 2, "llm", echo_ask, places=self.places, think_s=0.0)
         for d in self.flown.drones:
@@ -92,9 +104,17 @@ class ThinkingTests(TeamTown):
                 self.assertIn(round(x["decided_at"], 3), flown)        # the book flew it then, from where it then was
 
     def test_the_wait_costs_the_patrol_its_time(self):
-        before = sum(v["visits"] for v in self.flown.visits.values())
-        after = sum(v["visits"] for v in self.paid.visits.values())
-        self.assertLess(after, before)
+        # In the time spent waiting the drones fly less. Measured on what is flown (v23, 2026-11-29): from the
+        # pads along y the 600 s patrol's visits tie (51 and 51) while the paid run flies 64 legs, 5,608 m, against
+        # 81 legs, 7,046 m; before v23 the visits alone showed it.
+        def flown(run):
+            return (sum(len(run.each[d]["book"]["flown"]) for d in run.drones),
+                    sum(run.each[d]["distance_m"] for d in run.drones))
+        (legs_before, m_before), (legs_after, m_after) = flown(self.flown), flown(self.paid)
+        self.assertLess(legs_after, legs_before)
+        self.assertLess(m_after, m_before)
+        self.assertLessEqual(sum(v["visits"] for v in self.paid.visits.values()),
+                             sum(v["visits"] for v in self.flown.visits.values()))
 
     def test_a_drone_waiting_for_its_answer_is_still_heard(self):
         for d in self.paid.drones:
@@ -458,7 +478,11 @@ class PromptOrderTests(TeamTown):
         ctx = json.loads(user)
         self.assertEqual(render(ctx, "S")[1]["content"], json.dumps(ctx, sort_keys=True, default=str))
         self.assertEqual(render_static_first(ctx, "S")[1]["content"], user)
-        later = seen[10]["messages"][1]["content"]
+        # The same drone's later ask: each drone has its own server, so that is the start a server can reuse (v23:
+        # from the pads along y, seen[10] became Drone2's, whose routes home differ from the first character on).
+        def whose(request):                                      # a drone is known by its pad
+            return tuple(json.loads(request["messages"][1]["content"])["you"]["home"])
+        later = next(r for r in seen[10:] if whose(r) == whose(seen[3]))["messages"][1]["content"]
         common = len(os.path.commonprefix([user, later]))
         self.assertGreater(common, len(user) // 5)                   # a long unchanged start for the server to reuse
         for d in self.flown.drones:                                  # the echo answers the rule: the same run

@@ -1,0 +1,109 @@
+#!/bin/bash
+# Live sessions (2026-11-29): ONLY the model servers, one per vehicle, for a live flight or drive run from the
+# laptop. No flight here: the laptop's CarlaAir session asks these servers through SSH tunnels. Booked and released
+# by tools/vega.py (book / status / tunnel / release); the steps that start the servers are nav_team_split.pbs's
+# (idle healthy cards only, Ollama's libraries read first, each server on its own card checked to be on CUDA,
+# warmed up wholly on its GPU), bound to every address so the login node can forward to them.
+#
+# When every server is warm it writes ENDPOINTS (JSON: the job, node and each server's name, port and card) and
+# then stays up, checking its servers every minute, until the walltime ends, the job is deleted, or the file
+# STOP appears (tools/vega.py release writes it, then deletes the job if it has not ended).
+#
+#   cd /scratch/chikhala
+#   qsub -l nodes=gpu02:ppn=16:gpus=4,mem=160gb,walltime=03:00:00 -v SERVERS=4 live_serve.pbs
+#
+#PBS -N live-serve
+#PBS -q gpuq
+#PBS -l nodes=1:ppn=16:gpus=4,mem=160gb,walltime=03:00:00
+#PBS -j oe
+
+set -u
+SERVERS=${SERVERS:?give SERVERS=<how many: one per vehicle>}
+A_PORT=${A_PORT:-11701}; B_PORT=${B_PORT:-11711}
+LLM=${LLM:-nav16k}; CTX=${CTX:-16384}; MODEL=${MODEL:-llama3.3:70b}
+PORTS=("$A_PORT" "$B_PORT"); for i in $(seq 2 $((SERVERS - 1))); do PORTS+=($((A_PORT + 20 * i))); done
+JOB=${PBS_JOBID%%.*}
+ROOT=${ROOT:-/scratch/$USER}
+LIVE=${LIVE:-$ROOT/live}
+ENDPOINTS=$LIVE/endpoints-$JOB.json
+STATUS=$LIVE/status-$JOB.txt
+STOP=$LIVE/stop-$JOB
+export OLLAMA_HOME=${OLLAMA_HOME:-/scratch/chikhala/ollama}
+export OLLAMA_MODELS=$OLLAMA_HOME/models
+export PATH=$OLLAMA_HOME/bin:$PATH
+export LD_LIBRARY_PATH=$OLLAMA_HOME/lib/ollama:${LD_LIBRARY_PATH:-}
+HERE=$(hostname -s)
+PIDS=""
+mkdir -p "$LIVE"
+say() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$STATUS"; }
+stop() { say "STOPPED: $*"; [ -n "$PIDS" ] && kill $PIDS 2>/dev/null; rm -f "$ENDPOINTS"; exit 1; }
+trap 'stop "the job was ended"' TERM INT
+
+say "job $JOB on $HERE, GPU(s) ${CUDA_VISIBLE_DEVICES:-?}; $SERVERS servers of $MODEL, context $CTX"
+
+# 1. SERVERS idle, healthy GPUs among those given (this node only: a live session books one node)
+PICKED=()
+for g in ${CUDA_VISIBLE_DEVICES//,/ }; do
+  row=$(nvidia-smi --id="$g" --query-gpu=uuid,memory.used --format=csv,noheader,nounits 2>/dev/null | grep '^GPU-')
+  [ -n "$row" ] || { say "GPU $g does not answer: skipped"; continue; }
+  uuid=$(echo "$row" | cut -d, -f1); used=$(echo "$row" | cut -d, -f2 | tr -d ' ')
+  say "GPU $g: $uuid, $used MiB in use"
+  [ "$used" -lt 1000 ] && PICKED+=("$uuid")
+done
+[ "${#PICKED[@]}" -ge "$SERVERS" ] || stop "$SERVERS idle, healthy GPUs are needed; found ${#PICKED[@]}"
+
+# 2. Ollama's libraries, read first
+timeout 180 find "$OLLAMA_HOME/lib/ollama" -type f -exec cat {} + > /dev/null || stop "reading Ollama's libraries took over 180 s"
+
+# 3. the servers, each on its own card, each answering ONE ask at a time, on every address (for the tunnel)
+NAMES=(A B C D E F G H); LOGS=()
+for i in $(seq 0 $((SERVERS - 1))); do
+  port=${PORTS[$i]}; log=$OLLAMA_HOME/serve-live-${NAMES[$i]}-$JOB.log
+  CUDA_VISIBLE_DEVICES=${PICKED[$i]} OLLAMA_HOST=0.0.0.0:$port OLLAMA_CONTEXT_LENGTH=$CTX OLLAMA_NUM_PARALLEL=1 \
+    nohup ollama serve > "$log" 2>&1 < /dev/null &
+  PIDS="$PIDS $!"; LOGS+=("$log")
+  say "server ${NAMES[$i]} on port $port, card ${PICKED[$i]}, pid $!"
+done
+for i in $(seq 0 $((SERVERS - 1))); do
+  log=${LOGS[$i]}; port=${PORTS[$i]}
+  for _ in $(seq 60); do
+    grep -q 'msg="inference compute"' "$log" 2>/dev/null && curl -s "http://127.0.0.1:$port/api/version" > /dev/null && break
+    sleep 5
+  done
+  grep 'msg="inference compute"' "$log" | grep -q 'library=CUDA' || stop "server ${NAMES[$i]} found no CUDA GPU"
+  grep 'msg="inference compute"' "$log" | grep -q 'library=cpu' && stop "server ${NAMES[$i]} reports the CPU"
+  grep 'msg="inference compute"' "$log" | grep -q "filter_id=${PICKED[$i]}" || stop "server ${NAMES[$i]} is not on its card"
+done
+
+# 4. warm-up, each, wholly on its GPU
+for i in $(seq 0 $((SERVERS - 1))); do
+  p=${PORTS[$i]}
+  curl -s "http://127.0.0.1:$p/api/generate" -d '{"model":"'"$MODEL"'","prompt":"ready","stream":false,"options":{"num_ctx":'"$CTX"',"num_predict":1,"temperature":0,"seed":0}}' \
+    | grep -q '"done":true' || stop "the warm-up request to port $p failed"
+  OLLAMA_HOST=127.0.0.1:$p ollama ps | grep -q '100% GPU' || stop "the model on port $p is not wholly on its GPU"
+done
+
+# 5. the endpoints, then stay up until the walltime, a deletion, or STOP
+{
+  echo "{"
+  echo "  \"job\": \"$JOB\", \"node\": \"$HERE\", \"model\": \"$MODEL\", \"llm\": \"$LLM\", \"ctx\": $CTX,"
+  echo "  \"started\": \"$(date -Iseconds)\","
+  echo "  \"servers\": ["
+  for i in $(seq 0 $((SERVERS - 1))); do
+    sep=","; [ "$i" -eq $((SERVERS - 1)) ] && sep=""
+    echo "    {\"name\": \"${NAMES[$i]}\", \"port\": ${PORTS[$i]}, \"card\": \"${PICKED[$i]}\"}$sep"
+  done
+  echo "  ]"
+  echo "}"
+} > "$ENDPOINTS.tmp" && mv "$ENDPOINTS.tmp" "$ENDPOINTS"
+say "READY: $SERVERS servers warm; endpoints in $ENDPOINTS"
+while [ ! -e "$STOP" ]; do
+  sleep 60
+  for i in $(seq 0 $((SERVERS - 1))); do
+    curl -s -m 10 "http://127.0.0.1:${PORTS[$i]}/api/version" > /dev/null || say "WARNING: server ${NAMES[$i]} (port ${PORTS[$i]}) did not answer"
+  done
+done
+say "released (STOP)"
+rm -f "$STOP" "$ENDPOINTS"
+kill $PIDS 2>/dev/null
+exit 0

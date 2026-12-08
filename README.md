@@ -28,15 +28,15 @@ it, with a model server per drone on an HPC cluster (ERAU Vega).
 
 <table>
 <tr>
-<td align="center" width="25%"><h2>167</h2>runs, 106 MET<br><sub>every one in <a href="agentic-mission-execution/results/RUNS.md">RUNS.md</a></sub></td>
-<td align="center" width="25%"><h2>98,795</h2>choices made by the model<br><sub>254 hours of mission time</sub></td>
+<td align="center" width="25%"><h2>227</h2>runs, 166 MET<br><sub>every one in <a href="agentic-mission-execution/results/RUNS.md">RUNS.md</a></sub></td>
+<td align="center" width="25%"><h2>103,581</h2>choices made by the model<br><sub>274 hours of mission time (<a href="agentic-mission-execution/results/make_totals.py">counted</a>)</sub></td>
 <td align="center" width="25%"><h2>50</h2>four-hour team patrols<br><sub>four drones, 34 MET</sub></td>
 <td align="center" width="25%"><h2>1,361</h2>place visits in four hours<br><sub>the best with the model's thinking time paid</sub></td>
 </tr>
 <tr>
 <td align="center"><h2>322 / 322</h2>usable replies, 4 h live<br><sub>one drone in CarlaAir, not one malformed</sub></td>
-<td align="center"><h2>v7 → v21</h2>frozen versions of the flying code<br><sub>almost every one a fix a run found</sub></td>
-<td align="center"><h2>17</h2>findings<br><sub>the surprising first, in <a href="agentic-mission-execution/FINDINGS.md">FINDINGS.md</a></sub></td>
+<td align="center"><h2>v7 → v28</h2>frozen versions of the flying code<br><sub>almost every one a fix a run found</sub></td>
+<td align="center"><h2>22</h2>findings<br><sub>the surprising first, in <a href="agentic-mission-execution/FINDINGS.md">FINDINGS.md</a></sub></td>
 <td align="center"><h2>6 towns</h2>exported from CarlaAir<br><sub>Town01 to Town05 and Town10HD, 79,000 objects in Town10HD</sub></td>
 </tr>
 </table>
@@ -47,11 +47,11 @@ it, with a model server per drone on an HPC cluster (ERAU Vega).
 |---|---|
 | See how it works | [How it works](#how-it-works) |
 | See the results so far | [Results so far](#results-so-far) · [the charts](#progress-run-by-run) |
-| See what changed, and why | [What changed](#what-changed) · [`VERSIONS.md`](agentic-mission-execution/VERSIONS.md): v7 to v21 |
+| See what changed, and why | [What changed](#what-changed) · [`VERSIONS.md`](agentic-mission-execution/VERSIONS.md): v7 to v28 |
 | Watch it fly | [The two videos](#watch-it-fly) |
 | See the operations dashboard | [The dashboard](#the-dashboard) |
-| Read what we found | [`FINDINGS.md`](agentic-mission-execution/FINDINGS.md): 17 findings |
-| Read the full story | [Eight chapters](agentic-mission-execution/README.md#the-story-chapter-by-chapter), in the order it happened |
+| Read what we found | [`FINDINGS.md`](agentic-mission-execution/FINDINGS.md): 22 findings |
+| Read the full story | [Ten chapters](agentic-mission-execution/README.md#the-story-chapter-by-chapter), in the order it happened |
 | Read the write-up | [`map-navigation.pdf`](docs/map-navigation/map-navigation.pdf) (the map, routing and the first flights, to 2026-11-18) |
 | Find my way in the code | [Repository structure](#repository-structure) |
 | Run it myself | [Running it](#running-it) |
@@ -98,6 +98,9 @@ flowchart LR
 | A bug of ours behind most corrections | 85107 / 85145, 2026-11-28 | Fixed: corrections 44.7 % → 15.6 % over the first 1,100 s |
 | **The best setting yet** | 85151, 2026-11-29 | **772 visits in the first 6,000 s, 43 % more than any other**: the refusal note with the booking fix |
 | The same patrol in six towns | 2026-11-29 | 58-99 % of the rule team's visits; in every town some place waits 2.3-8 times longer ([six towns](agentic-mission-execution/README.md#six-towns)) |
+| Four drones and a car live in CarlaAir | 2026-11-29/12-04 | The model team flown live for 600 s; faults only the live simulator showed fixed (**v23-v27**); 82 visits, no contact (`live-demo-4d-across3`) |
+| A team search: find a hidden truck and confirm it | 2026-12-05/06 | 50 searches by the model and 10 by the rule, all **MET**; a shared board confirms in 33 s, talk alone in 294 s, no better than silence ([chapter 10](agentic-mission-execution/chapters/10-the-team-search.md)) |
+| The search in five more towns *(running)* | 2026-12-06/07 | 144 of 250 done, 135 MET; every miss a truck found but never confirmed: the finder blocks its spot (finding 22) |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/first6000-dark.svg">
@@ -161,13 +164,17 @@ failed on Vega, not by the flying (85035, 85107).
 4. **Told what is clear, the model takes it; given only a table, it flies flat out** at 8 m/s and holds.
 5. **In six towns it visits less evenly than the rule**, even where it visits as often: some place always waits
    2.3-8 times longer.
+6. **Structure, not chat, lets the team plan together**: with a shared board the search team confirms in 33 s; told
+   only what teammates say, in 294 s, no better than silence. Given somewhere to stand, the talking team catches up.
+7. **Teammates want to confirm, but the only place they know to go is the spot the finder blocks**: 1,292 refused
+   answers in the 11 misses; four confirmations in ten are a chance pass.
 
-All 18, with the runs behind each: [`FINDINGS.md`](agentic-mission-execution/FINDINGS.md).
+All 22, with the runs behind each: [`FINDINGS.md`](agentic-mission-execution/FINDINGS.md).
 
 ## What changed
 
 The flying code is frozen; every change is a numbered version with its reason in
-[`configs/frozen.toml`](configs/frozen.toml). The story in eight chapters:
+[`configs/frozen.toml`](configs/frozen.toml). The story in ten chapters:
 
 | | Chapter | Dates | What changed |
 |---|---|---|---|
@@ -179,12 +186,14 @@ The flying code is frozen; every change is a numbered version with its reason in
 | 6 | [Cutting the wasted asks](agentic-mission-execution/chapters/06-cutting-the-wasted-asks.md) | Nov&nbsp;25–26 | Blocked routes shown, prompt order, shared plans, cruising layers (**v18**) |
 | 7 | [Layers, bids and the last fixes](agentic-mission-execution/chapters/07-layers-bids-and-the-last-fixes.md) | Nov&nbsp;26–27 | Bids, the pad area, the battery estimate, a 16k context (**v19-v21**) |
 | 8 | [Bids from the table and phantom bookings](agentic-mission-execution/chapters/08-bids-from-the-table-and-phantom-bookings.md) | Nov&nbsp;28–29 | The refusal note, a booking bug and its fix, short runs cut at 6,000 s: the best setting yet (85151) |
+| 9 | [Six towns, live teams and the car](agentic-mission-execution/chapters/09-live-teams-and-the-car.md) | Nov&nbsp;29–Dec&nbsp;4 | Every town, the team flown live, the traffic's room over the roads, a car on the lanes, the 3 m rule (**v22-v27**) |
+| 10 | [The team search](agentic-mission-execution/chapters/10-the-team-search.md) | Dec&nbsp;4–7 | A hidden truck found and confirmed in five ways of knowing, five more towns, the temperature study (**v28**), three changes to make confirming deliberate, one over MCP *(partial)* |
 
 Every version, what prompted it and its commit: [`VERSIONS.md`](agentic-mission-execution/VERSIONS.md).
 
 > [!NOTE]
-> Almost everything above is on the mock. Live in CarlaAir so far: single drones, the model included. Live team
-> missions, drones and a car together, are next.
+> Almost everything above is on the mock. Live in CarlaAir so far: single drones, the model included, and since
+> 2026-11-29 four-drone teams and a car for up to 600 s. Every search is on the mock.
 
 ## Watch it fly
 
@@ -242,12 +251,12 @@ is red, and P12 and P13, close to it, amber.
 ## Repository structure
 
 ```text
-agentic-mission-execution/   the account: README, 8 chapters, FINDINGS, VERSIONS
-  results/                   every run: record (.jsonl.gz), summary (.md), server logs, job printout; RUNS.md
+agentic-mission-execution/   the account: README, 10 chapters, FINDINGS, VERSIONS
+  results/                   every run: record (.jsonl.gz), summary (.md), server logs, job printout; RUNS.md; search_index.csv
   figures/                   the progress charts and the script that draws them
-agentic_nav/                 the navigating agents: map grid and routes, the team, the model's asks, missions/
+agentic_nav/                 the navigating agents: map grid and routes, the team, the model's asks, the search, MCP look-ups, missions/
 agentic_uav/                 the library they run on: skills, the mock simulator, the safety guardian, the model client
-scripts/                     nav_team.py · nav_agent.py · nav_flight.py · top_view.py · plan_route.py · export_map.py · ...
+scripts/                     nav_team.py · nav_agent.py · nav_flight.py · top_view.py · drive_car.py · search_index.py · ...
 maps/                        the exported towns (Town01-05, Town10HD) and where AirSim's zero sits on each
 configs/                     the guardian, keep-outs, the static map, model manifests, frozen.toml
 docs/                        map-navigation/ (the write-up, PDF + LaTeX) · vega/ (job scripts) · dashboard/ (screenshots)
@@ -266,6 +275,11 @@ policy needs no model:
 With the model, an Ollama server per drone serving the pinned `llama3.3:70b` (`configs/llm/nav16k.toml`); see
 `python scripts/nav_team.py --help` and `docs/vega/nav_team_split.pbs`. To try a change in two hours instead of five,
 `--stop-at-s 6000` stops the patrol there and judges the stretch flown. Tests: `cd tests && python -m unittest`.
+
+A team search, with the rule or the model, in any of the five ways of knowing (`board`, `talk`, `none`,
+`talk_points`, `talk_plan`):
+
+    python scripts/nav_team.py --drones 4 --policy rule --mission agentic_nav/missions/team_search.toml --search-seed 3
 
 ## Where it came from
 

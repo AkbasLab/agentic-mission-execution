@@ -1,0 +1,34 @@
+# The team search (team_search.toml) in Town01: fly with --map configs/staticmap/town01.toml.
+# Written by scripts/make_town_searches.py (2026-12-06): the 42 places at 30 m nearest the pads of
+# team_patrol_4h_town01 (of 83 in the town), so the search has Town10HD's size and
+# density and only the streets differ. Everything else is team_search's.
+
+[mission]
+name = "team_search_town01"
+pads_at = [0, -25]
+kind = "patrol"
+text = """
+You are a team of drones. A red truck has been reported somewhere in town: find it. Each of you can see it only from
+close by, within 20 m. Between you, search the town until one of you finds it. The one who finds it stays with it
+and tells the team; one other drone comes to confirm it; then everyone comes home and lands. Each battery charges
+only on its own drone's pad at home, so come home to charge if you need to, and go on.
+"""
+targets = ["P19", "P20", "P21", "P22", "P23", "P24", "P25", "P26", "P28", "P29", "P30", "P33", "P34", "P35", "P37",
+           "P38", "P39", "P40", "P41", "P43", "P44", "P45", "P46", "P48", "P49", "P50", "P51", "P54", "P55", "P56",
+           "P59", "P60", "P61", "P64", "P65", "P66", "P70", "P71", "P73", "P74", "P75", "P76"]
+speeds_mps = [3.0, 5.0, 8.0]
+speed_mps = 8.0
+patrol_s = 1200.0
+deadline_s = 1800.0
+place_spacing_m = 30.0
+
+[search]
+what = "the red truck"
+sight_m = 20.0
+info = "board"
+
+[battery]
+hover_drain_per_s = 0.03
+move_drain_per_m = 0.004
+reserve = 20.0
+charge_per_s = 0.5

@@ -1,0 +1,25 @@
+[01:19:06] job 87600 on gpu02, GPU(s) 3,2,1,0; mission agentic_nav/missions/team_search.toml
+[01:19:06] one flight: 4 drones, 0 cars, block search-talk-s3, start seed 2; thinking 0.5 s; 4 servers
+[01:19:06] code bac96b4e, clean
+[01:19:06] model manifest nav16k, context 16384
+[01:19:06] cards given: gpu02-gpu/3+gpu02-gpu/2+gpu02-gpu/1+gpu02-gpu/0+
+[01:19:06] gpu02 GPU 3: GPU-397f9662-625b-1c89-fdf1-929344193e97, 0 MiB in use
+[01:19:06] gpu02 GPU 2: GPU-4cefde4d-4332-d2ba-8886-90cd6e553907, 0 MiB in use
+[01:19:06] gpu02 GPU 1: GPU-3ef7c1c1-bd97-d22d-9726-44078651ca0c, 0 MiB in use
+[01:19:06] gpu02 GPU 0: GPU-d892d94d-d502-7e6c-2a97-d08d177b9e6a, 0 MiB in use
+[01:19:07] server A on gpu02, port 11701, pid 3812847
+[01:19:07] server B on gpu02, port 11711, pid 3812851
+[01:19:07] server C on gpu02, port 11741, pid 3812855
+[01:19:07] server D on gpu02, port 11761, pid 3812865
+[01:19:22] server A {"version":"0.40.6"} on CUDA, card GPU-397f9662-625b-1c89-fdf1-929344193e97
+[01:19:22] server B {"version":"0.40.6"} on CUDA, card GPU-4cefde4d-4332-d2ba-8886-90cd6e553907
+[01:19:22] server C {"version":"0.40.6"} on CUDA, card GPU-3ef7c1c1-bd97-d22d-9726-44078651ca0c
+[01:19:22] server D {"version":"0.40.6"} on CUDA, card GPU-d892d94d-d502-7e6c-2a97-d08d177b9e6a
+[01:21:29] all 4 models warm
+[01:44:09] flight (search-talk-s3) ended, exit 0; records: /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261205-012133-search-talk-s3.jsonl /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261205-012133-search-talk-s3.md /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261205-012133-search-talk-s3.progress.jsonl 
+381 s of the mock's clock.
+
+**Mission: MET** — the red truck found by Drone2 and confirmed by Drone3, every drone's battery above its reserve, nothing touched but the ground, no two drones nearer than 3.8 m in the air, all landed on their pads.
+raw     : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261205-012133-search-talk-s3.jsonl
+summary : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261205-012133-search-talk-s3.md
+[01:44:09] done

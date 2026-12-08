@@ -1,4 +1,4 @@
-# Every frozen version, v7 to v21
+# Every frozen version, v7 to v28
 
 The flying code (the `agentic_uav/` package and `configs/`) is frozen: any change to it is recorded as a new
 numbered version, with a note of what changed and why, in [`../configs/frozen.toml`](../configs/frozen.toml),
@@ -24,6 +24,13 @@ Almost every version fixes something a run found. The chapter column links to wh
 | **v19** | 2026-11-27 | Home over the pad, then straight down its own column | Jobs 84647, 84655: ways home held by a drone hovering over the next pad | `bd7cf30` | [7](chapters/07-layers-bids-and-the-last-fixes.md) |
 | **v20** | 2026-11-27 | The battery estimate counts slow legs at their own speed, and the climb and descent home | Job 84724: a 3 m/s leg on 27.7 % landed at 18.8 % | `95c02ba` | [7](chapters/07-layers-bids-and-the-last-fixes.md) |
 | **v21** | 2026-11-27 | A 16,384-token context for the team runs (`configs/llm/nav16k.toml`) | Every bidding run: prompts cut ~200 times, 75-97 fallbacks | `0e97fb2` | [7](chapters/07-layers-bids-and-the-last-fixes.md) |
+| **v22** | 2026-11-29 | Patrols in every town: Town01-Town05's maps and frames, a mission's own pads, the mock's ground from each town's frame | The same patrol in all six exported towns | `98d9fb4` | [9](chapters/09-live-teams-and-the-car.md) |
+| **v23** | 2026-11-29 | Take-off at the map's climb rate; live, every drone added at the zero, then placed on its pad | The first four-drone live flights: take-off stopped at 1.53 m, and drones read positions 4-12 m short | `edb36f6` | [9](chapters/09-live-teams-and-the-car.md) |
+| **v24** | 2026-11-29 | Live, one drone at the zero at a time, placed and seen on its pad before the next | Drones added at the zero together stood inside one another | `2602019` | [9](chapters/09-live-teams-and-the-car.md) |
+| **v25** | 2026-11-29 | The traffic's room over every road (a lane wide, 4.5 m tall), kept clear live | A CarlaAir bus hit a drone hovering 2.6 m over the road | `429017f` | [9](chapters/09-live-teams-and-the-car.md) |
+| **v26** | 2026-11-29 | The 3D planner's tables built once per grid, and compiled where Numba is installed: 18-39x quicker, the same routes | Live drones hovered 80-100 s after take-off while their routes were searched | `a59700b` | [9](chapters/09-live-teams-and-the-car.md) |
+| **v27** | 2026-11-29 | The live car keeps to its lane's direction (Town10HD's lanes exported) | Routes on the two-way road graph could run head-on into traffic | `d1df35f` | [9](chapters/09-live-teams-and-the-car.md) |
+| **v28** | 2026-12-07 | Two model manifests at temperature 0.3 and 0.7, each declaring its exception to the phases' temperature-0 rule; the frozen loader unchanged | The temperature study, planned before any run | `3bd7916` | [10](chapters/10-the-team-search.md) |
 
-The commits are those of the study's own repository, where this work was done; this repository starts from v21.
+The commits are those of the study's own repository, where this work was done; this repository was brought to v28 on 2026-12-07.
 How the runs did on each version: the charts in the [account](README.md#progress-run-by-run).

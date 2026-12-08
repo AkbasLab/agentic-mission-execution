@@ -1,0 +1,25 @@
+[05:18:17] job 87616 on gpu01, GPU(s) 3,2,1,0; mission agentic_nav/missions/team_search.toml
+[05:18:17] one flight: 4 drones, 0 cars, block search-none-s9, start seed 2; thinking 0.5 s; 4 servers
+[05:18:17] code bac96b4e, clean
+[05:18:17] model manifest nav16k, context 16384
+[05:18:17] cards given: gpu01-gpu/3+gpu01-gpu/2+gpu01-gpu/1+gpu01-gpu/0
+[05:18:17] gpu01 GPU 3: GPU-a41af134-bd51-e267-715b-b4df7b4aa9c6, 0 MiB in use
+[05:18:17] gpu01 GPU 2: GPU-bdd6c61a-366b-c0fb-6b6f-b6513ee56717, 0 MiB in use
+[05:18:17] gpu01 GPU 1: GPU-d8d03785-cfd6-71c9-4926-fee1818abbbf, 0 MiB in use
+[05:18:17] gpu01 GPU 0: GPU-f3c0c8e0-beef-6777-d2bf-b5466ea2c30b, 0 MiB in use
+[05:18:18] server A on gpu01, port 11701, pid 3291085
+[05:18:18] server B on gpu01, port 11711, pid 3291089
+[05:18:18] server C on gpu01, port 11741, pid 3291093
+[05:18:18] server D on gpu01, port 11761, pid 3291104
+[05:18:33] server A {"version":"0.40.6"} on CUDA, card GPU-a41af134-bd51-e267-715b-b4df7b4aa9c6
+[05:18:33] server B {"version":"0.40.6"} on CUDA, card GPU-bdd6c61a-366b-c0fb-6b6f-b6513ee56717
+[05:18:33] server C {"version":"0.40.6"} on CUDA, card GPU-d8d03785-cfd6-71c9-4926-fee1818abbbf
+[05:18:33] server D {"version":"0.40.6"} on CUDA, card GPU-f3c0c8e0-beef-6777-d2bf-b5466ea2c30b
+[05:20:37] all 4 models warm
+[05:36:03] flight (search-none-s9) ended, exit 0; records: /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261205-052040-search-none-s9.jsonl /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261205-052040-search-none-s9.md /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261205-052040-search-none-s9.progress.jsonl 
+233 s of the mock's clock.
+
+**Mission: MET** — the red truck found by Drone1 and confirmed by Drone4, every drone's battery above its reserve, nothing touched but the ground, no two drones nearer than 3.7 m in the air, all landed on their pads.
+raw     : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261205-052040-search-none-s9.jsonl
+summary : /scratch/chikhala/auv-runs/nav-team/nav-team-mock-20261205-052040-search-none-s9.md
+[05:36:03] done

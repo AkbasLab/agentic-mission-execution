@@ -120,6 +120,30 @@ class Box:
         return math.hypot(max(abs(u) - hx, 0.0), max(abs(v) - hy, 0.0))
 
 
+# Freeze v22 (2026-11-29): a box wider than this both ways is the town's backdrop, not something to fly round.
+# Town01 exports its terrain and background planes as "Vegetation" boxes 609 to 1,590 m across, 150 to 220 m tall:
+# every place in the town lay inside them. No other exported town has a box this size that is not ground, so no
+# other town's obstacles change (Town10HD 78,552, Town02 2,287, Town03 5,947, Town04 17,251, Town05 9,841).
+BACKGROUND_M = 500.0
+
+
+# Freeze v25 (2026-11-29): the traffic. CarlaAir's traffic (30 cars and 50 walkers by default) drives the roads, and
+# the map holds the buildings but not what moves: live, a bus (BP_FusoRosa) hit Drone1 hovering 2.6 m over the road
+# at a place. For a town with traffic -- live -- the map can hold, over every road point (the lanes' centres every
+# 2 m), a box as tall as the tallest traffic vehicle with a margin (CARLA's trucks, fire truck and bus are about
+# 3-4 m) and as wide as a lane (`StaticMap.with_traffic`), so the planner, the guardian and the visit heights keep
+# clear of it as of a building: with the 2 m clearance, 6.5 m over any road. The mock has no traffic: its map is
+# left as it was.
+TRAFFIC_HEIGHT_M = 4.5
+TRAFFIC_HALF_WIDTH_M = 2.0
+TRAFFIC_LABEL = "Traffic"
+
+
+def background(b: "Box") -> bool:
+    _, _, hx, hy, _ = b.footprint()
+    return 2 * hx > BACKGROUND_M and 2 * hy > BACKGROUND_M
+
+
 @dataclass(frozen=True)
 class StaticMap:
     name: str
@@ -135,7 +159,18 @@ class StaticMap:
     def _obstacles(self) -> tuple[Box, ...]:
         def raised(b: Box) -> bool:
             return bool(self.roads) and b.top > self.ground_near(b.center[0], b.center[1]) + GROUND_RISE_M
-        return tuple(b for b in self.boxes if b.obstacle or raised(b))
+        return tuple(b for b in self.boxes if not background(b) and (b.obstacle or raised(b)))
+
+    def traffic(self) -> tuple[Box, ...]:
+        """The room the traffic may take: over each road point, a lane wide and TRAFFIC_HEIGHT_M tall (v25)."""
+        h, w = TRAFFIC_HEIGHT_M, TRAFFIC_HALF_WIDTH_M
+        return tuple(Box(TRAFFIC_LABEL, "the traffic's room over the road", (x, y, z + h / 2.0), (w, w, h / 2.0),
+                         (0.0, 0.0, 0.0)) for x, y, z in self.roads)
+
+    def with_traffic(self) -> "StaticMap":
+        """This map with the traffic's room over every road as obstacles: for a town with traffic in it -- live
+        (v25). The mock has no traffic, so its map is left as it was and every mock flight is unchanged."""
+        return StaticMap(self.name, self.boxes + self.traffic(), self.roads, self.source)
 
     def labels(self) -> dict[str, int]:
         """How many boxes carry each label."""

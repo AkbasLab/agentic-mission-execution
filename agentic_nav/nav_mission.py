@@ -45,17 +45,20 @@ from agentic_uav.experiments.runner import load_toml
 from agentic_uav.experiments.scenarios import parse
 
 from .places import DEFAULT_INSET_M, DEFAULT_SPACING_M, town_bounds
+from .search import Search
 
 __all__ = ["NavMission", "Order", "load_mission", "parse_mission", "town_scenario", "ordered", "as_ordered",
            "watched_since", "DRONE"]
 
 DRONE = "Drone1"
 KEYS = ("name", "text", "targets", "speeds_mps", "speed_mps", "deadline_s", "place_spacing_m")
-OPTIONAL_KEYS = ("kind", "patrol_s")
+OPTIONAL_KEYS = ("kind", "patrol_s", "pads_at")
 KINDS = ("visit", "patrol")
 BATTERY_KEYS = ("hover_drain_per_s", "move_drain_per_m", "reserve", "charge_per_s")
 ORDER_KEYS = ("at_s", "text")
 ORDER_OPTIONAL_KEYS = ("targets", "patrol_s", "about", "revisit_s")
+SEARCH_KEYS = ("what", "sight_m", "info", "finder", "point_routes", "lookups")   # [search], every key optional
+#   (2026-12-04: `search.py`; finder, point_routes and lookups 2026-12-07, NAV-04)
 
 
 @dataclass(frozen=True)
@@ -98,6 +101,9 @@ class NavMission:
     reserve: float = 20.0
     charge_per_s: float = 0.0               # while landed on the pad; 0: it does not charge
     orders: tuple[Order, ...] = ()          # Command's, in time order (a team patrol only)
+    search: Search | None = None            # a team SEARCH: a patrol of search spots, with something hidden (2026-12-04)
+    pads_at: tuple[float, float] = (0.0, 0.0)   # a team's first pad, the rest 4 m apart along y (along x before v23) (2026-11-29: another
+                                            # town's spawn may stand among benches and lamps; Town10HD's is (0, 0))
 
     def __post_init__(self) -> None:
         if not self.name.strip() or not self.text.strip():
@@ -118,6 +124,8 @@ class NavMission:
             raise ValueError("the battery's numbers cannot be negative, and the reserve is 0 to under 100")
         if self.orders and self.kind != "patrol":
             raise ValueError("orders are for a patrol")
+        if self.search is not None and (self.kind != "patrol" or self.orders):
+            raise ValueError("a search is a patrol of search spots, without orders")
         last = 0.0
         for o in self.orders:
             if not o.text.strip():
@@ -137,6 +145,10 @@ class NavMission:
         out["orders"] = [o.as_json() for o in self.orders]
         if not self.orders:
             del out["orders"]                 # a mission without orders is recorded as it always was
+        if self.search is None:
+            del out["search"]                 # and one without a search too
+        else:
+            out["search"] = self.search.as_json()
         return out
 
 
@@ -164,7 +176,22 @@ def watched_since(mission: NavMission) -> dict[str, float]:
 
 def parse_mission(data: dict[str, Any], source: str = "") -> NavMission:
     """Strictly: [mission] and its keys, every one, nothing else."""
-    problems = [f"unknown section [{k}]" for k in data if k not in ("mission", "battery", "orders")]
+    problems = [f"unknown section [{k}]" for k in data if k not in ("mission", "battery", "orders", "search")]
+    search = data.get("search")
+    if search is not None:
+        if not isinstance(search, dict):
+            problems.append("[search] is not a section")
+            search = None
+        else:
+            problems += [f"[search] unknown key {k}" for k in search if k not in SEARCH_KEYS]
+            if "sight_m" in search and (not isinstance(search["sight_m"], (int, float)) or isinstance(search["sight_m"], bool)):
+                problems.append(f"[search] sight_m is not a number: {search['sight_m']!r}")
+            for k in ("what", "info", "finder"):
+                if k in search and not isinstance(search[k], str):
+                    problems.append(f"[search] {k} is not text: {search[k]!r}")
+            for k in ("point_routes", "lookups"):
+                if k in search and not isinstance(search[k], bool):
+                    problems.append(f"[search] {k} is not true or false: {search[k]!r}")
     orders = data.get("orders", [])
     if not (isinstance(orders, list) and all(isinstance(o, dict) for o in orders)):
         problems.append("[[orders]] is not a list of tables")
@@ -199,6 +226,9 @@ def parse_mission(data: dict[str, Any], source: str = "") -> NavMission:
             problems.append(f"[mission] kind is not text: {got['kind']!r}")
         if "patrol_s" in got and (not isinstance(got["patrol_s"], (int, float)) or isinstance(got["patrol_s"], bool)):
             problems.append(f"[mission] patrol_s is not a number: {got['patrol_s']!r}")
+        if "pads_at" in got and not (isinstance(got["pads_at"], list) and len(got["pads_at"]) == 2 and all(
+                isinstance(v, (int, float)) and not isinstance(v, bool) for v in got["pads_at"])):
+            problems.append(f"[mission] pads_at is not [x, y]: {got['pads_at']!r}")
         for k in ("name", "text"):
             if k in got and not isinstance(got[k], str):
                 problems.append(f"[mission] {k} is not text: {got[k]!r}")
@@ -219,7 +249,10 @@ def parse_mission(data: dict[str, Any], source: str = "") -> NavMission:
                       orders=tuple(Order(float(o["at_s"]), " ".join(o["text"].split()),
                                          None if "targets" not in o else tuple(o["targets"]),
                                          None if "patrol_s" not in o else float(o["patrol_s"]),
-                                         tuple(o.get("about", ())), None if "revisit_s" not in o else float(o["revisit_s"])) for o in orders))
+                                         tuple(o.get("about", ())), None if "revisit_s" not in o else float(o["revisit_s"])) for o in orders),
+                      search=None if search is None else Search(**{k: (float(v) if k == "sight_m" else v)
+                                                                   for k, v in search.items()}),
+                      pads_at=tuple(float(v) for v in got.get("pads_at", (0.0, 0.0))))
 
 
 def load_mission(path: str) -> NavMission:

@@ -55,6 +55,7 @@ from agentic_nav.mission_feed import MissionFeed, compact  # noqa: E402
 from agentic_nav.top_view import View, state_payload  # noqa: E402
 
 PAGE = os.path.join(REPO, "agentic_nav", "top_view.html")
+CARVIEW = os.path.join(REPO, "runs", "live", "carview", "latest.jpg")   # written by a live car's camera (car_live.py)
 
 
 class Poller(threading.Thread):
@@ -376,6 +377,19 @@ def make_handler(view: View, poller: Poller | None, map_bytes: bytes, watcher: "
                 self._json({"ok": ok}, 200 if ok else 404)
             elif url.path == "/mission.json":
                 self._json(watcher.latest if watcher is not None else {"source": None, "note": "the mission panel is off"})
+            elif url.path == "/carview.json":                      # the car's latest picture: when, how fast
+                try:
+                    with open(os.path.splitext(CARVIEW)[0] + ".json", encoding="utf-8") as handle:
+                        info = json.load(handle)
+                    self._json(dict(info, age_s=round(time.time() - info.get("time", 0.0), 1)))
+                except (OSError, ValueError):
+                    self._json({"age_s": None})
+            elif url.path == "/carview.jpg":
+                try:
+                    with open(CARVIEW, "rb") as handle:
+                        self._send(handle.read(), "image/jpeg")
+                except OSError:
+                    self._json({"error": "no picture from a car"}, 404)
             elif url.path == "/state.json":
                 self._json(dict(offline, time=time.time()) if poller is None else poller.latest)
             else:

@@ -1,0 +1,40 @@
+# A team SEARCH in Town10HD (2026-12-04, agentic_nav/search.py): find a red truck hidden at one of 42 search spots,
+# together. The truck's spot is chosen by the run's seed (scripts/nav_team.py --search-seed); no drone is told it.
+# A drone sees it when it flies within sight_m of it, across, at any height. The search is over when a second
+# drone has seen it too; then every drone goes home and lands.
+#
+# The spots are the town's places at 30 m (42 of them): the patrol's 60 m places (15) are too few for four drones
+# to need a plan. `info` is what each drone knows of the others' search -- "board" (every teammate's searched spots
+# and sightings), "talk" (only what teammates say), "none" (positions only, no messages) -- and is set for a run
+# with scripts/nav_team.py --search-info, over what is written here.
+#
+# The battery, speeds and pads are the team patrols'. patrol_s is the time the search may take.
+
+[mission]
+name = "team_search"
+kind = "patrol"
+text = """
+You are a team of drones. A red truck has been reported somewhere in town: find it. Each of you can see it only from
+close by, within 20 m. Between you, search the town until one of you finds it. The one who finds it stays with it
+and tells the team; one other drone comes to confirm it; then everyone comes home and lands. Each battery charges
+only on its own drone's pad at home, so come home to charge if you need to, and go on.
+"""
+targets = ["P01", "P02", "P03", "P04", "P05", "P06", "P07", "P08", "P09", "P10", "P11", "P12", "P13", "P14",
+           "P15", "P16", "P17", "P18", "P19", "P20", "P21", "P22", "P23", "P24", "P25", "P26", "P27", "P28",
+           "P29", "P30", "P31", "P32", "P33", "P34", "P35", "P36", "P37", "P38", "P39", "P40", "P41", "P42"]
+speeds_mps = [3.0, 5.0, 8.0]
+speed_mps = 8.0
+patrol_s = 1200.0
+deadline_s = 1800.0
+place_spacing_m = 30.0
+
+[search]
+what = "the red truck"
+sight_m = 20.0
+info = "board"
+
+[battery]
+hover_drain_per_s = 0.03
+move_drain_per_m = 0.004
+reserve = 20.0
+charge_per_s = 0.5

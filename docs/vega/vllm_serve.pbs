@@ -1,0 +1,41 @@
+#!/bin/bash
+#PBS -N vllm-serve
+#PBS -q gpuq
+#PBS -j oe
+# One vLLM server on one card, for the speed test against Ollama (2026-12-04). No flight: only a server.
+#
+#   qsub -l nodes=gpu02:ppn=16:gpus=1,mem=96gb,walltime=01:00:00 vllm_serve.pbs
+#
+# Serves Llama 3.3 70B Instruct, AWQ 4-bit (casperhansen/llama-3.3-70b-instruct-awq, fetched to /scratch) with
+# vLLM 0.34.0 from /scratch/chikhala/vllm-venv, on port 11801, a 16k context as the study's nav16k, prefix caching
+# on (vLLM's default). Offline: the compute nodes have no internet. Status lines in /scratch/chikhala/live/.
+set -u
+ROOT=/scratch/chikhala
+MODEL=$ROOT/hf/llama-3.3-70b-instruct-awq
+PORT=11801
+LOG=$ROOT/live/vllm-$PBS_JOBID.log
+STATUS=$ROOT/live/status-vllm-${PBS_JOBID%%.*}.txt
+mkdir -p $ROOT/live
+say() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$STATUS"; }
+
+say "job ${PBS_JOBID%%.*} on $(hostname), GPU(s) ${CUDA_VISIBLE_DEVICES:-?}"
+nvidia-smi --query-gpu=index,name,memory.used --format=csv,noheader | while read -r l; do say "card: $l"; done
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1
+export HF_HOME=$ROOT/hf-home TMPDIR=$ROOT/tmp
+$ROOT/vllm-venv/bin/vllm serve "$MODEL" --served-model-name llama3.3-70b-awq --host 0.0.0.0 --port $PORT \
+    --max-model-len 16384 --gpu-memory-utilization 0.92 --seed 0 --max-num-seqs 4 > "$LOG" 2>&1 &
+PID=$!
+say "vllm pid $PID, log $LOG"
+for i in $(seq 1 120); do                     # up to 20 minutes to load
+  if curl -s -m 5 http://127.0.0.1:$PORT/v1/models | grep -q llama3.3-70b-awq; then
+    say "READY: vllm on $(hostname):$PORT"; break
+  fi
+  kill -0 $PID 2>/dev/null || { say "vllm exited: $(tail -3 "$LOG" | tr '\n' ' ')"; exit 1; }
+  sleep 10
+done
+while kill -0 $PID 2>/dev/null; do                 # until the walltime, or a stop file
+  [ -f $ROOT/live/stop-${PBS_JOBID%%.*} ] && { say "released (STOP)"; kill $PID; break; }
+  sleep 10
+done
+wait $PID 2>/dev/null
+say "done"

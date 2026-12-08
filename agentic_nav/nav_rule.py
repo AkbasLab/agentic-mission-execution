@@ -87,6 +87,14 @@ class RuleNavigator:
         core, me = self.core, belief.self_
         if not me.airborne:
             if "take_off" in core.available(belief):          # a patrol, landed on its pad, time left
+                if getattr(core, "search", None) is not None:  # a search: found by a teammate, it waits for the end,
+                    from .search import _seen_by_mates, confirmer   # unless it is the one to confirm (take off)
+                    seen = _seen_by_mates(core)
+                    if seen and "charge" in core.available(belief):
+                        finder, s = next(iter(seen.items()))
+                        if confirmer(core, belief, finder, (s["x"], s["y"])) == core.team.drone:
+                            return "take_off", {}
+                        return "charge", {"duration_s": CHARGE_S}
                 if core.mission.charge_per_s > 0 and me.battery < FULL:
                     return "charge", {"duration_s": CHARGE_S}
                 return "take_off", {}
@@ -111,6 +119,10 @@ class RuleNavigator:
                     + leg_cost(core.mission, home["route_m"], home["time_s"])
                     + (2 * core.think_s + getattr(core, "traffic_wait_s", 0.0)) * core.mission.hover_drain_per_s)
             can = [t for t in can if afford(t)]
+            if getattr(core, "search", None) is not None:      # a team search (2026-12-04, search.py)
+                from .search import search_pick
+                pick = search_pick(core, belief, options, can, speed)
+                return pick if pick is not None else self._home(belief, options, speed)   # nothing to search: home
             if can and core.team is not None:
                 seen, taken = core.team_visits(), core.claimed()
                 return "go_to", {"target": min(can, key=lambda t: (t in taken, -1.0 if seen[t]["last_at"] is None else
@@ -124,6 +136,11 @@ class RuleNavigator:
                 return self._make_way(belief)                    # the way is a teammate's for now: wait, not home
         elif can:
             return "go_to", {"target": min(can, key=lambda t: (options[t]["time_s"], t)), "speed_mps": speed}
+        return self._home(belief, options, speed)
+
+    def _home(self, belief: BeliefState, options: dict[str, Any], speed: float) -> tuple[str, dict[str, Any]]:
+        """Home: land if over it, else the way home (waiting for a teammate in the way), else hold and look again."""
+        core = self.core
         home = options[HOME]
         if home.get("here"):
             return "land", {}

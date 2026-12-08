@@ -4,7 +4,7 @@
 refused, a bug that reserved routes no drone flew, and short runs to test a change in two hours instead of five.
 The best setting yet: the refusal note with the fix, 772 visits in the first 6,000 s (85151).
 
-[< 7. Layers, bids and the last fixes](07-layers-bids-and-the-last-fixes.md) · [Account](../README.md)
+[< 7. Layers, bids and the last fixes](07-layers-bids-and-the-last-fixes.md) · [Account](../README.md) · [9. Six towns, live teams and the car >](09-live-teams-and-the-car.md)
 
 ---
 
@@ -82,4 +82,4 @@ lowest battery); the full patrol's MET does not apply. **85145** flew 84920's se
 
 ---
 
-[< 7. Layers, bids and the last fixes](07-layers-bids-and-the-last-fixes.md) · [Account](../README.md)
+[< 7. Layers, bids and the last fixes](07-layers-bids-and-the-last-fixes.md) · [Account](../README.md) · [9. Six towns, live teams and the car >](09-live-teams-and-the-car.md)

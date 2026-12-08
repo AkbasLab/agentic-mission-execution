@@ -37,6 +37,7 @@ from ..core.models import (
 )
 
 AIRSIM_PORT = 41451
+EARTH_RADIUS_M = 6378137.0   # WGS-84's, as AirSim's own geo conversion uses
 
 
 class AirSimAdapter:
@@ -151,6 +152,16 @@ class AirSimAdapter:
                       ignore_collision: bool = True) -> None:
         self.client.simSetVehiclePose(_pose(position), ignore_collision=ignore_collision,
                                       vehicle_name=vehicle_id)
+
+    def home_offset_m(self, vehicle_id: str, reference_id: str) -> tuple[float, float, float]:
+        """Where `vehicle_id`'s zero is from `reference_id`'s, in metres (north, east, down), from their home
+        points. Each drone reports positions from its own zero: two drones whose zeros differ cannot be
+        compared, nor checked against one map (v23, 2026-11-29)."""
+        a = self.client.getHomeGeoPoint(vehicle_name=vehicle_id)
+        b = self.client.getHomeGeoPoint(vehicle_name=reference_id)
+        north = math.radians(a.latitude - b.latitude) * EARTH_RADIUS_M
+        east = math.radians(a.longitude - b.longitude) * EARTH_RADIUS_M * math.cos(math.radians(b.latitude))
+        return north, east, -(a.altitude - b.altitude)
 
 
 def yaw_degrees(w: float, x: float, y: float, z: float) -> float:

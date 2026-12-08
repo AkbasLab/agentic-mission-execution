@@ -1,6 +1,6 @@
 # Every run
 
-All 167 runs of Agentic Mission Execution, oldest first, generated from the summaries in this folder by `make_runs_index.py`.
+All 227 runs of Agentic Mission Execution, oldest first, generated from the summaries in this folder by `make_runs_index.py`.
 Each has its record (`.jsonl.gz`, or `.jsonl` for the early ones) beside its summary (`.md`). *live* = flown in CarlaAir;
 *mock* = the mock simulator, the model on Vega or the rule policy. What each run tested and found is in
 the [chapters](../README.md#the-story-chapter-by-chapter), in date order.
@@ -174,5 +174,65 @@ the [chapters](../README.md#the-story-chapter-by-chapter), in date order.
 | 2026-11-28 20:41 | nav-team | mock | 4 | llm | team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-ctx16k | **NOT MET (a model server failed)** | 21.1 | 1206 | [summary](nav-team-mock-20261128-204146-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-ctx16k.md) |
 | 2026-11-28 22:33 | nav-team | mock | 4 | llm | team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-arrival-speeds-book-cut6000-ctx16k | cut 6000 s | 21.3 | 535 | [summary](nav-team-mock-20261128-223324-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-arrival-speeds-book-cut6000-ctx16k.md) |
 | 2026-11-29 00:43 | nav-team | mock | 4 | llm | team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-cut6000-ctx16k | cut 6000 s | 20.7 | 775 | [summary](nav-team-mock-20261129-004318-team4h-v21-t10-4-start2-per-drone-answer-layers-clearfirst-bid-table-speeds-refusal-book-cut6000-ctx16k.md) |
+| 2026-12-05 00:19 | nav-team | mock | 4 | rule | search-rule-s0 | MET | 96.0 | 11 | [summary](nav-team-mock-20261205-001941-search-rule-s0.md) |
+| 2026-12-05 00:20 | nav-team | mock | 4 | rule | search-rule-s1 | MET | 96.1 | 8 | [summary](nav-team-mock-20261205-002005-search-rule-s1.md) |
+| 2026-12-05 00:20 | nav-team | mock | 4 | rule | search-rule-s2 | MET | 92.9 | 34 | [summary](nav-team-mock-20261205-002027-search-rule-s2.md) |
+| 2026-12-05 00:20 | nav-team | mock | 4 | rule | search-rule-s3 | MET | 92.4 | 40 | [summary](nav-team-mock-20261205-002054-search-rule-s3.md) |
+| 2026-12-05 00:21 | nav-team | mock | 4 | rule | search-rule-s4 | MET | 94.6 | 22 | [summary](nav-team-mock-20261205-002122-search-rule-s4.md) |
+| 2026-12-05 00:21 | nav-team | mock | 4 | rule | search-rule-s5 | MET | 96.0 | 11 | [summary](nav-team-mock-20261205-002148-search-rule-s5.md) |
+| 2026-12-05 00:22 | nav-team | mock | 4 | rule | search-rule-s6 | MET | 95.6 | 14 | [summary](nav-team-mock-20261205-002212-search-rule-s6.md) |
+| 2026-12-05 00:22 | nav-team | mock | 4 | rule | search-rule-s7 | MET | 95.6 | 15 | [summary](nav-team-mock-20261205-002236-search-rule-s7.md) |
+| 2026-12-05 00:23 | nav-team | mock | 4 | rule | search-rule-s8 | MET | 95.6 | 16 | [summary](nav-team-mock-20261205-002300-search-rule-s8.md) |
+| 2026-12-05 00:23 | nav-team | mock | 4 | rule | search-rule-s9 | MET | 94.3 | 24 | [summary](nav-team-mock-20261205-002325-search-rule-s9.md) |
+| 2026-12-05 00:44 | nav-team | mock | 4 | llm | search-talk-s0 | MET | 88.9 | 44 | [summary](nav-team-mock-20261205-004450-search-talk-s0.md) |
+| 2026-12-05 00:44 | nav-team | mock | 4 | llm | search-talk-s1 | MET | 78.6 | 68 | [summary](nav-team-mock-20261205-004445-search-talk-s1.md) |
+| 2026-12-05 01:08 | nav-team | mock | 4 | llm | search-talk-s2 | MET | 76.6 | 97 | [summary](nav-team-mock-20261205-010822-search-talk-s2.md) |
+| 2026-12-05 01:21 | nav-team | mock | 4 | llm | search-talk-s3 | MET | 83.0 | 60 | [summary](nav-team-mock-20261205-012133-search-talk-s3.md) |
+| 2026-12-05 01:42 | nav-team | mock | 4 | llm | search-talk-s4 | MET | 68.6 | 115 | [summary](nav-team-mock-20261205-014227-search-talk-s4.md) |
+| 2026-12-05 01:49 | nav-team | mock | 4 | llm | search-talk-s5 | MET | 79.3 | 80 | [summary](nav-team-mock-20261205-014927-search-talk-s5.md) |
+| 2026-12-05 02:21 | nav-team | mock | 4 | llm | search-talk-s6 | MET | 85.4 | 55 | [summary](nav-team-mock-20261205-022128-search-talk-s6.md) |
+| 2026-12-05 02:33 | nav-team | mock | 4 | llm | search-talk-s7 | MET | 80.9 | 78 | [summary](nav-team-mock-20261205-023350-search-talk-s7.md) |
+| 2026-12-05 02:48 | nav-team | mock | 4 | llm | search-talk-s8 | MET | 88.6 | 36 | [summary](nav-team-mock-20261205-024831-search-talk-s8.md) |
+| 2026-12-05 03:03 | nav-team | mock | 4 | llm | search-talk-s9 | MET | 89.8 | 30 | [summary](nav-team-mock-20261205-030314-search-talk-s9.md) |
+| 2026-12-05 03:09 | nav-team | mock | 4 | llm | search-none-s0 | MET | 87.0 | 48 | [summary](nav-team-mock-20261205-030954-search-none-s0.md) |
+| 2026-12-05 03:24 | nav-team | mock | 4 | llm | search-none-s1 | MET | 87.3 | 50 | [summary](nav-team-mock-20261205-032445-search-none-s1.md) |
+| 2026-12-05 03:32 | nav-team | mock | 4 | llm | search-none-s2 | MET | 80.4 | 86 | [summary](nav-team-mock-20261205-033206-search-none-s2.md) |
+| 2026-12-05 03:47 | nav-team | mock | 4 | llm | search-none-s3 | MET | 77.7 | 98 | [summary](nav-team-mock-20261205-034743-search-none-s3.md) |
+| 2026-12-05 04:01 | nav-team | mock | 4 | llm | search-none-s4 | MET | 72.6 | 130 | [summary](nav-team-mock-20261205-040127-search-none-s4.md) |
+| 2026-12-05 04:19 | nav-team | mock | 4 | llm | search-none-s5 | MET | 85.1 | 56 | [summary](nav-team-mock-20261205-041913-search-none-s5.md) |
+| 2026-12-05 04:36 | nav-team | mock | 4 | llm | search-none-s6 | MET | 87.2 | 54 | [summary](nav-team-mock-20261205-043647-search-none-s6.md) |
+| 2026-12-05 04:44 | nav-team | mock | 4 | llm | search-none-s7 | MET | 71.3 | 131 | [summary](nav-team-mock-20261205-044447-search-none-s7.md) |
+| 2026-12-05 05:01 | nav-team | mock | 4 | llm | search-none-s8 | MET | 82.2 | 65 | [summary](nav-team-mock-20261205-050104-search-none-s8.md) |
+| 2026-12-05 05:20 | nav-team | mock | 4 | llm | search-none-s9 | MET | 89.1 | 36 | [summary](nav-team-mock-20261205-052040-search-none-s9.md) |
+| 2026-12-05 05:27 | nav-team | mock | 4 | llm | search-board-s0 | MET | 93.1 | 15 | [summary](nav-team-mock-20261205-052741-search-board-s0.md) |
+| 2026-12-05 05:41 | nav-team | mock | 4 | llm | search-board-s1 | MET | 93.2 | 13 | [summary](nav-team-mock-20261205-054103-search-board-s1.md) |
+| 2026-12-05 05:41 | nav-team | mock | 4 | llm | search-board-s2 | MET | 86.0 | 42 | [summary](nav-team-mock-20261205-054101-search-board-s2.md) |
+| 2026-12-05 05:56 | nav-team | mock | 4 | llm | search-board-s3 | MET | 91.4 | 24 | [summary](nav-team-mock-20261205-055638-search-board-s3.md) |
+| 2026-12-05 06:04 | nav-team | mock | 4 | llm | search-board-s4 | MET | 88.1 | 39 | [summary](nav-team-mock-20261205-060420-search-board-s4.md) |
+| 2026-12-05 06:15 | nav-team | mock | 4 | llm | search-board-s5 | MET | 92.2 | 23 | [summary](nav-team-mock-20261205-061501-search-board-s5.md) |
+| 2026-12-05 06:25 | nav-team | mock | 4 | llm | search-board-s6 | MET | 92.4 | 15 | [summary](nav-team-mock-20261205-062545-search-board-s6.md) |
+| 2026-12-05 06:32 | nav-team | mock | 4 | llm | search-board-s7 | MET | 84.8 | 41 | [summary](nav-team-mock-20261205-063252-search-board-s7.md) |
+| 2026-12-05 06:42 | nav-team | mock | 4 | llm | search-board-s8 | MET | 88.4 | 32 | [summary](nav-team-mock-20261205-064214-search-board-s8.md) |
+| 2026-12-05 07:00 | nav-team | mock | 4 | llm | search-board-s9 | MET | 90.0 | 25 | [summary](nav-team-mock-20261205-070032-search-board-s9.md) |
+| 2026-12-05 21:15 | nav-team | mock | 4 | llm | search-talk_points-s0 | MET | 88.3 | 34 | [summary](nav-team-mock-20261205-211551-search-talk_points-s0.md) |
+| 2026-12-05 21:18 | nav-team | mock | 4 | llm | search-talk_points-s1 | MET | 92.0 | 28 | [summary](nav-team-mock-20261205-211811-search-talk_points-s1.md) |
+| 2026-12-05 21:35 | nav-team | mock | 4 | llm | search-talk_points-s2 | MET | 80.9 | 77 | [summary](nav-team-mock-20261205-213515-search-talk_points-s2.md) |
+| 2026-12-05 21:37 | nav-team | mock | 4 | llm | search-talk_points-s3 | MET | 87.2 | 36 | [summary](nav-team-mock-20261205-213711-search-talk_points-s3.md) |
+| 2026-12-05 22:00 | nav-team | mock | 4 | llm | search-talk_points-s4 | MET | 82.0 | 60 | [summary](nav-team-mock-20261205-220000-search-talk_points-s4.md) |
+| 2026-12-05 22:08 | nav-team | mock | 4 | llm | search-talk_points-s5 | MET | 93.3 | 14 | [summary](nav-team-mock-20261205-220845-search-talk_points-s5.md) |
+| 2026-12-05 22:25 | nav-team | mock | 4 | llm | search-talk_points-s6 | MET | 91.7 | 27 | [summary](nav-team-mock-20261205-222504-search-talk_points-s6.md) |
+| 2026-12-05 22:28 | nav-team | mock | 4 | llm | search-talk_points-s7 | MET | 81.3 | 76 | [summary](nav-team-mock-20261205-222817-search-talk_points-s7.md) |
+| 2026-12-05 22:44 | nav-team | mock | 4 | llm | search-talk_points-s8 | MET | 91.6 | 26 | [summary](nav-team-mock-20261205-224417-search-talk_points-s8.md) |
+| 2026-12-05 22:58 | nav-team | mock | 4 | llm | search-talk_points-s9 | MET | 92.5 | 15 | [summary](nav-team-mock-20261205-225822-search-talk_points-s9.md) |
+| 2026-12-06 02:14 | nav-team | mock | 4 | llm | search-talk_plan-s0 | MET | 79.5 | 74 | [summary](nav-team-mock-20261206-021426-search-talk_plan-s0.md) |
+| 2026-12-06 02:54 | nav-team | mock | 4 | llm | search-talk_plan-s1 | MET | 74.8 | 81 | [summary](nav-team-mock-20261206-025431-search-talk_plan-s1.md) |
+| 2026-12-06 03:31 | nav-team | mock | 4 | llm | search-talk_plan-s2 | MET | 75.7 | 86 | [summary](nav-team-mock-20261206-033103-search-talk_plan-s2.md) |
+| 2026-12-06 03:44 | nav-team | mock | 4 | llm | search-talk_plan-s3 | MET | 74.1 | 93 | [summary](nav-team-mock-20261206-034452-search-talk_plan-s3.md) |
+| 2026-12-06 04:10 | nav-team | mock | 4 | llm | search-talk_plan-s4 | MET | 73.8 | 109 | [summary](nav-team-mock-20261206-041011-search-talk_plan-s4.md) |
+| 2026-12-06 04:44 | nav-team | mock | 4 | llm | search-talk_plan-s5 | MET | 89.5 | 23 | [summary](nav-team-mock-20261206-044450-search-talk_plan-s5.md) |
+| 2026-12-06 05:00 | nav-team | mock | 4 | llm | search-talk_plan-s6 | MET | 92.7 | 8 | [summary](nav-team-mock-20261206-050047-search-talk_plan-s6.md) |
+| 2026-12-06 05:14 | nav-team | mock | 4 | llm | search-talk_plan-s7 | MET | 75.2 | 100 | [summary](nav-team-mock-20261206-051413-search-talk_plan-s7.md) |
+| 2026-12-06 05:48 | nav-team | mock | 4 | llm | search-talk_plan-s8 | MET | 92.6 | 11 | [summary](nav-team-mock-20261206-054843-search-talk_plan-s8.md) |
+| 2026-12-06 06:02 | nav-team | mock | 4 | llm | search-talk_plan-s9 | MET | 92.6 | 11 | [summary](nav-team-mock-20261206-060230-search-talk_plan-s9.md) |
 
-106 MET, 55 NOT MET, 6 without a mission verdict (speed tests, and runs stopped early on purpose).
+166 MET, 55 NOT MET, 6 without a mission verdict (speed tests, and runs stopped early on purpose).

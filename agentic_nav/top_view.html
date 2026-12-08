@@ -256,6 +256,12 @@
   <div class="hint" id="noCard">Click a vehicle, a place or anything on the map, or an asset on the left.</div>
   </details>
 
+  <details class="sec" data-sec="carview" open><summary>Car view <span class="n" id="cv-age"></span></summary>
+  <img id="carview" alt="The live picture from the team car's camera" style="width:100%;border-radius:6px;display:none">
+  <div class="hint" id="cv-note">No picture from a car yet: drive one live with a view (scripts/drive_car.py or
+  nav_team.py --sim airsim --cars 1).</div>
+  </details>
+
   <details class="sec" data-sec="comms" open><summary>Comms <span class="n" id="m-count"></span></summary>
   <div class="boardbar"><input id="m-filter" type="search" placeholder="Filter: Drone2, team, P07…" aria-label="Filter the messages" autocomplete="off"></div>
   <ul id="board" aria-live="polite"></ul>
@@ -375,6 +381,8 @@ function resize() {
 // One list of everything with a key: drones, cars, walkers, signals, parked vehicles. `text` is what search reads.
 function describe(kind, o) {
   if (kind === "drone") return { title: o.id, what: "drone", text: `${o.id} drone airsim multirotor` };
+  if (kind === "car" && o.team) return { title: `${o.team} (team car)`, what: "team car, live",
+    text: `${o.team} team car live ${o.id} ${o.make} ${o.model} ${o.type}` };
   if (kind === "car" || kind === "walker") {
     const name = [o.make, o.model].filter(Boolean).join(" ") || o.type || kind;
     return { title: `${name} #${o.id}`, what: kind === "car" ? (o.colour_name ? `${o.colour_name} car` : "car") : "walker",
@@ -560,6 +568,16 @@ function draw() {
     }
   }
   for (const a of st.actors) {
+    if (a.kind === "car" && a.team) {                                           // our team car: drawn as a drone is
+      const trail = S.trails.get("team:" + a.team) || [];
+      ctx.strokeStyle = colours.car; ctx.lineWidth = 2; ctx.globalAlpha = 0.6; ctx.beginPath();
+      trail.forEach(([x, y], i) => { const [px, py] = toScreen(x, y); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+      ctx.stroke(); ctx.globalAlpha = 1;
+      box(a, 2.6, 1.2, colours.car, colours.select, 2.5);
+      const [px, py] = toScreen(a.x, a.y);
+      if (a.key !== S.selected) label(`${a.team}  ${(a.speed * 3.6).toFixed(0)} km/h`, px + 12, py, colours.car);
+      continue;
+    }
     if (a.kind === "car") box(a, 2.3, 1.0, a.colour ? `rgb(${a.colour.join(",")})` : colours.car, colours.ink, 1.2);
     else { const [px, py] = toScreen(a.x, a.y); ctx.fillStyle = colours.walker; ctx.strokeStyle = colours.panel; ctx.lineWidth = 1;
            ctx.beginPath(); ctx.arc(px, py, 3.5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
@@ -682,6 +700,12 @@ async function poll() {
     const st = await (await fetch("state.json")).json();
     st.lights = st.lights || [];
     S.state = st;
+    for (const a of st.actors.filter(a => a.team)) {                         // the team car's trail, as a drone's
+      const k = "team:" + a.team, trail = S.trails.get(k) || [], last = trail[trail.length - 1];
+      if (!last || Math.hypot(last[0] - a.x, last[1] - a.y) > 0.3) trail.push([a.x, a.y]);
+      if (trail.length > 4000) trail.shift();
+      S.trails.set(k, trail);
+    }
     for (const d of st.drones) {
       const trail = S.trails.get(d.id) || [], last = trail[trail.length - 1];
       if (!last || Math.hypot(last[0] - d.x, last[1] - d.y) > 0.3) trail.push([d.x, d.y]);
@@ -837,6 +861,20 @@ $("m-pick").addEventListener("change", async e => {
 document.querySelectorAll("[data-layer]").forEach(box => box.addEventListener("change", () => { S.layers[box.dataset.layer] = box.checked; draw(); }));
 setInterval(() => { $("f-local").textContent = new Date().toLocaleTimeString([], { hour12: false }) + " LOCAL"; }, 1000);
 pollMission(); setInterval(pollMission, 2000);
+
+// ------------------------------------------------------------------ the car's live picture
+async function pollCarView() {
+  try {
+    const info = await (await fetch("carview.json")).json(), img = $("carview");
+    const fresh = info.age_s != null && info.age_s < 5;
+    img.style.display = fresh ? "block" : "none";
+    $("cv-note").hidden = fresh;
+    $("cv-age").textContent = fresh ? `${info.kmh != null ? info.kmh.toFixed(0) + " km/h · " : ""}live` :
+                              info.age_s != null ? `last ${Math.round(info.age_s)} s ago` : "";
+    if (fresh) img.src = "carview.jpg?f=" + info.frame;
+  } catch (e) { /* the viewer's server is away: the next poll tries again */ }
+}
+pollCarView(); setInterval(pollCarView, 300);
 
 // ------------------------------------------------------------------ theme and panel width (remembered in this browser)
 function remember(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* private window: not kept */ } }

@@ -1,0 +1,35 @@
+# The team search in Town03 with the finder told to wait NEAR the thing, its spot left free
+# (NAV-04 arm A): team_search_town03.toml with only the mission's words on the finder and finder = "near".
+# Written by scripts/make_town_searches.py --near (2026-12-07). Fly with --map configs/staticmap/town03.toml.
+
+[mission]
+name = "team_search_town03_near"
+pads_at = [-40, -45]
+kind = "patrol"
+text = """
+You are a team of drones. A red truck has been reported somewhere in town: find it. Each of you can see it only from
+close by, within 20 m. Between you, search the town until one of you finds it. The one who finds it stays within
+sight of it, leaving its spot free for the one who confirms, and tells the team; one other drone comes to confirm
+it; then everyone comes home and lands. Each battery charges only on its own drone's pad at home, so come home to
+charge if you need to, and go on.
+"""
+targets = ["P15", "P16", "P18", "P20", "P21", "P23", "P24", "P25", "P31", "P32", "P35", "P40", "P41", "P42", "P43",
+           "P46", "P47", "P48", "P49", "P50", "P51", "P55", "P56", "P57", "P58", "P59", "P60", "P61", "P64", "P69",
+           "P70", "P73", "P76", "P77", "P78", "P79", "P80", "P83", "P84", "P88", "P91", "P96"]
+speeds_mps = [3.0, 5.0, 8.0]
+speed_mps = 8.0
+patrol_s = 1200.0
+deadline_s = 1800.0
+place_spacing_m = 30.0
+
+[search]
+what = "the red truck"
+sight_m = 20.0
+info = "board"
+finder = "near"
+
+[battery]
+hover_drain_per_s = 0.03
+move_drain_per_m = 0.004
+reserve = 20.0
+charge_per_s = 0.5

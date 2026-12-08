@@ -2,7 +2,8 @@
 
 What the runs of Agentic Mission Execution showed, the surprising first. Each finding names the runs behind it;
 the full story, in date order, is in the [chapters](README.md#the-story-chapter-by-chapter), and every run is listed in
-[`results/RUNS.md`](results/RUNS.md) (167 runs: 106 MET, 55 NOT MET, 4 speed tests and 2 runs stopped early on purpose).
+[`results/RUNS.md`](results/RUNS.md) (227 runs: 166 MET, 55 NOT MET, 4 speed tests and checks without a verdict, and 2 runs stopped early on purpose; the
+five-town search and the temperature study, still running on 12-07, are not yet among them).
 
 ## About the model
 
@@ -86,12 +87,44 @@ the full story, in date order, is in the [chapters](README.md#the-story-chapter-
     and not in the others (Town10HD +0.12, Town05 +0.10, Town02 -0.17); over all 48 places, -0.41. How evenly the
     places are spread does not predict the ratio (-0.09 over the six towns).
 
+## In the search
+
+The team search ([chapter 10](chapters/10-the-team-search.md)): a truck hidden at one of 42 spots, found by one
+drone and confirmed by a second, in five ways of knowing about each other. Town10HD, ten scenarios per mode, the 70B
+on Ollama, all MET.
+
+19. **Structure, not chat, is what lets the team plan together.**
+    - **With the shared board:** the model team never searched a spot twice, and confirmed 33 s after the find (median).
+    - **Told only what teammates say:** 294 s to confirm, with ~21 spots searched twice. That is no better than
+      silence (274 s), even with 50-180 messages a run (jobs 87597-87626).
+20. **What talk lacked was somewhere to stand.** Given talk plus a few clear points beside any hovering teammate, and
+    nothing else, the team confirmed in 34 s, against talk's 167 s, faster on 9 of the 10 scenarios (jobs
+    87887-87896). The drones already understood the find from the words.
+21. **A turn to speak is not a division of the map.**
+    - Given a planning round before take-off, every drone planned by spot number, the same on all ten scenarios:
+      P01-03, P04-06, P07-09, P10-12.
+    - The numbers run west to east, so the four drones swept the same eastern spots one after another.
+    - Slower than without the round: found 235 s against 104 s (jobs 87970, 87987-87995).
+22. **Teammates want to confirm, but the only place they know to go is the spot the finder blocks** (five towns and
+    the temperature study, partial, 12-07).
+    - **Every miss is a truck found but never confirmed**, for one reason: the finder holds over the truck, so every
+      route to its spot is refused.
+    - **In the 11 misses**, the teammates aimed at the blocked spot in 1,292 of 4,691 answers after the find, and
+      every one was refused.
+    - **Of 175 confirmations**, 74 were a teammate's route passing within 20 m by chance. A deliberate point beside
+      the truck was flown to almost only where such points were shown: board 26, talk_points 26, talk_plan 17; talk 2,
+      none 0.
+    - Counted from [`results/search_index.csv`](results/search_index.csv).
+
 ## Known limits
 
 - **A wait on the way home longer than the 40 s kept in hand.** Routes home from the far side share one 205 m leg into
   the pads, so a drone behind a teammate on it can wait ~60 s (84724). Replayed: allowing for it would cost ~0.67 %
   battery on 85 % of legs; left as it is.
-- **Almost everything is on the mock.** Live in CarlaAir: single drones only. The mock flies the plan it is given and
-  agrees with itself; it is not evidence about the real simulator.
+- **Almost everything is on the mock.** Live in CarlaAir: single drones, and since 11-29 four-drone teams and a car
+  for up to 600 s ([chapter 9](chapters/09-live-teams-and-the-car.md)). Every search is on the mock. The mock flies
+  the plan it is given and agrees with itself; it is not evidence about the real simulator.
+- **The five-town search and the temperature study are partial** (12-07). Their numbers are dated, and the
+  temperature study is judged only when its 120 runs are in.
 - **One run per setting** in most comparisons: differences of a few percent are not measured effects.
 - **One of Vega's two GPU nodes lost a card twice in a day** (gpu01, 2026-11-28); two runs were NOT MET by it (85035, 85107), shown as "a model server failed" in [`RUNS.md`](results/RUNS.md). Runs since fly on gpu02.

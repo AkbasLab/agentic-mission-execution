@@ -5,7 +5,7 @@
     run.met, run.why, run.as_json()
 
 One mock world with the town in it and every drone on its own pad (the live
-spawn layout: 4 m apart along x). Each drone has what the single agent has
+pads: 4 m apart along y since v23, along x before). Each drone has what the single agent has
 (`nav_agent_flight`): its own sensors, executor, battery, book, navigator
 and guardian with the static map -- and, as the study's own team flights
 have, the message bus, so that heartbeats reach the guardians and their
@@ -43,6 +43,7 @@ points in straight lines at a constant speed, with no overshoot and no wake.
 from __future__ import annotations
 
 import math
+import os
 import random
 import threading
 from dataclasses import dataclass, field
@@ -55,24 +56,29 @@ from agentic_uav.control.skills import SkillRunner
 from agentic_uav.control.static_nav import OBSTACLE
 from agentic_uav.core.messages import MessageType
 from agentic_uav.core.models import Position
-from agentic_uav.experiments.single_agent import MESSAGE_DELAY_S
+from agentic_uav.control.monitor import SeparationMonitor
+from agentic_uav.experiments.search_relay import RESET_SETTLE_S, wait_at_rest
+from agentic_uav.experiments.single_agent import FIRST_POLL_TIMEOUT_S, MESSAGE_DELAY_S
 from agentic_uav.safety import guardian as g
 from agentic_uav.simulator.message_bus import MessageBus
-from agentic_uav.simulator.mock_adapter import MockVehicleAdapter, MockWorld
-from agentic_uav.simulator.observer import mock_trajectories
-from agentic_uav.simulator.sensing import mock_sensors
+from agentic_uav.simulator.mock_adapter import MOCK_GROUND_Z, MockVehicleAdapter, MockWorld
+from agentic_uav.simulator.observer import DEFAULT_POLL_HZ, PollingObserver, mock_trajectories, trajectories_from_samples
+from agentic_uav.simulator.scenario_manager import ensure_vehicles
+from agentic_uav.simulator.sensing import mock_sensors, polled_sensors
 
-from .nav_agent_flight import LANDED_WITHIN_M, LAYER_M, _battery, _book, guardian_limits
+from .nav_agent_flight import LANDED_WITHIN_M, LAYER_M, _battery, _book, guardian_limits, polled_contacts
 from .nav_core import ARRIVED_M, HOME, NavCore
 from .nav_mission import NavMission, as_ordered, ordered, watched_since
 from .nav_policy import NavPolicy
 from .nav_rule import RuleNavigator
 from .places import Place, make_places
+from .search import SearchLog, pick_truck
 from .team import TeamRadio, team_drones, team_pads, team_scenario
 from .car import DEPOT, CarAgent, CarBody, CarCore, CarPolicy, CarRule
+from .car_live import HeadingRoads, LaneGraph, LiveCarBody
 from .roads import RoadGraph
 
-__all__ = ["TeamRun", "fly_nav_team_on_mock", "judge_team", "closest", "team_visits", "MIN_APART_M", "STAGGER_S",
+__all__ = ["TeamRun", "fly_nav_team_on_mock", "fly_nav_team_live", "LIVE_STAGGER_S", "judge_team", "closest", "team_visits", "MIN_APART_M", "STAGGER_S",
            "START_SPREAD_S", "start_delays", "thinking_wait"]
 
 MIN_APART_M = 2.0               # the scenario's own minimum separation: nearer than this in the air is a failure
@@ -97,6 +103,8 @@ class TeamRun:
     orders: list[dict[str, Any]] = field(default_factory=list)                 # each of Command's, and what came of it
     start: dict[str, Any] = field(default_factory=dict)                         # the start seed and each delay
     asking: dict[str, Any] = field(default_factory=dict)                        # thinking time, asking ahead, parallel
+    live: dict[str, Any] = field(default_factory=dict)                          # live only: polling, grounds, layout
+    search: dict[str, Any] = field(default_factory=dict)                        # a team search: the thing, found, confirmed
 
     def as_json(self) -> dict[str, Any]:
         return {"kind": "nav_team_run", "mission": self.mission.as_json(), "policy": self.policy,
@@ -104,7 +112,25 @@ class TeamRun:
                 "duration_s": round(self.duration_s, 1), "visits": self.visits, "apart": self.apart,
                 "radio": self.radio, "each": self.each, "start": self.start,
                 **({"orders": self.orders} if self.orders else {}),
-                **({"asking": self.asking} if self.asking else {})}
+                **({"asking": self.asking} if self.asking else {}), **({"live": self.live} if self.live else {}),
+                **({"search": self.search} if self.search else {})}
+
+
+def search_measures(log: Any, books: dict[str, dict[str, Any]], radio: dict[str, Any]) -> dict[str, Any]:
+    """A search's teamwork, counted (2026-12-04): spots searched by the team, how many were searched more than once
+    (by anyone, before the search was over or after), each drone's share, and the words the team sent."""
+    arrivals: dict[str, int] = {}
+    each = {}
+    for d, book in sorted(books.items()):
+        visits = book.get("visits") or {}
+        each[d] = sum(1 for v in visits.values() if v)
+        for n, v in visits.items():
+            arrivals[n] = arrivals.get(n, 0) + v
+    texts = radio.get("texts") or []
+    return {"spots_searched": sum(1 for v in arrivals.values() if v),
+            "spots_searched_more_than_once": sum(1 for v in arrivals.values() if v > 1),
+            "arrivals": sum(arrivals.values()), "spots_by_drone": each, "texts_sent": len(texts),
+            "spots_total": len(next(iter(books.values())).get("visits") or {}) if books else 0}
 
 
 def _at(path: list[tuple[float, float, float, float]], i: int, t: float) -> tuple[int, tuple[float, float, float]]:
@@ -177,7 +203,8 @@ def visiting(paths: dict[str, Any], ground: frozenset[str], floor_m: float) -> d
 def judge_team(mission: NavMission, places: dict[str, Place], paths: dict[str, list[tuple[float, float, float, float]]],
                airborne_at_end: dict[str, bool], pads: dict[str, tuple[float, float]],
                contacts: dict[str, list[dict[str, Any]]], finished: dict[str, bool], books: dict[str, dict[str, Any]],
-               floor_m: float, ground: frozenset[str] = frozenset()) -> tuple[bool, str, dict[str, dict[str, Any]], dict[str, Any]]:
+               floor_m: float, ground: frozenset[str] = frozenset(),
+               search: Any = None) -> tuple[bool, str, dict[str, dict[str, Any]], dict[str, Any]]:
     """(met, why, the team's visits per place, the closest approach). Held to the mission as Command's orders
     left it: its last watch list, each place from when it was added, and its last end of patrol. `ground`: the
     team's ground vehicles (a car), judged on the same visits, patrol and ending; never in the air."""
@@ -188,7 +215,12 @@ def judge_team(mission: NavMission, places: dict[str, Place], paths: dict[str, l
     visits = team_visits(mission, places, counted, floor_m, since)
     apart = closest({d: p for d, p in paths.items() if d not in ground})
     problems = []
-    missed = [n for n in mission.targets if not visits[n]["visits"]]
+    missed = [] if search is not None else [n for n in mission.targets if not visits[n]["visits"]]
+    if search is not None:                      # a search (2026-12-04): found, and confirmed by a second drone
+        if search.found is None:
+            problems.append(f"{search.spec.what} was not found")
+        elif search.confirmed is None:
+            problems.append(f"{search.spec.what} was found by {search.found[0]} but never confirmed")
     for p, row in priority.items():             # Command's priorities are part of the mission (S2b, 2026-11-20)
         if not row["kept"]:
             problems.append(f"{p} waited {row['longest_s']:.0f} s after Command's priority (every {row['every_s']:g} s)")
@@ -209,12 +241,13 @@ def judge_team(mission: NavMission, places: dict[str, Place], paths: dict[str, l
                 problems.append(f"{drone} on the ground {away:.0f} m from its pad")
         if not finished[drone]:
             problems.append(f"{drone}'s agent did not end the mission itself")
-        if mission.kind == "patrol":
+        if mission.kind == "patrol" and search is None:
             lasted = book.get("elapsed_s", 0.0)
             if lasted < mission.patrol_s - 1.0:
                 problems.append(f"{drone} ended after {lasted:.0f} s of a {mission.patrol_s:g} s patrol")
             if book.get("ended"):
                 problems.append(f"{drone} ended early: {book['ended']}")
+        if mission.kind == "patrol":
             battery = book.get("battery")
             if battery is not None and battery["lowest"] < battery["reserve"] - 1e-9:
                 problems.append(f"{drone}'s battery fell to {battery['lowest']:.1f} %, under its "
@@ -225,6 +258,10 @@ def judge_team(mission: NavMission, places: dict[str, Place], paths: dict[str, l
     if problems:
         return False, "; ".join(problems), visits, apart
     near = "one drone" if apart["min_m"] is None else f"no two drones nearer than {apart['min_m']:.1f} m in the air"
+    if search is not None:
+        return True, (f"{search.spec.what} found by {search.found[0]} and confirmed by {search.confirmed[0]}, every "
+                      f"drone's battery above its reserve, nothing touched but the ground, {near}, all landed on "
+                      f"their pads"), visits, apart
     return True, (f"every place visited, every drone to the end with its battery above its reserve, nothing touched "
                   f"but the ground, {near}, all landed on their pads"), visits, apart
 
@@ -338,6 +375,88 @@ def thinking_wait(agent: DroneAgent, clock: Any) -> Callable[[float], None]:
     return wait
 
 
+def mock_ground(nav: Any) -> float:
+    """The mock's ground in NED for this town (2026-11-29). The mock's default, 29.25, is Town10HD's measured ground,
+    kept for Town10HD so every run there is as it was; another town's is where its own frame puts its ground
+    (AirSim's zero above the drones' ground). With 29.25 in Town01-03 the drones flew 25 m inside the map."""
+    if nav.town.name == "Town10HD":
+        return MOCK_GROUND_Z
+    return nav.cfg.airsim_zero[2] - nav.cfg.ground_z
+
+
+def _drone_crew(nav: Any, mission: NavMission, names: list[str], places: dict[str, Place],
+                pads: dict[str, tuple[float, float]], radio: TeamRadio, policy: str, ask: Any, one_at_a_time: Any,
+                on_decision: Any, think_s: float = 0.0, ahead_s: float | None = None, parallel: bool = False,
+                sectors: bool = False, show_blocked: bool = False, prompt_order: str = "sorted",
+                blocked_at: str = "now", wait_tool: bool = False, share_plans: bool = False, agree: bool = False,
+                layers: bool = False, layer_clear_first: bool = False, bid: bool = False, rebid: bool = False,
+                bid_anytime: bool = False, bid_arrival: bool = False, speed_table: bool = False,
+                bid_from_table: bool = False, refusal_options: bool = False,
+                book_flown_only: bool = False, search: Any = None) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Each drone's book and chooser, every book joined to the radio, with every setting of the run: the one team
+    the mock and the live runner both fly (2026-11-29; until then the live runner had its own, from 11-22)."""
+    if blocked_at not in ("now", "answer"):
+        raise ValueError("blocked_at is 'now' or 'answer'")
+    if prompt_order not in ("sorted", "static-first"):
+        raise ValueError("prompt_order is 'sorted' or 'static-first'")
+    cores, choosers = {}, {}
+    shared: dict[tuple[str, str], dict[str, Any]] = {}
+    for d in names:
+        core = NavCore(nav, mission, places)
+        core.join(radio.link(d))
+        core._pairs.update(shared)               # the routes between places are the same town for every drone
+        core.between(SimpleNamespace(self_=SimpleNamespace(home=pads[d])))
+        shared.update({k: v for k, v in core._pairs.items() if HOME not in k})
+        sink = None if on_decision is None else (lambda entry, d=d: on_decision({**entry, "drone": d}))
+        rule = RuleNavigator(core, sink=sink if policy == "rule" else None)
+        cores[d] = core
+        if sectors:
+            core.sectors = halves(mission, places)
+        core.show_blocked = show_blocked
+        core.blocked_lookahead_s = think_s if blocked_at == "answer" else 0.0
+        core.share_plans = share_plans
+        core.agree = agree
+        core.bid_round = bid
+        core.rebid = rebid
+        core.bid_anytime = bid_anytime
+        core.bid_arrival = bid_arrival
+        core.speed_table = speed_table
+        core.bid_from_table = bid_from_table
+        core.refusal_options = refusal_options
+        core.book_flown_only = book_flown_only
+        core.bid_mates = [m for m in names if m != d]
+        core.layers = layers
+        core.layer_clear_first = layers and layer_clear_first
+        if wait_tool:
+            core.wait_tool = True
+            core.tools = core.tools + ("wait_for",)
+        core.prompt_order = prompt_order
+        if search is not None:                  # a team search: every book shares its log (2026-12-04)
+            core.search = search
+            search.cores.append(core)
+        choosers[d] = rule if policy == "rule" else NavPolicy(core, rule, ask if parallel else one_at_a_time,
+                                                              sink=sink, think_s=think_s, ahead_s=ahead_s)
+    return cores, choosers
+
+
+class OneAtATime:
+    """The team's asks, one at a time (each drone's model is asked in turn when the runner is not `parallel`). Also
+    passes on `chat_round`, a round of Ollama's tool calling (NAV-04 arm C, 2026-12-07), when the ask has one."""
+
+    def __init__(self, ask: Any) -> None:
+        self.ask, self.lock = ask, threading.Lock()
+        if ask is not None and hasattr(ask, "chat_round"):
+            self.chat_round = self._chat_round
+
+    def __call__(self, request: dict[str, Any]) -> str:
+        with self.lock:
+            return self.ask(request)
+
+    def _chat_round(self, ask: dict[str, Any]) -> dict[str, Any]:
+        with self.lock:
+            return self.ask.chat_round(ask)
+
+
 def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] = 2, policy: str = "rule",
                          ask: Callable[[dict[str, Any]], str] | None = None,
                          places: dict[str, Place] | None = None, max_s: float | None = None,
@@ -349,7 +468,8 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
                          layers: bool = False, layer_clear_first: bool = False, bid: bool = False,
                          rebid: bool = False, bid_anytime: bool = False, bid_arrival: bool = False,
                          speed_table: bool = False, bid_from_table: bool = False,
-                         refusal_options: bool = False, book_flown_only: bool = False) -> TeamRun:
+                         refusal_options: bool = False, book_flown_only: bool = False,
+                         search_seed: int | None = None) -> TeamRun:
     if policy not in ("rule", "llm"):
         raise ValueError("policy is 'rule' or 'llm'")
     if (policy == "llm") != (ask is not None):
@@ -379,8 +499,18 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
         raise ValueError("a team has 0 to 2 cars")
     car_names = [f"Car{i + 1}" for i in range(cars)]
     places = make_places(nav, mission.place_spacing_m) if places is None else places
-    scenario, pads = team_scenario(nav, mission, names), team_pads(names)
-    world = MockWorld(declared=names, obstacle_at=nav.hit)
+    log = None
+    if mission.search is not None:              # a team search: the thing hidden at a spot, by the seed (2026-12-04)
+        if car_names:
+            raise ValueError("a search is flown by drones only")
+        if agree or bid:
+            raise ValueError("a search has no opening round of claims or bids: the team divides the town as it goes")
+        spot = pick_truck(mission.targets, 0 if search_seed is None else search_seed)
+        log = SearchLog(mission.search, spot, (places[spot].x, places[spot].y))
+    elif search_seed is not None:
+        raise ValueError("search_seed is for a search")
+    scenario, pads = team_scenario(nav, mission, names, truck=None if log is None else log.xy), team_pads(names, mission.pads_at)
+    world = MockWorld(declared=names, obstacle_at=nav.hit, ground_z=mock_ground(nav))
     placer = MockVehicleAdapter(world)
     for d in names:
         placer.place_vehicle(d, Position(pads[d][0], pads[d][1], world.ground_z))
@@ -395,52 +525,19 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
     for i, c in enumerate(car_names):          # each car's depot: on the road nearest the drones' pads (and the next)
         depots[c] = roads.points[roads.nearest((i * 8.0, 0.0))] if i == 0 else roads.points[
             roads.nearest((depots[car_names[0]][0] + 8.0 * i, depots[car_names[0]][1]))]
-    radio = TeamRadio(names + car_names, mission.orders, pads={**pads, **depots} if car_names else None)
-    asking = threading.Lock()
-
-    def one_at_a_time(request: dict[str, Any]) -> str:
-        with asking:
-            return ask(request)
-    executors, batteries, cores, choosers, sensors = {}, {}, {}, {}, {}
-    shared: dict[tuple[str, str], dict[str, Any]] = {}
+    radio = TeamRadio(names + car_names, mission.orders, pads={**pads, **depots})   # the mission's pads (2026-11-29)
+    one_at_a_time = OneAtATime(ask)
+    executors, batteries, sensors = {}, {}, {}
     for d in names:
         executors[d] = ActionExecutor(SkillRunner(MockVehicleAdapter(world), d, world.clock))
         sensors[d], batteries[d] = _battery(mock_sensors(world, scenario, d), mission)
-        core = NavCore(nav, mission, places)
-        core.join(radio.link(d))
-        core._pairs.update(shared)               # the routes between places are the same town for every drone
-        core.between(SimpleNamespace(self_=SimpleNamespace(home=pads[d])))
-        shared.update({k: v for k, v in core._pairs.items() if HOME not in k})
-        sink = None if on_decision is None else (lambda entry, d=d: on_decision({**entry, "drone": d}))
-        rule = RuleNavigator(core, sink=sink if policy == "rule" else None)
-        cores[d] = core
-        if sectors:
-            core.sectors = halves(mission, places)
-        core.show_blocked = show_blocked
-        if blocked_at not in ("now", "answer"):
-            raise ValueError("blocked_at is 'now' or 'answer'")
-        core.blocked_lookahead_s = think_s if blocked_at == "answer" else 0.0
-        core.share_plans = share_plans
-        core.agree = agree
-        core.bid_round = bid
-        core.rebid = rebid
-        core.bid_anytime = bid_anytime
-        core.bid_arrival = bid_arrival
-        core.speed_table = speed_table
-        core.bid_from_table = bid_from_table
-        core.refusal_options = refusal_options
-        core.book_flown_only = book_flown_only
-        core.bid_mates = [m for m in names if m != d]
-        core.layers = layers
-        core.layer_clear_first = layers and layer_clear_first
-        if wait_tool:
-            core.wait_tool = True
-            core.tools = core.tools + ("wait_for",)
-        if prompt_order not in ("sorted", "static-first"):
-            raise ValueError("prompt_order is 'sorted' or 'static-first'")
-        core.prompt_order = prompt_order
-        choosers[d] = rule if policy == "rule" else NavPolicy(core, rule, ask if parallel else one_at_a_time,
-                                                              sink=sink, think_s=think_s, ahead_s=ahead_s)
+    cores, choosers = _drone_crew(nav, mission, names, places, pads, radio, policy, ask, one_at_a_time, on_decision,
+                                  think_s=think_s, ahead_s=ahead_s, parallel=parallel, sectors=sectors,
+                                  show_blocked=show_blocked, prompt_order=prompt_order, blocked_at=blocked_at,
+                                  wait_tool=wait_tool, share_plans=share_plans, agree=agree, layers=layers,
+                                  layer_clear_first=layer_clear_first, bid=bid, rebid=rebid, bid_anytime=bid_anytime,
+                                  bid_arrival=bid_arrival, speed_table=speed_table, bid_from_table=bid_from_table,
+                                  refusal_options=refusal_options, book_flown_only=book_flown_only, search=log)
     bodies: dict[str, CarBody] = {}
     for c in car_names:                         # the cars: their own book, body and navigator; the same radio
         core = CarCore(mission, places, roads, depots[c], c)
@@ -456,9 +553,16 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
         for d in names:
             cores[d].agree_order = [m for m in sorted(names, key=lambda m: (delays[m], m))
                                     if (delays[m], m) < (delays[d], d)]
+    if log is not None and log.spec.info == "talk_plan" and policy == "llm":
+        for d in names:                         # the planning round (2026-12-06): the drones speak in their start order
+            cores[d].plan_round = True
+            cores[d].plan_order = [m for m in sorted(names, key=lambda m: (delays[m], m))
+                                   if (delays[m], m) < (delays[d], d)]
     barrier = threading.Barrier(len(names) + len(car_names))
     start = world.clock.now()
     radio.t0 = start                      # Command's orders are timed from here
+    if log is not None:
+        log.start = start
 
     def body(i: int, d: str) -> None:
         with world.clock.participate():
@@ -520,7 +624,7 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
         finished[c] = out[c]["agent"].finished
     ground = frozenset(car_names)
     met, why, visits, apart = judge_team(mission, places, paths, in_air, {**pads, **depots}, contacts, finished, books,
-                                         nav.cfg.floor_altitude_m, ground)
+                                         nav.cfg.floor_altitude_m, ground, search=log)
     each = {}
     for d in names:
         agent, guardian, path = out[d]["agent"], out[d]["guardian"], paths[d]
@@ -545,4 +649,270 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
                    orders=order_effects(mission, places, visiting(paths, ground, nav.cfg.floor_altitude_m), books,
                                         nav.cfg.floor_altitude_m),
                    asking={"think_s": think_s, "ahead_s": ahead_s, "parallel": parallel}
-                   if think_s or ahead_s is not None or parallel else {})
+                   if think_s or ahead_s is not None or parallel else {},
+                   search={} if log is None else {**log.as_json(), "seed": search_seed,
+                                                  **search_measures(log, books, radio.as_json())})
+
+
+CARVIEW_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "runs", "live", "carview",
+                            "latest.jpg")      # the dashboard's Car view reads it (scripts/top_view.py)
+LIVE_STAGGER_S = 3.0            # live, each agent begins this much after the last, besides: one climb at a time
+
+
+STOP_JOIN_S = 30.0          # after Ctrl+C, how long each agent's thread is given to end its step
+
+
+def hover_all(connect: Callable[[], Any], names: list[str]) -> None:
+    """Every drone told to hover where it is, on a connection of its own; never raises (a stop must not fail)."""
+    try:
+        client = connect()
+        c = getattr(client, "client", client)       # the adapter's AirSim client, or the client itself
+        for d in names:
+            try:
+                c.hoverAsync(vehicle_name=d)
+            except Exception:                       # noqa: BLE001 -- one drone's failure must not stop the others
+                pass
+    except Exception:                               # noqa: BLE001
+        pass
+
+
+def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callable[[], Any], clock: Any,
+                      drones: int | list[str] = 4, policy: str = "rule",
+                      ask: Callable[[dict[str, Any]], str] | None = None, places: dict[str, Place] | None = None,
+                      poll_hz: float = DEFAULT_POLL_HZ, settle_s: float = RESET_SETTLE_S, max_s: float | None = None,
+                      on_decision: Callable[[dict[str, Any]], None] | None = None, start_seed: int | None = None,
+                      think_s: float = 0.0, parallel: bool = False, cars: int = 0, carla_world: Any = None,
+                      car_view: str | None = "chase", **settings: Any) -> TeamRun:
+    """The team, LIVE in CarlaAir: release, place on the pads (no reset since v24), wait for rest, then one agent
+    per drone on its own thread on the real clock -- the same team as the mock (`_drone_crew`, every setting passed through `settings`), each drone its
+    own guardian with the static map, each skill on its own connection, the poller and the collision monitor on
+    theirs, the bus judging range from the polls (the 11-22 runner, brought up to date 2026-11-29).
+
+    THINKING TIME LIVE: with `think_s` > 0 the model is asked in the background while the drone's thread waits
+    `think_s` of real time (its sensors read, its teammates heard), then for the answer if it is slower; the
+    guardian keeps one choice's thinking in hand (v16), as on the mock. Meanwhile the drone flies on with what it
+    was doing. With `parallel` each drone's ask goes to its own server at once (`SplitAsk`).
+    The agents begin LIVE_STAGGER_S apart: one climb off the pads at a time. JUDGED as on the mock, on the polled
+    paths and each drone's polled collision record; a flight whose polling was not usable is NOT MET. Only Town10HD's
+    pads (`pads_at` (0, 0)) can be flown live; the drones are placed on them (v23).
+
+    CARS LIVE (2026-11-29): `cars` real CARLA vehicles (`carla_world`), each the team car of the mock (car.py: its
+    core, navigator and loop, unchanged) with a live body (car_live.LiveCarBody) driving the one-way lane network
+    (car_live.LaneGraph), from a depot on the lane nearest the pads. Judged with the team as on the mock; each car's
+    contacts from CARLA's collision sensor on it."""
+    if policy not in ("rule", "llm"):
+        raise ValueError("policy is 'rule' or 'llm'")
+    if (policy == "llm") != (ask is not None):
+        raise ValueError("an 'llm' flight needs `ask`, and only an 'llm' flight takes one")
+    if (think_s or parallel) and policy != "llm":
+        raise ValueError("thinking time and parallel asks are the model's: an 'llm' flight's")
+    if mission.kind != "patrol":
+        raise ValueError("a team's mission is a patrol")
+    names = team_drones(drones) if isinstance(drones, int) else sorted(drones)
+    places = make_places(nav, mission.place_spacing_m) if places is None else places
+    scenario, pads = team_scenario(nav, mission, names), team_pads(names, mission.pads_at)
+    if tuple(mission.pads_at) != (0.0, 0.0):
+        raise ValueError(f"live flights are in Town10HD, from its spawn: pads_at (0, 0), not {mission.pads_at}")
+    live = sorted(names)
+    if not 0 <= cars <= 2:
+        raise ValueError("a team has 0 to 2 cars")
+    car_names = [f"Car{i + 1}" for i in range(cars)]
+    if car_names and carla_world is None:
+        raise ValueError("live cars need CARLA's world (carla_world)")
+    lanes, depots, depot_heading = (LaneGraph(nav) if car_names else None), {}, {}
+    if car_names:                              # each car's depot: the lane nearest the pads, the next 12 m behind it
+        centre = (sum(p[0] for p in pads.values()) / len(pads), sum(p[1] for p in pads.values()) / len(pads))
+        first = lanes.nearest(centre)
+        h = math.radians(lanes.lanes[first]["yaw"])
+        for k, c in enumerate(car_names):
+            j = first if k == 0 else lanes.nearest((lanes.points[first][0] - 12.0 * k * math.cos(h),
+                                                    lanes.points[first][1] - 12.0 * k * math.sin(h)), h)
+            depots[c], depot_heading[c] = lanes.points[j], math.radians(lanes.lanes[j]["yaw"])
+    radio = TeamRadio(names + car_names, mission.orders, pads={**pads, **depots})
+    one_at_a_time = OneAtATime(ask)
+    cores, choosers = _drone_crew(nav, mission, names, places, pads, radio, policy, ask, one_at_a_time, on_decision,
+                                  think_s=think_s, parallel=parallel, **settings)          # before the scene is set
+    # No scene reset (v24, 2026-11-29). Since v23 every drone's spawn is the one zero, so a reset puts all four
+    # there at once, inside one another: live, Drone1 and Drone2 stuck together 32 m up and could not be placed
+    # apart. Nothing the reset did is missing: a drone still under control from an earlier flight is handed
+    # back (disarmed, released) and falls; every drone is then placed on its pad, comes to rest, and its ground
+    # is measured there. (The reset also took 2-3 minutes on a fresh launch.)
+    scene.confirm_connection()
+    present = set(scene.list_vehicles())
+    for d in names:
+        if d in present and scene.has_control(d):
+            scene.release(d)
+    clock.sleep(settle_s)
+    layout = ensure_vehicles(scene, live, settle=clock.sleep, pads=pads)   # v23: on the team's pads, one zero
+    layout["at_rest_s"] = wait_at_rest(scene, live, clock)
+    grounds = {d: scene.get_pose(d).z for d in names}
+    observer = PollingObserver(connect, names, grounds, clock=clock, hz=poll_hz)
+    monitor = SeparationMonitor(connect(), names)
+    observer.start()
+    monitor.start()
+    began = clock.now()
+    while not all(observer.samples().get(d) for d in names):        # the first poll, before anything reads
+        if clock.now() - began > FIRST_POLL_TIMEOUT_S:
+            observer.stop()
+            monitor.stop()
+            raise RuntimeError(f"no poll of {names} within {FIRST_POLL_TIMEOUT_S:g} s")
+        clock.sleep(0.05)
+
+    def where(drone: str) -> tuple[float, float, float]:
+        t, x, y, z = observer.samples()[drone][-1]                   # the latest poll
+        return (x, y, grounds[drone] - z)
+    bus = MessageBus(names, clock, where, scenario.network.communication_range_m,
+                     mission_id=scenario.scenario_id, delay_s=MESSAGE_DELAY_S)
+    executors, batteries, sensors = {}, {}, {}
+    for d in names:
+        executors[d] = ActionExecutor(SkillRunner(connect(), d, clock), clock, abort_via=connect(), connect=connect)
+        sensors[d], batteries[d] = _battery(polled_sensors(observer, scenario, d, grounds), mission)
+    delays = {d: round(v + i * LIVE_STAGGER_S, 2)
+              for i, (d, v) in enumerate(start_delays(names + car_names, start_seed).items())}
+    bodies: dict[str, LiveCarBody] = {}
+    for c in car_names:                         # the cars: a real vehicle each, its own book and navigator, one radio
+        h = depot_heading[c]
+        bodies[c] = LiveCarBody.spawn(carla_world, nav, depots[c],
+                                      (depots[c][0] + 5.0 * math.cos(h), depots[c][1] + 5.0 * math.sin(h)), clock,
+                                      name=c)
+        if car_view and c == car_names[0]:      # the first car's camera: the dashboard's Car view (look only)
+            bodies[c].watch(car_view, follow=False, live_file=CARVIEW_FILE)
+        core = CarCore(mission, places, HeadingRoads(lanes, bodies[c]), depots[c], c)
+        core.join(radio.link(c))
+        cores[c] = core
+        sink = None if on_decision is None else (lambda entry, c=c: on_decision({**entry, "drone": c}))
+        choosers[c] = CarPolicy(core, CarRule(core), None if policy == "rule" else
+                                (ask if parallel else one_at_a_time), sink=sink, think_s=think_s)
+    if settings.get("agree"):                   # the opening round: the drones claim in their start order
+        for d in names:
+            cores[d].agree_order = [m for m in sorted(names, key=lambda m: (delays[m], m))
+                                    if (delays[m], m) < (delays[d], d)]
+    out: dict[str, dict[str, Any]] = {d: {} for d in names + car_names}
+    barrier = threading.Barrier(len(names) + len(car_names))
+    start = clock.now()
+    radio.t0 = start
+
+    def drive(c: str) -> None:
+        try:
+            agent = CarAgent(c, clock, cores[c], choosers[c], bodies[c])
+            out[c].update(agent=agent)
+            barrier.wait()
+            if delays[c] > 0:
+                clock.sleep(delays[c])
+            agent.run(mission.deadline_s if max_s is None else max_s)
+        except BaseException as exc:              # recorded, never silent
+            out[c]["error"] = exc
+            barrier.abort()
+
+    def body(d: str) -> None:
+        try:
+            brief = scenario.brief()
+            guardian = g.Guardian(brief, d, guardian_limits(), executors[d].handle(), LAYER_M, None, nav,
+                                  traffic=cores[d].traffic,   # freeze v14: its own routes, against the team's
+                                  think_s=think_s)            # freeze v16: each choice's thinking, kept in hand
+            agent = DroneAgent(brief, sensors[d], guardian.handle(), choosers[d], validator=guardian.review,
+                               comms=bus.comms(d))
+            guardian.attach(agent.belief)
+            cores[d].guardian_log = guardian.log     # so a drone the guardian brings home lands
+            cores[d].traffic_wait_s = g.TRAFFIC_WAITS * guardian.limits.hold_s   # the rule keeps them too (v18)
+            if policy == "llm" and think_s > 0:
+                choosers[d].wait = thinking_wait(agent, clock)
+            out[d].update(agent=agent, guardian=guardian)
+            barrier.wait()                        # every agent built before any starts
+            if delays[d] > 0:
+                clock.sleep(delays[d])
+            agent.assign(mission.name)
+            agent.run(max_s=mission.deadline_s if max_s is None else max_s)
+        except BaseException as exc:              # recorded, never silent
+            out[d]["error"] = exc
+            barrier.abort()
+
+    threads = [threading.Thread(target=body, args=(d,), name=f"{d}-nav-agent") for d in names]
+    threads += [threading.Thread(target=drive, args=(c,), name=f"{c}-nav-agent") for c in car_names]
+    stopped_by_hand = None
+    try:
+        for th in threads:
+            th.start()
+        try:
+            for th in threads:
+                while th.is_alive():                # a timed join, so Ctrl+C reaches this thread on Windows too
+                    th.join(0.5)
+        except KeyboardInterrupt:
+            # STOPPED BY HAND (2026-11-29): every agent ends after its step, and every drone hovers where it is.
+            # The first live model flight was ended by force; its drones were left mid-command, and two pairs sank
+            # into each other. Now Ctrl+C holds the team in place, and the record is still written, cut here.
+            stopped_by_hand = clock.now()
+            print("stopped by hand: every drone hovers where it is; the record is written up to here ...", flush=True)
+            for d in names + car_names:
+                if out[d].get("agent") is not None:
+                    out[d]["agent"].finished = True
+            hover_all(connect, names)
+            for th in threads:
+                th.join(STOP_JOIN_S)
+    finally:
+        hover_all(connect, names)                  # at any end: none left mid-command (they stay up, holding)
+        for d in names:
+            executors[d].close()
+        end = clock.now()
+        watched = monitor.stop()
+        observer.stop()
+        car_knots, car_held, car_contacts = {}, {}, {}
+        for c, b in bodies.items():                 # the cars parked and taken out of the town
+            b.park()
+            car_knots[c], car_held[c], car_contacts[c] = list(b.knots), dict(b.held), list(b.contacts.values())
+            b.destroy()
+    everyone = names + car_names
+    if stopped_by_hand is not None:             # what a stopped agent raised on its way out is not a failure
+        for d in everyone:
+            out[d].pop("error", None)
+    failed = [f"{d}: {type(out[d]['error']).__name__}: {out[d]['error']}" for d in everyone
+              if "error" in out[d] and not isinstance(out[d]["error"], threading.BrokenBarrierError)]
+    if failed or any("error" in out[d] for d in everyone):
+        first = next(out[d]["error"] for d in everyone if "error" in out[d])
+        raise RuntimeError("a navigation agent raised: " + ("; ".join(failed) or repr(first))) from first
+    trajectories = trajectories_from_samples(observer.samples(), grounds)
+    paths = {d: [(k.t - start, k.x, k.y, k.altitude_m) for k in trajectories[d].knots if k.t >= start] for d in names}
+    in_air = {d: bool(trajectories[d].knots and trajectories[d].knots[-1].airborne) for d in names}
+    judged, polling = polled_contacts(watched)
+    contacts = {d: [c for c in judged if c["drone"] == d] for d in names}
+    books = {d: _book(cores[d], batteries[d]) for d in names}
+    finished = {d: out[d]["agent"].finished for d in names}
+    for c in car_names:                         # the cars, judged with the team: on the ground at its depot, its book
+        paths[c] = [(t - start, x, y, 0.0) for t, x, y in car_knots[c] if t >= start]
+        in_air[c], books[c] = False, cores[c].as_json()
+        contacts[c] = [{"drone": c, "object": k["object"], "kind": "obstacle", "events": k["events"],
+                        "at_s": round(k["first_at_s"] - start, 2), "last_at_s": round(k["last_at_s"] - start, 2)}
+                       for k in car_contacts[c]]
+        finished[c] = out[c]["agent"].finished
+    met, why, visits, apart = judge_team(mission, places, paths, in_air, {**pads, **depots}, contacts, finished,
+                                         books, nav.cfg.floor_altitude_m, frozenset(car_names))
+    if not polling["usable"]:
+        met, why = False, why + "; collisions were NOT polled during the flight, so a contact cannot be ruled out"
+    each = {}
+    for d in names:
+        agent, guardian, path = out[d]["agent"], out[d]["guardian"], paths[d]
+        each[d] = {
+            "pad": list(pads[d]), "finished": finished[d],
+            "distance_m": round(sum(math.dist(a[1:], b[1:]) for a, b in zip(path, path[1:])), 1),
+            "skills": [[e.command.skill.value, "running" if e.running else
+                        (e.result.status.value if e.result is not None else "error")] for e in executors[d].history()],
+            "contacts": contacts[d], "book": books[d], "decisions": choosers[d].as_json(),
+            "guardian": {"approved": guardian.approved, "interventions": list(guardian.log)},
+            "trace": [e.as_json() for e in agent.trace], "path": [[round(v, 2) for v in p] for p in path]}
+    for c in car_names:
+        path = paths[c]
+        each[c] = {
+            "kind": "car", "pad": list(depots[c]), "finished": finished[c],
+            "distance_m": round(sum(math.dist(a[1:], b[1:]) for a, b in zip(path, path[1:])), 1),
+            "skills": [], "contacts": contacts[c], "book": books[c], "decisions": choosers[c].as_json(),
+            "guardian": {"approved": 0, "interventions": []}, "trace": [], "held_s": {k: round(v, 1) for k, v in
+                                                                                   car_held[c].items()},
+            "path": [[round(v, 2) for v in p] for p in path]}
+    return TeamRun(mission, policy, tuple(everyone), met, why, end - start, visits, apart, radio.as_json(), each,
+                   start={"seed": start_seed, "delays_s": delays},
+                   orders=order_effects(mission, places, paths, books, nav.cfg.floor_altitude_m),
+                   asking={"think_s": think_s, "ahead_s": None, "parallel": parallel} if think_s or parallel else {},
+                   live={"poll_hz": poll_hz, "grounds": {d: round(z, 3) for d, z in grounds.items()},
+                         "collision_polling": polling, "min_separation_m": watched.get("min_separation_m"),
+                         "layout": {"added": layout.get("added", []), "layout": layout.get("layout", {}),
+                                    "at_rest_s": layout.get("at_rest_s", {})}})

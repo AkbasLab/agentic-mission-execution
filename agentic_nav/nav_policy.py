@@ -781,7 +781,18 @@ def build_context(core: NavCore, belief: BeliefState, events: tuple[Event, ...],
                     since = heard_at if last is None else max(last, heard_at)
                     row["priority_every_s"] = every_s
                     row["priority_due_in_s"] = round(every_s - (now_s - since))
+    if getattr(core, "search", None) is not None:  # a team search: the patrol's context made a search's (2026-12-04)
+        from .search import search_view
+        context = search_view(core, context, belief)
     return context
+
+
+def _planned(core: Any, belief: Any) -> None:
+    """The planning round (talk_plan, 2026-12-06): this drone's turn is over -- posted after its words are sent, so
+    the next drone to speak has heard them."""
+    if getattr(core, "plan_round", False) and core.opened and not core.planned:
+        core.planned = True
+        core.announce(belief)
 
 
 def render(context: dict[str, Any], system: str = SYSTEM) -> list[dict[str, str]]:
@@ -856,6 +867,18 @@ class NavPolicy:
             if not core.patrol:
                 raise ValueError("a team's mission is a patrol")
             self.system = TEAM_COMMAND_SYSTEM if core.mission.orders else TEAM_SYSTEM
+            if getattr(core, "search", None) is not None:      # a team search's own instructions (2026-12-04)
+                from .search import search_system
+                spec = core.search.spec
+                self.system = search_system(spec.info, spec.finder, spec.lookups)
+                if spec.lookups:                        # NAV-04 arm C: look-ups over MCP (2026-12-07)
+                    if ahead_s is not None:
+                        raise ValueError("look-ups are made when the drone is asked, not ahead of time")
+                    from .lookups import lookup_server, ollama_tools
+                    from .mcp_lite import LocalTransport, McpClient
+                    self._mcp = McpClient(LocalTransport(lookup_server(lambda: (self.core, self._belief))))
+                    self._mcp.initialize()
+                    self._lookup_tools = ollama_tools(self._mcp.list_tools())
         if getattr(core, "wait_tool", False):          # wait_for offered (2026-11-26): the tool, and how it goes
             self.system += WAIT_RULE
         if getattr(core, "agree", False):              # the team divides the places by claims (2026-11-26)
@@ -901,6 +924,9 @@ class NavPolicy:
         if core.patrol and self.silent >= SILENT_N:               # the model has gone: nobody is asked, the rule brings it home
             problems = [f"not asked: the model gave no reply {self.silent} times in a row"]
         self._refused = []                         # each refused answer's problems, kept in the record (2026-11-28)
+        self._lookups: list[dict[str, Any]] = []   # the look-ups made for this choice (NAV-04 arm C)
+        self._rounds: list[dict[str, Any]] = []    # ... and, per ask, its rounds (each one ask of the model)
+        self._belief = belief
         for attempt in range(0 if problems else CORRECTIONS + 1):
             started = self._clock()
             due = _bid_due(core, context)
@@ -955,11 +981,13 @@ class NavPolicy:
             self._ask_ahead(belief, starting=True)
             self._record(now, "fallback", events, decision, context, messages, replies, latencies, tool, params,
                          rule_choice, problems, tokens=tokens)
+            _planned(core, belief)
             return decision
         decision = core.execute(tool, params, belief, f"LLM {parsed.get('reason_code', '')}".strip())
         self._ask_ahead(belief, starting=True)
         done = belief.self_.updated_at                  # later than `now` by the time waited for the answer
         unsent = core.say(parsed.get(SAY), done) if self.team else []
+        _planned(core, belief)                          # talk_plan: its turn over only once its words are sent
         if (_bids_anytime(core) or _bid_due(core, context)) and isinstance(parsed.get(BID), dict):
             # a bid made when the model chose to (--bid-anytime, 2026-11-27), or at a place reached (--bid-arrival)
             offer = {p: float(v) for p, v in parsed[BID].items() if p in core.mission.targets}
@@ -1056,6 +1084,10 @@ class NavPolicy:
             if parsed:
                 entry.update(assessment=parsed.get("situation_assessment"), confidence=parsed.get("confidence"),
                              reason_code=parsed.get("reason_code"), plan=parsed.get("plan"))
+        if kind != "procedural" and getattr(self, "_lookups", None):    # what it looked up first (NAV-04 arm C)
+            entry["lookups"], self._lookups = self._lookups, []
+        if kind != "procedural" and getattr(self, "_rounds", None):     # each ask's rounds (NAV-04 arm C)
+            entry["ask_rounds"], self._rounds = self._rounds, []
         if kind in ("corrected", "fallback") and getattr(self, "_refused", None):   # why each answer was refused
             entry["refused"], self._refused = self._refused, []
         if kind != "bid" and getattr(self, "_made_bid", None):      # a bid changed in this reply (--bid-anytime)
@@ -1086,11 +1118,88 @@ class NavPolicy:
 
     def _asked(self, request: dict[str, Any], belief: BeliefState) -> str:
         """The model's reply. With thinking time, asked in the background while `think_s` of mission time passes."""
+        if getattr(self, "_mcp", None) is not None and hasattr(self.ask, "chat_round"):
+            return self._asked_with_lookups(request, belief)
         if self.think_s <= 0:
             return self.ask(request)
         job = _Background(self.ask, request)
         self._pause(self.think_s, belief)
         return job.result()
+
+    def _asked_with_lookups(self, request: dict[str, Any], belief: BeliefState) -> str:
+        """NAV-04 arm C (2026-12-07): the model may call the look-up tools (MCP, `lookups.py`) before it answers.
+
+        Each round is one ask, paid as an answer is: `think_s` of mission time, waited where the drone is. The tools
+        are run HERE, on the mission's own thread, after that wait -- on the world as it is then -- never on the
+        asking thread. At most MAX_LOOKUPS look-ups for one choice; the round after the last is asked with the reply
+        schema and no tools, so it can only answer. A round that answers without calling a tool is taken as the
+        answer; tools on, the schema cannot be sent (it would forbid a call), so an answer that is not one JSON object
+        is asked once more with the schema ("reformatted"). Every look-up, its answer and every round go in the
+        record (`lookups` in the decision's entry; `meta` on the request)."""
+        from .lookups import MAX_LOOKUPS
+        from .mcp_lite import McpError
+        messages = list(request["messages"])
+        meta = request.setdefault("meta", {})
+        drone = meta.get("drone")
+        tokens, rounds = 0, 0
+        used = sum(1 for x in self._lookups if x.get("made"))      # per CHOICE: a corrected answer's asks share it
+        final = used >= MAX_LOOKUPS
+        while True:
+            rounds += 1
+            ask = {"messages": messages, "tools": None if final else self._lookup_tools,
+                   "schema": request.get("schema") if final else None,
+                   "meta": {"drone": drone, "rule_reply": meta.get("rule_reply")}}
+            if self.think_s > 0:
+                job = _Background(self.ask.chat_round, ask)
+                self._pause(self.think_s, belief)
+                out = job.result()
+            else:
+                out = self.ask.chat_round(ask)
+            tokens += out.get("tokens") or 0
+            calls = [] if final else list(out.get("tool_calls") or [])
+            if not calls:
+                content = out.get("content") or ""
+                if final:
+                    break
+                try:
+                    ok = isinstance(json.loads(content), dict)
+                except ValueError:
+                    ok = False
+                if ok:
+                    break
+                meta["reformatted"] = True             # an answer, but not one JSON object: once more, with the schema
+                messages = messages + [{"role": "assistant", "content": content}]
+                final = True
+                continue
+            messages = messages + [out["assistant"]]
+            for call in calls:
+                name, arguments = call.get("name"), call.get("arguments")
+                if isinstance(arguments, str):         # some models send the arguments as JSON text
+                    try:
+                        arguments = json.loads(arguments)
+                    except ValueError:
+                        pass
+                at = round(self.core.elapsed(), 3) if hasattr(self.core, "elapsed") else None
+                made = used < MAX_LOOKUPS
+                if not made:
+                    text, failed = f"not looked up: at most {MAX_LOOKUPS} look-ups for one choice; answer now", True
+                else:
+                    used += 1
+                    try:
+                        result = self._mcp.call_tool(str(name), arguments if isinstance(arguments, dict) else {})
+                        text = "".join(c.get("text", "") for c in result.get("content", []) if c.get("type") == "text")
+                        failed = bool(result.get("isError"))
+                    except McpError as exc:
+                        text, failed = f"look-up refused: {exc.message}", True
+                self._lookups.append({"at_s": at, "tool": name, "arguments": arguments, "result": text,
+                                      "is_error": failed, "made": made, "round": rounds})
+                messages = messages + [{"role": "tool", "content": text, "tool_name": str(name)}]
+            final = used >= MAX_LOOKUPS
+        meta["tokens"] = tokens
+        meta["rounds"] = rounds
+        self._rounds.append({"rounds": rounds, "lookups": used, **({"reformatted": True} if meta.get("reformatted")
+                                                                    else {})})
+        return content
 
     def _ask_ahead(self, belief: BeliefState, starting: bool = False) -> None:
         """While a flight to a place is within `ahead_s` of its end: the model asked now, for the arrival. Looked

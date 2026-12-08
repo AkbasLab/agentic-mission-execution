@@ -1,0 +1,23 @@
+# nav16k.toml at temperature 0.7, for the temperature study NAV-03 (2026-12-07): does some randomness in the
+# model's choices help the search team? Only the temperature differs from nav16k.toml; the sampling seed is set per
+# run with --seed (SEED= in docs/vega/nav_team_split.pbs), 1 and 2, so each scenario is drawn twice.
+# Read by agentic_nav/nav_llm.py, which accepts a temperature above 0 only with the [deviation] below; the frozen
+# loader still refuses it, so the phases keep rule 12.7.
+
+[model]
+name = "llama3.3:70b"
+digest = "a6eb4748fd2990ad2952b2335a95a7f952d1a06119a0aa6a2df6cd052a93a3fa"   # default.toml's pin
+
+[options]
+temperature = 0.7
+seed = 0                 # replaced per run by --seed
+num_ctx = 16384
+num_predict = 400
+
+[call]
+timeout_s = 60.0
+
+[deviation]
+from = "12.7"
+reason = "the temperature study NAV-03: temperatures 0.3 and 0.7 against 0, tuned on Town01/03 s0-s2, confirmed on Town02/04/05 s7-s9"
+approved = "Aditya Chikhaliya, 2026-12-07 (\"Yes, build it\")"

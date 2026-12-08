@@ -1,0 +1,28 @@
+# A team's patrol, four hours, in Town05 (fly with --map configs/staticmap/town05.toml). As team_patrol_4h in
+# everything but the town and its eight places, picked by one rule (2026-11-29): of the places the town's roads
+# give, none within 60 m of the pads, then farthest-point sampling from the pads outwards. The pads: AirSim's
+# spawn there stands among street furniture, so the nearest spot to it where the row of pads, 3 m round it
+# and each climb to the ceiling are clear (42 m away; the same rule gives Town10HD's (0, 0)). v23
+# (2026-11-29): the row of pads along y, so the pads and places re-picked by the same rules, turned.
+
+[mission]
+name = "team_patrol_4h_town05"
+kind = "patrol"
+pads_at = [30, -30]
+text = """
+You are a team of drones. Patrol the town together for four hours. The places to watch are P01, P09, P10, P33, P37, P53, P54 and P64: between you, keep visiting them, so that no place goes long without a visit by one of you.
+Each battery charges only on its own drone's pad at home, so come home to charge when you need to, and go on.
+When the time is up, come home, land, and report.
+"""
+targets = ["P01", "P09", "P10", "P33", "P37", "P53", "P54", "P64"]
+speeds_mps = [3.0, 5.0, 8.0]
+speed_mps = 8.0             # the rule navigator's speed, and the speed route times are quoted at
+patrol_s = 14400.0
+deadline_s = 15600.0
+place_spacing_m = 60.0
+
+[battery]
+hover_drain_per_s = 0.03
+move_drain_per_m = 0.004
+reserve = 20.0
+charge_per_s = 0.5

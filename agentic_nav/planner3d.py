@@ -36,14 +36,32 @@ its staircase of 45-degree steps into slants.
 
 Dijkstra in three dimensions settles most of the volume and is slow on a
 whole town; it is here for the comparison, not for flying.
+
+SPEED (freeze v26, 2026-11-29). Live, a drone plans from wherever it is, so
+nothing can be planned ahead: each search must be quick itself. The tables a
+search reads (the lowest flyable height and level of every cell) are built
+once per grid and its clearances, not once per search; and where Numba is
+installed the search and the line test run compiled, with the SAME steps, the
+same order of exploring and the same arithmetic, so every route is the one the
+plain code finds (checked route by route in the tests). Without Numba, or with
+AUV_PLAIN_PLANNER=1, the plain code runs.
 """
 
 from __future__ import annotations
 
 import heapq
 import math
+import os
+import threading
 import time
 from dataclasses import dataclass
+
+import numpy as np
+
+try:                                               # the compiled search (v26): the same search, as machine code
+    import numba
+except ImportError:                                # not installed (Vega): the plain search below, the same routes
+    numba = None
 
 from .grid import HeightGrid
 from .planner import ALGORITHMS, NoRouteError
@@ -72,6 +90,29 @@ def route_time(points, speed_mps: float, climb_mps: float) -> float:
     return sum(leg_time(a, b, speed_mps, climb_mps) for a, b in zip(points, points[1:]))
 
 
+_TABLES: dict[tuple, tuple] = {}
+_TABLES_LOCK = threading.Lock()
+COMPILED = numba is not None and os.environ.get("AUV_PLAIN_PLANNER") != "1"
+
+
+def _tables(grid: HeightGrid, floor_z: float, ceiling_z: float, clearance_m: float, vertical_clearance_m: float,
+            level_step_m: float, nk: int) -> tuple:
+    """The lowest flyable z of every cell (a list for the plain code, an array for the compiled), and the lowest
+    flyable level of every cell (capped at `nk`): built once per grid and clearances (v26). Each is exactly what
+    the per-search code computed: `grown + vertical clearance`, and `lowest()` cell by cell."""
+    key = (id(grid), floor_z, ceiling_z, clearance_m, vertical_clearance_m, level_step_m)
+    with _TABLES_LOCK:
+        found = _TABLES.get(key)
+        if found is not None and found[0] is grid:
+            return found[1:]
+        need = (grid.grown(clearance_m) + vertical_clearance_m).tolist()
+        low = [[min(0 if v <= floor_z else int(math.ceil((v - floor_z) / level_step_m - 1e-9)), nk) for v in row]
+               for row in need]
+        found = (grid, need, np.array(need, dtype=np.float64), low, np.array(low, dtype=np.int64))
+        _TABLES[key] = found
+        return found[1:]
+
+
 class _Space:
     """The flyable volume, as the search and the line test both read it."""
 
@@ -83,9 +124,11 @@ class _Space:
             raise ValueError("levels must be some distance apart")
         self.grid, self.start, self.goal = grid, start, goal
         self.floor_z, self.ceiling_z, self.step = floor_z, ceiling_z, level_step_m
-        self.need = (grid.grown(clearance_m) + vertical_clearance_m).tolist()      # lowest flyable z in each cell
         self.nx, self.ny = grid.shape
         self.nk = int(math.floor((ceiling_z - floor_z) / level_step_m + 1e-9)) + 1
+        # the lowest flyable z in each cell, and its lowest flyable level: built once per grid (v26)
+        self.need, self.need_array, self.low, self.low_array = _tables(
+            grid, floor_z, ceiling_z, clearance_m, vertical_clearance_m, level_step_m, self.nk)
         self.near = grid.cell_m                                                    # below the floor only this close to an end
 
     def level(self, k: int) -> float:
@@ -105,6 +148,13 @@ class _Space:
 
     def line_clear(self, a: Point3, b: Point3) -> bool:
         steps = max(1, math.ceil(math.dist(a, b) / (min(self.grid.cell_m, self.step) / 4.0)))
+        if COMPILED:
+            g = self.grid
+            return bool(_line_clear_nb(self.need_array, float(g.x_min), float(g.y_min), float(g.cell_m), self.nx,
+                                       self.ny, float(self.floor_z), float(self.ceiling_z), float(self.near),
+                                       float(self.start[0]), float(self.start[1]), float(self.goal[0]),
+                                       float(self.goal[1]), float(a[0]), float(a[1]), float(a[2]), float(b[0]),
+                                       float(b[1]), float(b[2]), steps))
         previous = None
         for i in range(steps + 1):
             t = i / steps
@@ -132,7 +182,7 @@ def route_clear_3d(grid: HeightGrid, points, floor_z: float, ceiling_z: float, c
 def _search(space: _Space, start: tuple[int, int, int], goal: tuple[int, int, int], speed: float, climb: float,
             astar: bool, greed: float = 1.0) -> tuple[list[tuple[int, int, int]], int]:
     nx, ny, nk, cell, dz = space.nx, space.ny, space.nk, space.grid.cell_m, space.step
-    low = [[min(space.lowest(ix, iy), nk) for iy in range(ny)] for ix in range(nx)]
+    low = space.low                                    # the table, built once per grid (v26)
     moves = []
     for dx in (-1, 0, 1):
         for dy in (-1, 0, 1):
@@ -141,6 +191,8 @@ def _search(space: _Space, start: tuple[int, int, int], goal: tuple[int, int, in
                     d = math.sqrt((dx * cell) ** 2 + (dy * cell) ** 2 + (dk * dz) ** 2)
                     moves.append((dx, dy, dk, max(d / speed, abs(dk) * dz / climb) + TIE_S_PER_M * d))
     gx, gy, gk = goal
+    if COMPILED:
+        return _search_compiled(space, start, goal, moves, speed, climb, astar, greed)
 
     def guess(ix: int, iy: int, k: int) -> float:
         d = math.sqrt(((ix - gx) * cell) ** 2 + ((iy - gy) * cell) ** 2 + ((k - gk) * dz) ** 2)
@@ -188,6 +240,105 @@ def _search(space: _Space, start: tuple[int, int, int], goal: tuple[int, int, in
         column, k = divmod(i, nk)
         cells.append((*divmod(column, ny), k))
     return cells[::-1], len(done)
+
+
+# ---------------------------------------------------------------- the compiled search and line test (v26)
+# Each is the plain code above, line for line: the same moves in the same order, the same guess, the same queue of
+# (time, cell) pairs, the same tests and tolerances. Where the plain search keeps `best`, `previous` and `done` in a
+# dict and a set, these keep them in arrays, valid where `seen`/`settled` hold this search's number: a drone's
+# arrays are made once and reused (one set per thread: drones plan side by side).
+_WORK = threading.local()
+
+if numba is not None:
+    @numba.njit(cache=True)
+    def _search_nb(low, nx, ny, nk, moves, sx, sy, sk, gx, gy, gk, cell, dz, speed, climb, astar, greed, tie,
+                   best, prev, seen, settled, stamp):
+        s = (sx * ny + sy) * nk + sk
+        g = (gx * ny + gy) * nk + gk
+
+        def guess(ix, iy, k):
+            d = math.sqrt(((ix - gx) * cell) ** 2 + ((iy - gy) * cell) ** 2 + ((k - gk) * dz) ** 2)
+            return greed * (max(d / speed, abs(k - gk) * dz / climb) + tie * d)
+
+        best[s] = 0.0
+        seen[s] = stamp
+        queue = [(guess(sx, sy, sk) if astar else 0.0, s)]
+        expanded = 0
+        while len(queue) > 0:
+            _, i = heapq.heappop(queue)
+            if settled[i] == stamp:
+                continue
+            settled[i] = stamp
+            expanded += 1
+            if i == g:
+                break
+            column = i // nk
+            k = i - column * nk
+            ix = column // ny
+            iy = column - ix * ny
+            d = best[i]
+            here = low[ix, iy]
+            for m in range(moves.shape[0]):
+                dx, dy, dk, cost = int(moves[m, 0]), int(moves[m, 1]), int(moves[m, 2]), moves[m, 3]
+                jx, jy, jk = ix + dx, iy + dy, k + dk
+                if not (0 <= jx < nx and 0 <= jy < ny and 0 <= jk < nk):
+                    continue
+                lower = jk if dk < 0 else k
+                if lower < here or lower < low[jx, jy] or jk < low[jx, jy]:
+                    continue
+                if dx != 0 and dy != 0 and (lower < low[jx, iy] or lower < low[ix, jy]):
+                    continue
+                j = (jx * ny + jy) * nk + jk
+                nd = d + cost
+                if settled[j] != stamp and (seen[j] != stamp or nd < best[j]):
+                    best[j] = nd
+                    seen[j] = stamp
+                    prev[j] = i
+                    heapq.heappush(queue, ((nd + guess(jx, jy, jk)) if astar else nd, j))
+        return settled[g] == stamp, expanded
+
+    @numba.njit(cache=True)
+    def _line_clear_nb(need, x_min, y_min, cell, nx, ny, floor_z, ceiling_z, near, sx, sy, gx, gy,
+                       ax, ay, az, bx, by, bz, steps):
+        px, py, first = 0, 0, True
+        for i in range(steps + 1):
+            t = i / steps
+            x, y, z = ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t
+            ix, iy = math.floor((x - x_min) / cell), math.floor((y - y_min) / cell)
+            if not (0 <= ix < nx and 0 <= iy < ny) or z < need[ix, iy] - 1e-9 or z > ceiling_z + 1e-9:
+                return False
+            if not (z >= floor_z - 1e-9 or math.hypot(x - sx, y - sy) <= near or math.hypot(x - gx, y - gy) <= near):
+                return False
+            if not first and ix != px and iy != py:
+                if z < need[px, iy] - 1e-9 or z < need[ix, py] - 1e-9:
+                    return False                               # across a corner: clear of both sides
+            px, py, first = ix, iy, False
+        return True
+
+
+def _search_compiled(space: _Space, start: tuple[int, int, int], goal: tuple[int, int, int], moves: list,
+                     speed: float, climb: float, astar: bool, greed: float) -> tuple[list[tuple[int, int, int]], int]:
+    nx, ny, nk = space.nx, space.ny, space.nk
+    n = nx * ny * nk
+    work = getattr(_WORK, "arrays", None)
+    if work is None or work[0].shape[0] < n:
+        work = (np.empty(n, np.float64), np.empty(n, np.int64), np.zeros(n, np.int64), np.zeros(n, np.int64), [0])
+        _WORK.arrays = work
+    best, prev, seen, settled, counter = work
+    counter[0] += 1
+    found, expanded = _search_nb(space.low_array, nx, ny, nk, np.array(moves, dtype=np.float64), *start, *goal,
+                                 float(space.grid.cell_m), float(space.step), float(speed), float(climb), bool(astar),
+                                 float(greed), float(TIE_S_PER_M), best, prev, seen, settled, counter[0])
+    if not found:
+        return [], int(expanded)
+    s = (start[0] * ny + start[1]) * nk + start[2]
+    i = (goal[0] * ny + goal[1]) * nk + goal[2]
+    cells = [goal]
+    while i != s:
+        i = int(prev[i])
+        column, k = divmod(i, nk)
+        cells.append((*divmod(column, ny), k))
+    return cells[::-1], int(expanded)
 
 
 def _corners(cells: list) -> list:
