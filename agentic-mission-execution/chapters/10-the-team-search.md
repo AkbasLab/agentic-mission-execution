@@ -142,6 +142,11 @@ Town03 and Town04, all ten scenarios). The model still makes every choice.
 
 With the defaults, every earlier run's instructions are unchanged, byte for byte (tested against `68e7c03`).
 
+**Arm C's plumbing, checked with a real model** (12-09). On the laptop's own GPU (an RTX 3050, 4 GB) a small model, `llama3.2:3b`, flew two short mock searches with the look-ups on. It is not study data: a 3B model's choices say nothing about the 70B's. Every look-up went through MCP and back, and every round was paid its thinking time.
+- **One fault found:** offered tools, the model wrote its *answers* as tool calls (`{"name": "go_to", ...}`). That text was taken as the answer, and 28 of 30 choices fell back to the rule.
+- **The fix:** an answer is now taken only in the drone's own answer form; anything else is asked once more with the answer schema. Re-run: 20 of 57 choices were the model's own (2 of 30 before), and 102 look-ups were served.
+- **To watch with the 70B:** the small model sometimes wrote a looked-up point as text (`"[103.5, -155.9]"`), which is refused. The general answer rules stay as they are, so the arms and baselines share them.
+
 **The analysis was written before any of its runs** (`scripts/nav04_analysis.py`, 12-07):
 - **Pairing:** each arm's run is paired with the temperature-0 run of the same town, scenario and mode.
 - **Tests:** missions met and deliberate confirmations by exact McNemar tests; find-to-confirm time by an exact Wilcoxon signed-rank test. Standard library only.

@@ -1134,7 +1134,7 @@ class NavPolicy:
         asking thread. At most MAX_LOOKUPS look-ups for one choice; the round after the last is asked with the reply
         schema and no tools, so it can only answer. A round that answers without calling a tool is taken as the
         answer; tools on, the schema cannot be sent (it would forbid a call), so an answer that is not one JSON object
-        is asked once more with the schema ("reformatted"). Every look-up, its answer and every round go in the
+        in the reply's own shape (with "selected_tool") is asked once more with the schema ("reformatted"). Every look-up, its answer and every round go in the
         record (`lookups` in the decision's entry; `meta` on the request)."""
         from .lookups import MAX_LOOKUPS
         from .mcp_lite import McpError
@@ -1162,12 +1162,16 @@ class NavPolicy:
                 if final:
                     break
                 try:
-                    ok = isinstance(json.loads(content), dict)
+                    reply = json.loads(content)
+                    # An answer only in the reply's own shape. Offered tools, a Llama model may write its answer as
+                    # if calling one -- {"name": "go_to", "parameters": {...}} -- which Ollama passes on as text, go_to
+                    # not being a look-up (llama3.2:3b on the laptop, 2026-12-09: 28 of 30 choices lost to it).
+                    ok = isinstance(reply, dict) and "selected_tool" in reply
                 except ValueError:
                     ok = False
                 if ok:
                     break
-                meta["reformatted"] = True             # an answer, but not one JSON object: once more, with the schema
+                meta["reformatted"] = True             # not an answer in the reply's shape: once more, with the schema
                 messages = messages + [{"role": "assistant", "content": content}]
                 final = True
                 continue

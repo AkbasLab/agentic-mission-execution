@@ -491,6 +491,41 @@ class ConfirmationStudyTests(unittest.TestCase):
         finals = [a for a in seen if not a.get("tools")]
         self.assertTrue(finals and all(a.get("schema") for a in finals))   # the last round can only answer
 
+    def test_an_answer_written_as_a_tool_call_is_asked_again_with_the_schema(self):
+        """2026-12-09 (llama3.2:3b on the laptop): offered tools, the model wrote its answer as a call,
+        {"name": "go_to", "parameters": {...}}, which Ollama passes on as text since go_to is no look-up. That is not
+        an answer: the round is asked once more, with the reply schema and no tools, and THAT reply is taken."""
+        seen = []
+
+        class Asker:
+            calls = 0
+
+            def __call__(self, request):
+                raise AssertionError("asked without chat_round")
+
+            def chat_round(self, ask):
+                seen.append(ask)
+                if ask.get("tools"):
+                    text = json.dumps({"name": "go_to", "parameters": {"target": "P01", "speed_mps": 5.0}})
+                    return {"content": text, "tool_calls": [], "tokens": 5,
+                            "assistant": {"role": "assistant", "content": text}}
+                return {"content": ask["meta"]["rule_reply"], "tool_calls": [], "tokens": 5,
+                        "assistant": {"role": "assistant", "content": ask["meta"]["rule_reply"]}}
+        mission = replace(self.mission, patrol_s=40.0, deadline_s=300.0,
+                          search=replace(self.mission.search, info="talk", lookups=True))
+        run = fly_nav_team_on_mock(self.nav, mission, 2, "llm", Asker(), places=self.places, search_seed=1,
+                                   show_blocked=True, refusal_options=True, blocked_at="answer", think_s=0.5,
+                                   **SETTINGS)
+        log = [d for e in run.each.values() for d in e["decisions"]["log"] if d.get("kind") in ("llm", "corrected", "fallback")]
+        self.assertTrue(log)
+        self.assertFalse([d for d in log if d["kind"] == "fallback"])     # every choice answered, none by the rule
+        rounds = [r for d in log for r in d.get("ask_rounds", [])]
+        self.assertTrue(rounds and all(r.get("reformatted") and r["rounds"] == 2 for r in rounds))
+        offered = [a for a in seen if a.get("tools")]
+        second = [a for a in seen if not a.get("tools")]
+        self.assertEqual(len(offered), len(second))                        # one re-ask per answer written as a call
+        self.assertTrue(all(a.get("schema") for a in second))              # ... with the schema, and no tools
+
     def test_without_lookups_nothing_is_offered(self):
         run, shown = self._fly_with_a_hoverer(False)
         self.assertNotIn("lookups", run.search)
