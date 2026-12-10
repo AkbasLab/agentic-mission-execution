@@ -28,7 +28,7 @@ it, with a model server per drone on an HPC cluster (ERAU Vega).
 
 <table>
 <tr>
-<td align="center" width="25%"><h2>227</h2>runs, 166 MET<br><sub>every one in <a href="agentic-mission-execution/results/RUNS.md">RUNS.md</a></sub></td>
+<td align="center" width="25%"><h2>228</h2>runs, 167 MET<br><sub>every one in <a href="agentic-mission-execution/results/RUNS.md">RUNS.md</a></sub></td>
 <td align="center" width="25%"><h2>103,581</h2>choices made by the model<br><sub>274 hours of mission time (<a href="agentic-mission-execution/results/make_totals.py">counted</a>)</sub></td>
 <td align="center" width="25%"><h2>50</h2>four-hour team patrols<br><sub>four drones, 34 MET</sub></td>
 <td align="center" width="25%"><h2>1,361</h2>place visits in four hours<br><sub>the best with the model's thinking time paid</sub></td>
@@ -100,6 +100,7 @@ flowchart LR
 | The same patrol in six towns | 2026-11-29 | 58-99 % of the rule team's visits; in every town some place waits 2.3-8 times longer ([six towns](agentic-mission-execution/README.md#six-towns)) |
 | Four drones and a car live in CarlaAir | 2026-11-29/12-04 | The model team flown live for 600 s; faults only the live simulator showed fixed (**v23-v27**); 82 visits, no contact (`live-demo-4d-across3`) |
 | A team search: find a hidden truck and confirm it | 2026-12-05/06 | 50 searches by the model and 10 by the rule, all **MET**; a shared board confirms in 33 s, talk alone in 294 s, no better than silence ([chapter 10](agentic-mission-execution/chapters/10-the-team-search.md)) |
+| The team search flown live in CarlaAir | 2026-12-09 | Rule-driven rehearsal, four drones: the red truck shown at P26, found at 52 s, confirmed at 69.6 s, all landed, **MET** |
 | The search in five more towns *(running)* | 2026-12-06/07 | 144 of 250 done, 135 MET; every miss a truck found but never confirmed: the finder blocks its spot (finding 22) |
 
 <picture>
@@ -193,7 +194,7 @@ Every version, what prompted it and its commit: [`VERSIONS.md`](agentic-mission-
 
 > [!NOTE]
 > Almost everything above is on the mock. Live in CarlaAir so far: single drones, the model included, and since
-> 2026-11-29 four-drone teams and a car for up to 600 s. Every search is on the mock.
+> 2026-11-29 four-drone teams and a car for up to 600 s. Every search but one is on the mock: the first live search, rule-driven, was MET on 2026-12-09.
 
 ## Watch it fly
 

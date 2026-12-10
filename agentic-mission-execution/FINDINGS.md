@@ -2,7 +2,7 @@
 
 What the runs of Agentic Mission Execution showed, the surprising first. Each finding names the runs behind it;
 the full story, in date order, is in the [chapters](README.md#the-story-chapter-by-chapter), and every run is listed in
-[`results/RUNS.md`](results/RUNS.md) (227 runs: 166 MET, 55 NOT MET, 4 speed tests and checks without a verdict, and 2 runs stopped early on purpose; the
+[`results/RUNS.md`](results/RUNS.md) (228 runs: 167 MET, 55 NOT MET, 4 speed tests and checks without a verdict, and 2 runs stopped early on purpose; the
 five-town search and the temperature study, still running on 12-07, are not yet among them).
 
 ## About the model
@@ -122,7 +122,7 @@ on Ollama, all MET.
   the pads, so a drone behind a teammate on it can wait ~60 s (84724). Replayed: allowing for it would cost ~0.67 %
   battery on 85 % of legs; left as it is.
 - **Almost everything is on the mock.** Live in CarlaAir: single drones, and since 11-29 four-drone teams and a car
-  for up to 600 s ([chapter 9](chapters/09-live-teams-and-the-car.md)). Every search is on the mock. The mock flies
+  for up to 600 s ([chapter 9](chapters/09-live-teams-and-the-car.md)). Every search but one is on the mock (the first live search, rule-driven, MET, 12-09). The mock flies
   the plan it is given and agrees with itself; it is not evidence about the real simulator.
 - **The five-town search and the temperature study are partial** (12-07). Their numbers are dated, and the
   temperature study is judged only when its 120 runs are in.

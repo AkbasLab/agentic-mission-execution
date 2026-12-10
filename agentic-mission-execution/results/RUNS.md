@@ -1,6 +1,6 @@
 # Every run
 
-All 227 runs of Agentic Mission Execution, oldest first, generated from the summaries in this folder by `make_runs_index.py`.
+All 228 runs of Agentic Mission Execution, oldest first, generated from the summaries in this folder by `make_runs_index.py`.
 Each has its record (`.jsonl.gz`, or `.jsonl` for the early ones) beside its summary (`.md`). *live* = flown in CarlaAir;
 *mock* = the mock simulator, the model on Vega or the rule policy. What each run tested and found is in
 the [chapters](../README.md#the-story-chapter-by-chapter), in date order.
@@ -234,5 +234,6 @@ the [chapters](../README.md#the-story-chapter-by-chapter), in date order.
 | 2026-12-06 05:14 | nav-team | mock | 4 | llm | search-talk_plan-s7 | MET | 75.2 | 100 | [summary](nav-team-mock-20261206-051413-search-talk_plan-s7.md) |
 | 2026-12-06 05:48 | nav-team | mock | 4 | llm | search-talk_plan-s8 | MET | 92.6 | 11 | [summary](nav-team-mock-20261206-054843-search-talk_plan-s8.md) |
 | 2026-12-06 06:02 | nav-team | mock | 4 | llm | search-talk_plan-s9 | MET | 92.6 | 11 | [summary](nav-team-mock-20261206-060230-search-talk_plan-s9.md) |
+| 2026-12-09 22:13 | nav-team | live | 4 | rule | rehearse-rule-search-s0 | MET | 94.3 | 17 | [summary](nav-team-airsim-20261209-221345-rehearse-rule-search-s0.md) |
 
-166 MET, 55 NOT MET, 6 without a mission verdict (speed tests, and runs stopped early on purpose).
+167 MET, 55 NOT MET, 6 without a mission verdict (speed tests, and runs stopped early on purpose).

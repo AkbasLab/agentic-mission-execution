@@ -175,7 +175,14 @@ A search can now be flown **live in CarlaAir** (`scripts/nav_team.py --sim airsi
 
 With CARLA's world connected, a parked **red truck** is put on the road at the hidden spot, for the camera (`car_live.place_truck`, `--show-truck`, on by default), and taken away at the end. The drones still see the truck **by position**, within 20 m, not by looking; the record says where the truck stood.
 
-**Tested:** on the mock standing in for CarlaAir, in real time. A two-drone rule search was found, confirmed and MET, and a stand-in for CARLA's world was given the truck and had it taken away. Nothing has been flown live yet.
+**Tested:** on the mock standing in for CarlaAir, in real time (a two-drone rule search, MET, the stand-in world given the truck and had it taken away). Then **flown live** in CarlaAir on the laptop, 12-09 22:13, the rule team, four drones, board, scenario 0 (`rehearse-rule-search-s0`, the demo's rehearsal without the model):
+- the fire truck stood exactly at P26;
+- found by Drone2 at 52 s, confirmed by Drone4 at 69.6 s;
+- 13 of 42 spots searched, none twice;
+- all four landed on their pads at 129 s, with nothing touched but the ground;
+- the closest two drones came was 4.0 m, by the pads at take-off.
+
+**MET.** One of Drone3's legs stopped 1.5 s after it began; the drone chose its next spot at once. The model-driven takes need Vega's GPUs.
 
 ---
 
