@@ -75,7 +75,7 @@ from .places import Place, make_places
 from .search import SearchLog, pick_truck
 from .team import TeamRadio, team_drones, team_pads, team_scenario
 from .car import DEPOT, CarAgent, CarBody, CarCore, CarPolicy, CarRule
-from .car_live import HeadingRoads, LaneGraph, LiveCarBody
+from .car_live import HeadingRoads, LaneGraph, LiveCarBody, place_truck
 from .roads import RoadGraph
 
 __all__ = ["TeamRun", "fly_nav_team_on_mock", "fly_nav_team_live", "LIVE_STAGGER_S", "judge_team", "closest", "team_visits", "MIN_APART_M", "STAGGER_S",
@@ -682,7 +682,8 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
                       poll_hz: float = DEFAULT_POLL_HZ, settle_s: float = RESET_SETTLE_S, max_s: float | None = None,
                       on_decision: Callable[[dict[str, Any]], None] | None = None, start_seed: int | None = None,
                       think_s: float = 0.0, parallel: bool = False, cars: int = 0, carla_world: Any = None,
-                      car_view: str | None = "chase", **settings: Any) -> TeamRun:
+                      car_view: str | None = "chase", search_seed: int | None = None,
+                      show_truck: bool = True, **settings: Any) -> TeamRun:
     """The team, LIVE in CarlaAir: release, place on the pads (no reset since v24), wait for rest, then one agent
     per drone on its own thread on the real clock -- the same team as the mock (`_drone_crew`, every setting passed through `settings`), each drone its
     own guardian with the static map, each skill on its own connection, the poller and the collision monitor on
@@ -699,7 +700,13 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
     CARS LIVE (2026-11-29): `cars` real CARLA vehicles (`carla_world`), each the team car of the mock (car.py: its
     core, navigator and loop, unchanged) with a live body (car_live.LiveCarBody) driving the one-way lane network
     (car_live.LaneGraph), from a depot on the lane nearest the pads. Judged with the team as on the mock; each car's
-    contacts from CARLA's collision sensor on it."""
+    contacts from CARLA's collision sensor on it.
+
+    A SEARCH LIVE (2026-12-08, for the live demo): a search mission flies as on the mock -- the truck hidden at the
+    seed's spot, one of the scenario's targets, seen by the study's rule on the polled positions (`polled_sensors`),
+    the sightings in the team's `SearchLog`, the planning round for talk_plan, judged with the search. With CARLA's
+    world (`carla_world`) and `show_truck`, a parked red truck is also put on the road at the spot, for the camera
+    (`car_live.place_truck`), and taken away at the end; where it stood is in the record."""
     if policy not in ("rule", "llm"):
         raise ValueError("policy is 'rule' or 'llm'")
     if (policy == "llm") != (ask is not None):
@@ -710,7 +717,18 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
         raise ValueError("a team's mission is a patrol")
     names = team_drones(drones) if isinstance(drones, int) else sorted(drones)
     places = make_places(nav, mission.place_spacing_m) if places is None else places
-    scenario, pads = team_scenario(nav, mission, names), team_pads(names, mission.pads_at)
+    log = None
+    if mission.search is not None:              # a search, as on the mock (2026-12-08)
+        if cars:
+            raise ValueError("a search is flown by drones only")
+        if settings.get("agree") or settings.get("bid"):
+            raise ValueError("a search has no opening round of claims or bids: the team divides the town as it goes")
+        spot = pick_truck(mission.targets, 0 if search_seed is None else search_seed)
+        log = SearchLog(mission.search, spot, (places[spot].x, places[spot].y))
+    elif search_seed is not None:
+        raise ValueError("search_seed is for a search")
+    scenario = team_scenario(nav, mission, names, truck=None if log is None else log.xy)
+    pads = team_pads(names, mission.pads_at)
     if tuple(mission.pads_at) != (0.0, 0.0):
         raise ValueError(f"live flights are in Town10HD, from its spawn: pads_at (0, 0), not {mission.pads_at}")
     live = sorted(names)
@@ -731,7 +749,7 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
     radio = TeamRadio(names + car_names, mission.orders, pads={**pads, **depots})
     one_at_a_time = OneAtATime(ask)
     cores, choosers = _drone_crew(nav, mission, names, places, pads, radio, policy, ask, one_at_a_time, on_decision,
-                                  think_s=think_s, parallel=parallel, **settings)          # before the scene is set
+                                  think_s=think_s, parallel=parallel, search=log, **settings)  # before the scene is set
     # No scene reset (v24, 2026-11-29). Since v23 every drone's spawn is the one zero, so a reset puts all four
     # there at once, inside one another: live, Drone1 and Drone2 stuck together 32 m up and could not be placed
     # apart. Nothing the reset did is missing: a drone still under control from an earlier flight is handed
@@ -787,10 +805,24 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
         for d in names:
             cores[d].agree_order = [m for m in sorted(names, key=lambda m: (delays[m], m))
                                     if (delays[m], m) < (delays[d], d)]
+    if log is not None and log.spec.info == "talk_plan" and policy == "llm":
+        for d in names:                         # the planning round, as on the mock: in the start order
+            cores[d].plan_round = True
+            cores[d].plan_order = [m for m in sorted(names, key=lambda m: (delays[m], m))
+                                   if (delays[m], m) < (delays[d], d)]
+    truck, truck_at = None, {}
+    if log is not None and carla_world is not None and show_truck:     # the hidden truck, for the camera
+        lane = LaneGraph(nav)
+        j = lane.nearest(log.xy)
+        truck, where_xy, blueprint = place_truck(carla_world, nav, log.xy, lane.lanes[j]["yaw"])
+        truck_at = {"blueprint": blueprint, "xy": [round(v, 2) for v in where_xy],
+                    "from_spot_m": round(math.dist(where_xy, log.xy), 2)}
     out: dict[str, dict[str, Any]] = {d: {} for d in names + car_names}
     barrier = threading.Barrier(len(names) + len(car_names))
     start = clock.now()
     radio.t0 = start
+    if log is not None:
+        log.start = start
 
     def drive(c: str) -> None:
         try:
@@ -861,6 +893,11 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
             b.park()
             car_knots[c], car_held[c], car_contacts[c] = list(b.knots), dict(b.held), list(b.contacts.values())
             b.destroy()
+        if truck is not None:                       # the truck taken away: the town as it was
+            try:
+                truck.destroy()
+            except RuntimeError:
+                pass
     everyone = names + car_names
     if stopped_by_hand is not None:             # what a stopped agent raised on its way out is not a failure
         for d in everyone:
@@ -885,7 +922,7 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
                        for k in car_contacts[c]]
         finished[c] = out[c]["agent"].finished
     met, why, visits, apart = judge_team(mission, places, paths, in_air, {**pads, **depots}, contacts, finished,
-                                         books, nav.cfg.floor_altitude_m, frozenset(car_names))
+                                         books, nav.cfg.floor_altitude_m, frozenset(car_names), search=log)
     if not polling["usable"]:
         met, why = False, why + "; collisions were NOT polled during the flight, so a contact cannot be ruled out"
     each = {}
@@ -912,7 +949,9 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
                    start={"seed": start_seed, "delays_s": delays},
                    orders=order_effects(mission, places, paths, books, nav.cfg.floor_altitude_m),
                    asking={"think_s": think_s, "ahead_s": None, "parallel": parallel} if think_s or parallel else {},
-                   live={"poll_hz": poll_hz, "grounds": {d: round(z, 3) for d, z in grounds.items()},
+                   search={} if log is None else {**log.as_json(), "seed": search_seed,
+                                                  **search_measures(log, books, radio.as_json())},
+                   live={"truck": truck_at, "poll_hz": poll_hz, "grounds": {d: round(z, 3) for d, z in grounds.items()},
                          "collision_polling": polling, "min_separation_m": watched.get("min_separation_m"),
                          "layout": {"added": layout.get("added", []), "layout": layout.get("layout", {}),
                                     "at_rest_s": layout.get("at_rest_s", {})}})

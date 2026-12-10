@@ -151,6 +151,11 @@ def summary(run, places, started_wall: str, nav, model: str = "") -> list[str]:
                   f"| Spots searched more than once | {s['spots_searched_more_than_once']} |",
                   f"| Spots by each drone | " + ", ".join(f"{d} {n}" for d, n in s["spots_by_drone"].items()) + " |",
                   f"| Messages sent | {s['texts_sent']} |", ""]
+        truck = (getattr(run, "live", None) or {}).get("truck") if isinstance(getattr(run, "live", None), dict) else None
+        if truck:                               # live, the truck shown for the camera (2026-12-08)
+            lines += [f"In CarlaAir a parked truck (`{truck['blueprint']}`) stood on the road at {tuple(truck['xy'])}, "
+                      f"{truck['from_spot_m']:g} m from the hidden spot, for the camera. The drones saw the truck by the "
+                      f"study's rule, within {s['sight_m']:g} m of the spot on their polled positions, not by looking.", ""]
     lines += ["## The team's patrol", "",
              "| Place | Visits by the team | " + " | ".join(run.drones) + " | Longest without a visit s |",
              "|---|---|" + "---|" * len(run.drones) + "---|"]
@@ -347,6 +352,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="a search in talk_points or talk_plan (NAV-04 arm B, 2026-12-07): the points shown beside "
                         "hovering teammates also get a planned route in \"routes\" (length, time, battery, blocked or "
                         "not), as a spot has")
+    parser.add_argument("--show-truck", action=argparse.BooleanOptionalAction, default=True,
+                        help="a search flown live (--sim airsim, 2026-12-08): put a parked red truck on the road at the "
+                        "hidden spot, for the camera; the drones still see it by the study's rule, by position "
+                        "(default on; --no-show-truck for none)")
     parser.add_argument("--lookups", action="store_true",
                         help="a search (NAV-04 arm C, 2026-12-07): before answering, the model may look things up "
                         "over MCP -- points_within_sight and route_to, at most 3 per choice, each paid as an answer's "
@@ -465,8 +474,8 @@ def main(argv: list[str] | None = None) -> int:
                 lookups=args.lookups or mission.search.lookups))
         except ValueError as exc:
             parser.error(str(exc))
-    if mission.search is not None and args.sim != "mock":
-        parser.error("a search is flown on the mock for now")
+    if mission.search is not None and args.sim != "mock" and args.cars:
+        parser.error("a search is flown by drones only (no --cars)")
     if args.stop_at_s is not None and not 0 < args.stop_at_s < mission.patrol_s:
         parser.error(f"--stop-at-s is between 0 and the patrol's {mission.patrol_s:g} s")
     places = make_places(nav, mission.place_spacing_m)
@@ -552,7 +561,8 @@ def main(argv: list[str] | None = None) -> int:
             def connect():
                 return AirSimAdapter.connect(args.host, args.port)
             carla_world = None
-            if args.cars:                     # the cars are CARLA vehicles: CARLA's own port (2000) on the same host
+            if args.cars or (mission.search is not None and args.show_truck):
+                # the cars are CARLA vehicles, and a search's truck is shown as one: CARLA's own port (2000), same host
                 import carla
                 client = carla.Client(args.host, 2000)
                 client.set_timeout(30.0)
@@ -562,7 +572,9 @@ def main(argv: list[str] | None = None) -> int:
                                     start_seed=args.start_seed, think_s=args.think_s,
                                     parallel=args.parallel or len(hosts) > 1, cars=args.cars,
                                     carla_world=carla_world,
-                                    car_view=None if args.car_view == "none" else args.car_view, **settings)
+                                    car_view=None if args.car_view == "none" else args.car_view,
+                                    search_seed=args.search_seed if mission.search is not None else None,
+                                    show_truck=args.show_truck, **settings)
     finally:
         progress.close()
     # The raw record first (2026-11-29): the first live model flight to reach its end lost it to a bug in the

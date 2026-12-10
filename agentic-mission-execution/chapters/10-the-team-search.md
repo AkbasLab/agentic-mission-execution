@@ -142,6 +142,36 @@ Town03 and Town04, all ten scenarios). The model still makes every choice.
 
 With the defaults, every earlier run's instructions are unchanged, byte for byte (tested against `68e7c03`).
 
+**The analysis was written before any of its runs** (`scripts/nav04_analysis.py`, 12-07):
+- **Pairing:** each arm's run is paired with the temperature-0 run of the same town, scenario and mode.
+- **Tests:** missions met and deliberate confirmations by exact McNemar tests; find-to-confirm time by an exact Wilcoxon signed-rank test. Standard library only.
+- **Kept apart:** how often teammates asked for the blocked spot, corrections, and the model's time.
+- **Only the plan's cells are scored:** Town01, Town03 and Town04, scenarios 0-9, and each arm's own modes. Anything else, like arm C's first check in Town02, is listed and never scored.
+- **On the index as it stands,** it reports "no paired runs yet" for all three arms.
+
+## Why the teammates keep asking, and a fourth study (planned)
+
+Reading every answer the teammates gave in the 12 misses (12-07): 1,452 times an answer for the truck's spot was refused. Each refusal ended *"Nothing to P96 is clear when your next answer is acted on … hold a few seconds, or choose another place"*. In **98 %** of cases the next answer was a **hold**, and then the spot again.
+
+- **Why holding never helps:** a finder holding over the truck never moves, so the drone that asks again is refused again.
+- **Successful runs have the same reflex** (90 %); something breaks the loop early, a chance pass or a real point beside the truck.
+- **The "points":** 88 of the 101 points the teammates chose after a find were the **truck's own coordinates**, where the finder hovers.
+
+A fourth study, planned on 12-08 before any run of it or of the three arms above: the refusal at a spot a teammate holds says **how long it has held there** (*"Drone4 has been holding there for 212 s"*), in place of "hold a few seconds".
+- **The cells:** Town01, Town03 and Town04, scenarios 0-9, in none, talk and talk_plan: 90 runs.
+- **Measured:** the loop itself (refusals at the spot, and holds after them), missions met and deliberate confirmations.
+- **Status:** nothing built yet.
+
+## The search, flown live (built 12-08, for a demo)
+
+A search can now be flown **live in CarlaAir** (`scripts/nav_team.py --sim airsim`, Town10HD), the same as on the mock:
+- the truck hidden at the seed's spot, seen by the study's rule on the drones' polled positions;
+- the sightings in the team's log, the planning round for talk_plan, the search's verdict and record.
+
+With CARLA's world connected, a parked **red truck** is put on the road at the hidden spot, for the camera (`car_live.place_truck`, `--show-truck`, on by default), and taken away at the end. The drones still see the truck **by position**, within 20 m, not by looking; the record says where the truck stood.
+
+**Tested:** on the mock standing in for CarlaAir, in real time. A two-drone rule search was found, confirmed and MET, and a stand-in for CARLA's world was given the truck and had it taken away. Nothing has been flown live yet.
+
 ---
 
 [< 9. Six towns, live teams and the car](09-live-teams-and-the-car.md) · [Account](../README.md)

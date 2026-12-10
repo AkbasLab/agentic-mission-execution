@@ -12,6 +12,7 @@ job script [`docs/vega/nav_team_split.pbs`](../docs/vega/nav_team_split.pbs).
 | [`export_map.py`](export_map.py) | Read the running simulator's town once and write it as a static map file. |
 | [`frame_check.py`](frame_check.py) | Measure where AirSim's zero is on the exported map, by reading the same objects through CARLA and through AirSim. |
 | [`make_town_searches.py`](make_town_searches.py) | Write the team search for Town01-05 by one rule (the 42 places nearest the pads), and with `--near` NAV-04's arm A missions. |
+| [`nav04_analysis.py`](nav04_analysis.py) | The confirmation study's analysis, written before its runs: each arm against the temperature-0 run of its cell (exact McNemar and Wilcoxon, standard library), the model's time apart. |
 | [`nav_agent.py`](nav_agent.py) | One agent navigating the town in a closed loop: it is given a mission in words, and flies it. |
 | [`nav_flight.py`](nav_flight.py) | Fly one drone across the town and back on planned routes that keep clear of everything on the static map. |
 | [`nav_team.py`](nav_team.py) | A team of agents navigating the town on one mission, each choosing for its own drone. |

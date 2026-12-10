@@ -31,7 +31,7 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-__all__ = ["CarState", "Control", "pursue", "target_speed", "traffic_ahead", "KinematicCar", "Driver", "LiveCarBody",
+__all__ = ["place_truck", "TRUCK_BLUEPRINTS", "CarState", "Control", "pursue", "target_speed", "traffic_ahead", "KinematicCar", "Driver", "LiveCarBody",
            "LaneGraph", "HeadingRoads", "load_lanes", "CONTROL_HZ"]
 
 CONTROL_HZ = 20.0
@@ -551,3 +551,47 @@ class LiveCarBody:
                     self.knots.append((self.clock.now(), s.x, s.y))
             except RuntimeError:                               # the simulator went away: stop driving
                 break
+
+
+# ----------------------------------------------------------------- the search's truck, seen in CarlaAir (2026-12-08)
+
+TRUCK_BLUEPRINTS = ("vehicle.carlamotors.firetruck", "vehicle.carlamotors.carlacola", "vehicle.carlamotors.european_hgv",
+                    "vehicle.mitsubishi.fusorosa", "vehicle.ford.ambulance")   # the first CarlaAir has, red if it can be
+TRUCK_RED = "255,0,0"
+
+
+def place_truck(world: Any, nav: Any, xy: tuple[float, float], heading_deg: float = 0.0,
+                blueprints: tuple[str, ...] = TRUCK_BLUEPRINTS) -> tuple[Any, tuple[float, float], str]:
+    """A live search's hidden truck made visible (the live demo, 2026-12-08): a parked truck on the road at `xy`
+    (mission frame), red where its blueprint takes a colour, its brake on, its physics off so nothing moves it.
+    Returns (the actor, where it stands in the mission frame, its blueprint). It is for the camera: the drones still
+    see the truck by the study's rule -- within sight_m of the hidden spot, on their polled positions -- not by
+    looking. Tried at the spot and up to 6 m along the road either way (traffic standing there)."""
+    import carla
+    mx, my, _ = nav.to_map(xy[0], xy[1], 0.0)
+    road_z = nav.town.ground_near(mx, my)
+    library = world.get_blueprint_library()
+    chosen = None
+    for name in blueprints:
+        found = library.filter(name)
+        if found:
+            chosen = found[0]
+            break
+    if chosen is None:
+        raise RuntimeError(f"CarlaAir has none of the truck blueprints {list(blueprints)}")
+    if chosen.has_attribute("color"):
+        chosen.set_attribute("color", TRUCK_RED)
+    chosen.set_attribute("role_name", "auv_truck")
+    h = math.radians(heading_deg)
+    for along in (0.0, 3.0, -3.0, 6.0, -6.0):
+        loc = carla.Location(mx + along * math.cos(h), my + along * math.sin(h), road_z + 0.3)
+        actor = world.try_spawn_actor(chosen, carla.Transform(loc, carla.Rotation(yaw=heading_deg)))
+        if actor is not None:
+            actor.set_simulate_physics(False)
+            try:
+                actor.apply_control(carla.VehicleControl(hand_brake=True, brake=1.0))
+            except RuntimeError:
+                pass
+            px, py, _ = nav.to_mission(loc.x, loc.y, 0.0)
+            return actor, (px, py), chosen.id
+    raise RuntimeError(f"CARLA would not place the truck at {xy} or 6 m either way (traffic standing there?)")

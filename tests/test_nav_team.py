@@ -994,5 +994,89 @@ class LiveTeamTests(ta.Town):
             self.assertTrue(any(x.get("thought_s") for x in log))             # every choice waited for its answer
         self.assertEqual(run.start["delays_s"], {"Drone1": 0.0, "Drone2": 3.1})   # 0.1 s apart, and 3 s live
 
+    def test_a_live_search_refuses_what_a_search_cannot_be(self):
+        """2026-12-08 (the live demo): a search flies live as on the mock, by drones only, without claims or bids;
+        a search seed is for a search."""
+        from agentic_nav.nav_mission import load_mission
+        clock, scene, connect = self.world(("Drone1", "Drone2"))
+        search = load_mission(os.path.join(ROOT, "agentic_nav", "missions", "team_search.toml"))
+        for extra in ({"cars": 1, "carla_world": object()}, {"agree": True}, {"bid": True}):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                fly_nav_team_live(self.nav, search, scene, connect, clock, 2, "rule", search_seed=1, **extra)
+        with self.assertRaises(ValueError):
+            fly_nav_team_live(self.nav, self.short, scene, connect, clock, 2, "rule", places=self.places, search_seed=1)
+
+    @unittest.skipUnless(os.environ.get("AUV_SLOW_TESTS"), "real time: set AUV_SLOW_TESTS=1 (about 2 minutes)")
+    def test_a_live_search_whole_in_real_time_with_its_truck_shown(self):
+        """The rule team searches live (the mock world on the real clock standing in for CarlaAir): found by one
+        drone, confirmed by another, judged with the search; a stand-in for CARLA's world is given the red truck at
+        the hidden spot, and it is taken away at the end."""
+        from dataclasses import replace
+        from agentic_nav.nav_mission import load_mission
+        from agentic_nav.search import pick_truck
+        placed, gone = [], []
+
+        class Actor:
+            id = 7
+
+            def set_simulate_physics(self, on):
+                placed.append(("physics", on))
+
+            def apply_control(self, control):
+                placed.append(("brake", control.hand_brake))
+
+            def destroy(self):
+                gone.append(True)
+
+        class Blueprint:
+            id = "vehicle.carlamotors.firetruck"
+
+            def has_attribute(self, name):
+                return name == "color"
+
+            def set_attribute(self, name, value):
+                placed.append((name, value))
+
+        class Library:
+            def filter(self, name):
+                return [Blueprint()] if name == "vehicle.carlamotors.firetruck" else []
+
+        class World:
+            def get_blueprint_library(self):
+                return Library()
+
+            def try_spawn_actor(self, bp, transform):
+                placed.append(("at", round(transform.location.x, 1), round(transform.location.y, 1)))
+                return Actor()
+
+        from agentic_nav.places import make_places
+        from agentic_uav.control.static_nav import StaticNav, parse_static_map
+        from agentic_uav.core.clock import RealClock
+        from agentic_uav.experiments.runner import load_toml
+        from agentic_uav.simulator.mock_adapter import MockVehicleAdapter, MockWorld
+        town = os.path.join(ROOT, "configs", "staticmap", "town10hd.toml")
+        nav = StaticNav(parse_static_map(load_toml(town), town))          # the real town: the search's 42 spots
+        clock = RealClock()
+        world = MockWorld(declared=("Drone1", "Drone2"), clock=clock, obstacle_at=nav.hit, ground_z=mock_ground(nav))
+        scene, connect = MockVehicleAdapter(world), (lambda: MockVehicleAdapter(world))
+        search = load_mission(os.path.join(ROOT, "agentic_nav", "missions", "team_search.toml"))
+        search = replace(search, patrol_s=150.0, deadline_s=400.0)
+        run = fly_nav_team_live(nav, search, scene, connect, clock, 2, "rule",
+                                places=make_places(nav, search.place_spacing_m),
+                                search_seed=6, carla_world=World(), layers=True, layer_clear_first=True,
+                                book_flown_only=True)
+        s = run.as_json()["search"]
+        self.assertEqual(s["truck_spot"], pick_truck(search.targets, 6))
+        self.assertIsNotNone(s["found_by"])
+        self.assertIsNotNone(s["confirmed_by"])
+        self.assertNotEqual(s["found_by"], s["confirmed_by"])
+        self.assertTrue(run.met, run.why)
+        truck = run.live["truck"]
+        self.assertEqual(truck["blueprint"], "vehicle.carlamotors.firetruck")
+        self.assertLessEqual(truck["from_spot_m"], 6.0)
+        self.assertIn(("color", "255,0,0"), placed)
+        self.assertIn(("physics", False), placed)
+        self.assertEqual(gone, [True])
+
 if __name__ == "__main__":
     unittest.main()

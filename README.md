@@ -187,7 +187,7 @@ The flying code is frozen; every change is a numbered version with its reason in
 | 7 | [Layers, bids and the last fixes](agentic-mission-execution/chapters/07-layers-bids-and-the-last-fixes.md) | Nov&nbsp;26–27 | Bids, the pad area, the battery estimate, a 16k context (**v19-v21**) |
 | 8 | [Bids from the table and phantom bookings](agentic-mission-execution/chapters/08-bids-from-the-table-and-phantom-bookings.md) | Nov&nbsp;28–29 | The refusal note, a booking bug and its fix, short runs cut at 6,000 s: the best setting yet (85151) |
 | 9 | [Six towns, live teams and the car](agentic-mission-execution/chapters/09-live-teams-and-the-car.md) | Nov&nbsp;29–Dec&nbsp;4 | Every town, the team flown live, the traffic's room over the roads, a car on the lanes, the 3 m rule (**v22-v27**) |
-| 10 | [The team search](agentic-mission-execution/chapters/10-the-team-search.md) | Dec&nbsp;4–7 | A hidden truck found and confirmed in five ways of knowing, five more towns, the temperature study (**v28**), three changes to make confirming deliberate, one over MCP *(partial)* |
+| 10 | [The team search](agentic-mission-execution/chapters/10-the-team-search.md) | Dec&nbsp;4–8 | A hidden truck found and confirmed in five ways of knowing, five more towns, the temperature study (**v28**), three changes to make confirming deliberate, one over MCP, and the search flown live *(partial)* |
 
 Every version, what prompted it and its commit: [`VERSIONS.md`](agentic-mission-execution/VERSIONS.md).
 
