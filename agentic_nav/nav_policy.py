@@ -784,6 +784,15 @@ def build_context(core: NavCore, belief: BeliefState, events: tuple[Event, ...],
     if getattr(core, "search", None) is not None:  # a team search: the patrol's context made a search's (2026-12-04)
         from .search import search_view
         context = search_view(core, context, belief)
+    if getattr(core, "pursuit", None) is not None:  # live command: the vehicles Command named (2026-12-11)
+        view = core.pursuit.view(core.team.drone if core.team is not None else me.vehicle_id, (me.x, me.y),
+                                 me.updated_at)
+        if view is not None:
+            context["pursuit"] = view
+        if core.following is not None:
+            f = core.following
+            context["you"]["following"] = {"target": f["target"], "side": f["side"], "distance_m": f["distance_m"],
+                                           "for_s_more": round(f["until"] - me.updated_at)}
     return context
 
 

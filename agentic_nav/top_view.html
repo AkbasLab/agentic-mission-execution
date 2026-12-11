@@ -124,6 +124,18 @@
   input[type=search] { width: 100%; font: inherit; padding: 7px 10px; color: var(--ink); background: var(--bg);
                        border: 1px solid var(--line); border-radius: 6px; }
   button { font: inherit; color: var(--ink); cursor: pointer; }
+  /* live command (2026-12-11) */
+  .cmd textarea { width: 100%; box-sizing: border-box; min-height: 54px; resize: vertical; font: inherit; color: var(--ink);
+                  background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+  .cmd .presets { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+  .cmd .presets button, .cmd .send, .actions .pursue { border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px;
+                  background: var(--panel); font-size: 12px; }
+  .cmd .send, .actions .pursue { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .cmd .presets button:hover, .cmd .send:hover, .actions .pursue:hover { background: var(--accent); color: var(--panel); }
+  .cmd ul { list-style: none; margin: 4px 0 0; padding: 0; font-size: 12px; }
+  .cmd li { padding: 3px 0; border-top: 1px solid var(--line); }
+  .cmd .q { display: flex; gap: 6px; align-items: center; }
+  .cmd .q .tag { font: 600 11px var(--mono); padding: 1px 5px; border-radius: 4px; color: var(--panel); }
   button:focus-visible, input:focus-visible { outline: 2px solid var(--drone); outline-offset: 2px; }
   #results { list-style: none; margin: 8px 0 0; padding: 0; max-height: 260px; overflow-y: auto; }
   #results button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 5px 8px;
@@ -256,6 +268,25 @@
   <div class="hint" id="noCard">Click a vehicle, a place or anything on the map, or an asset on the left.</div>
   </details>
 
+  <details class="sec cmd" data-sec="command" open><summary>Command <span class="n" id="cmd-state"></span></summary>
+  <div class="hint" id="cmd-note">Orders reach a team flown with <code>nav_team.py --command</code>. Pick a vehicle on the
+  map and press Pursue; give orders in words below.</div>
+  <div class="presets" id="cmd-presets">
+    <button type="button" data-order="Follow the pursued vehicle and keep eyes on it at all times.">Follow</button>
+    <button type="button" data-order="Show of force: close in on the pursued vehicle from opposite directions, all at once.">Show of force</button>
+    <button type="button" data-order="Surround the pursued vehicle: cover it from every side, spread out around it.">Surround</button>
+    <button type="button" data-order="Escort the pursued vehicle: stay alongside it, one of you on each side.">Escort</button>
+    <button type="button" data-order="Break off the pursuit and go back to the patrol.">Break off</button>
+    <button type="button" data-order="Everyone return home and land now.">Return home</button>
+  </div>
+  <textarea id="cmd-text" placeholder="Your order, in words: e.g. Drone1 high above, Drone2 low behind, the car blocks the road ahead" aria-label="An order to the team"></textarea>
+  <div style="display:flex;gap:6px;align-items:center;margin-top:4px"><button type="button" class="send" id="cmd-send">Send order</button>
+  <label style="font-size:12px"><input type="checkbox" id="cmd-cam" checked> Camera on what I pursue</label></div>
+  <div class="q" style="margin-top:6px;font-size:12px">Camera: <select id="cmd-camera" aria-label="Lock the simulator's camera on"><option value="off">free</option></select></div>
+  <ul id="cmd-quarries"></ul>
+  <ul id="cmd-log" aria-live="polite"></ul>
+  </details>
+
   <details class="sec" data-sec="carview" open><summary>Car view <span class="n" id="cv-age"></span></summary>
   <img id="carview" alt="The live picture from the team car's camera" style="width:100%;border-radius:6px;display:none">
   <div class="hint" id="cv-note">No picture from a car yet: drive one live with a view (scripts/drive_car.py or
@@ -309,6 +340,7 @@
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
+const P = { quarries: {}, camera: null, events: [], age: null };   // live command: what the team pursues
 const canvas = $("c"), ctx = canvas.getContext("2d");
 const S = { map: null, base: null, view: { cx: 0, cy: 0, scale: 1 }, fitted: false, mouse: null, trails: new Map(),
             state: { connected: { airsim: false, carla: false }, drones: [], actors: [], lights: [], notes: [] },
@@ -502,10 +534,19 @@ function showCard() {
     box.type = "checkbox"; box.checked = S.follow; box.addEventListener("change", () => { S.follow = box.checked; draw(); });
     label.append(box, " Keep it centred"); actions.append(label);
   }
+  if (it && (it.kind === "car" || it.kind === "walker") && !it.o.team) {          // live command: pursue it
+    const q = pursuedBy(it.o.id);
+    const go = document.createElement("button"); go.type = "button"; go.className = "pursue";
+    go.textContent = q ? `Stop pursuing ${q}` : "Pursue";
+    go.addEventListener("click", () => q ? sendCommand({ kind: "drop", target: q })
+      : sendCommand({ kind: "pursue", actor: it.o.id, type: it.o.type, camera: $("cmd-cam").checked,
+                      looks_like: [it.o.colour_name, it.o.make, it.o.model].filter(Boolean).join(" ") || it.title }));
+    actions.append(go);
+  }
   const clear = document.createElement("button"); clear.type = "button"; clear.textContent = "Deselect"; clear.addEventListener("click", () => select(null));
   actions.append(clear);
   // On a poll only the numbers change: the buttons are left as they are, so a click in progress is never lost.
-  const shape = `${S.selected}|${it ? it.kind : "gone"}`;
+  const shape = `${S.selected}|${it ? it.kind : "gone"}|${it && it.o ? pursuedBy(it.o.id) : ""}`;
   if (card.dataset.shape === shape && card.children.length === 3) { card.children[0].textContent = h.textContent; card.children[1].replaceWith(dl); }
   else { card.replaceChildren(h, dl, actions); card.dataset.shape = shape; }
 }
@@ -593,6 +634,14 @@ function draw() {
     ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(7, 8); ctx.lineTo(0, 4); ctx.lineTo(-7, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
     if (d.key !== S.selected) label(`${d.id}  ${d.height_m.toFixed(1)} m`, px + 12, py, colours.drone);
+  }
+  for (const a of st.actors) {                                                  // live command: what the team pursues
+    const qid = pursuedBy(a.id); if (!qid) continue;
+    const q = P.quarries[qid], seen = q.eyes_on_by && q.eyes_on_by.length, [px, py] = toScreen(a.x, a.y);
+    ctx.strokeStyle = seen ? colours.green : colours.red; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(px, py, 16, 0, 2 * Math.PI); ctx.stroke();
+    if (P.camera === qid) { ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(px, py, 22, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); }
+    label(`${qid}  ${seen ? "eyes on: " + q.eyes_on_by.join(", ") : "lost"}`, px + 20, py - 14, seen ? colours.green : colours.red);
   }
   drawMission();
   if (sel) {                                                                    // the selected one: a ring and its ID
@@ -875,6 +924,53 @@ async function pollCarView() {
   } catch (e) { /* the viewer's server is away: the next poll tries again */ }
 }
 pollCarView(); setInterval(pollCarView, 300);
+
+// ------------------------------------------------------------------ live command (2026-12-11)
+function pursuedBy(actor) {
+  for (const [qid, q] of Object.entries(P.quarries)) if (q.actor === actor && !q.dropped && !q.gone) return qid;
+  return null;
+}
+async function sendCommand(entry) {
+  const li = el("li"); li.textContent = `${new Date().toLocaleTimeString([], { hour12: false })} → ${entry.kind}` +
+    (entry.text ? `: ${entry.text}` : entry.looks_like ? `: ${entry.looks_like}` : entry.target ? `: ${entry.target}` : "");
+  $("cmd-log").prepend(li);
+  try {
+    const r = await fetch("command", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry) });
+    if (!r.ok) li.textContent += "  (not sent: " + (await r.json()).error + ")";
+  } catch (e) { li.textContent += "  (not sent: the viewer is away)"; }
+  while ($("cmd-log").children.length > 12) $("cmd-log").lastChild.remove();
+}
+$("cmd-send").addEventListener("click", () => {
+  const text = $("cmd-text").value.trim(); if (!text) return;
+  sendCommand({ kind: "order", text }); $("cmd-text").value = "";
+});
+$("cmd-text").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("cmd-send").click(); });
+document.querySelectorAll("#cmd-presets [data-order]").forEach(b => b.addEventListener("click", () => {
+  $("cmd-text").value = b.dataset.order; $("cmd-text").focus();       // put in the box: send as it is, or change it first
+}));
+$("cmd-camera").addEventListener("change", e => sendCommand({ kind: "camera", target: e.target.value }));
+async function pollPursuit() {
+  try {
+    const info = await (await fetch("pursuit.json")).json();
+    const live = info.age_s != null && info.age_s < 5;
+    P.quarries = live ? info.quarries || {} : {}; P.camera = live ? info.camera : null; P.events = live ? info.events || [] : [];
+    $("cmd-state").textContent = live ? `${Object.values(P.quarries).filter(q => !q.dropped && !q.gone).length} pursued · live` : "no command flight";
+    const sel = $("cmd-camera"), want = ["off", ...Object.keys(P.quarries).filter(k => !P.quarries[k].dropped && !P.quarries[k].gone)];
+    if ([...sel.options].map(o => o.value).join() !== want.join()) {
+      sel.replaceChildren(...want.map(v => { const o = el("option"); o.value = v; o.textContent = v === "off" ? "free" : `${v}: ${P.quarries[v].looks_like}`; return o; }));
+    }
+    sel.value = P.camera || "off";
+    $("cmd-quarries").replaceChildren(...Object.entries(P.quarries).filter(([, q]) => !q.dropped).map(([qid, q]) => {
+      const li = el("li"), tag = el("span", "tag"), seen = q.eyes_on_by && q.eyes_on_by.length;
+      tag.textContent = qid; tag.style.background = seen ? "var(--green)" : "var(--red)";
+      const t = el("span"); t.textContent = `${q.looks_like} — ${q.gone ? "left the town" : seen ? "eyes on: " + q.eyes_on_by.join(", ")
+        : q.report ? "lost; last reported" : "not seen yet"}${q.eyes_on_s ? ` · ${q.eyes_on_s.toFixed(0)} s watched` : ""}`;
+      li.className = "q"; li.append(tag, t); return li;
+    }));
+    if (S.selected) showCard();
+  } catch (e) { /* the viewer's server is away: the next poll tries again */ }
+}
+pollPursuit(); setInterval(pollPursuit, 500);
 
 // ------------------------------------------------------------------ theme and panel width (remembered in this browser)
 function remember(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* private window: not kept */ } }

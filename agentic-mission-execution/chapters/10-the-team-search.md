@@ -10,7 +10,7 @@
 The five-town search and the temperature study were still running when this was written (12-07 evening). Their
 numbers here are partial and dated.
 
-[< 9. Six towns, live teams and the car](09-live-teams-and-the-car.md) · [Account](../README.md)
+[< 9. Six towns, live teams and the car](09-live-teams-and-the-car.md) · [Account](../README.md) · [11. Live command and pursuit >](11-live-command-and-pursuit.md)
 
 ---
 
@@ -186,4 +186,4 @@ With CARLA's world connected, a parked **red truck** is put on the road at the h
 
 ---
 
-[< 9. Six towns, live teams and the car](09-live-teams-and-the-car.md) · [Account](../README.md)
+[< 9. Six towns, live teams and the car](09-live-teams-and-the-car.md) · [Account](../README.md) · [11. Live command and pursuit >](11-live-command-and-pursuit.md)

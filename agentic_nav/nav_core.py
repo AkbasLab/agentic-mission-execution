@@ -90,8 +90,15 @@ PARAMS: dict[str, dict[str, str]] = {
     "take_off": {},
     "wait_for": {"target": "a place id, or \"home\"", "speed_mps": "one of the speeds allowed",
                  "max_s": "5 to 120: the longest to wait"},
+    # Live command (2026-12-11, pursuit.py): stay with a vehicle Command named, re-aimed as it moves.
+    "follow": {"target": "a pursued vehicle's id (T1, T2, ...)", "speed_mps": "one of the speeds allowed",
+               "side": "behind, ahead, left, right or over", "distance_m": "8 to 40",
+               "max_s": "5 to 60: how long to follow before you are asked again",
+               "altitude_m": "optional: the height to follow at"},
 }
-OPTIONAL = {"go_to": {"altitude_m"}}
+OPTIONAL = {"go_to": {"altitude_m"}, "follow": {"altitude_m"}}
+FOLLOW_TOOL = "follow"
+FOLLOW_REAIM_M = 5.0             # a follow's leg is re-aimed only when its point has moved at least this far
 WAIT_TOOL = "wait_for"
 WAIT_STEP_S = 2.0                # a wait for a route: held this long at a time, the route checked after each
 WAIT_MIN_S, WAIT_MAX_S = 5.0, 120.0
@@ -222,6 +229,9 @@ class NavCore:
         self.flights = 0                        # take-offs, the model's and the procedure's alike
         self.search: Any = None                 # a team search's SearchLog, shared by the team (2026-12-04, search.py)
         self.sighted: dict[str, float] | None = None    # where and when this drone saw what the search is for
+        self.pursuit: Any = None                # live command: the vehicles Command named (2026-12-11, pursuit.py)
+        self.following: dict[str, Any] | None = None    # a follow under way: the model's choice, carried out
+        self.new_order = False                  # Command has given an order not yet put to the model
 
     # ------------------------------------------------------------------ the team
 
@@ -229,6 +239,9 @@ class NavCore:
         self.team = link
 
     def _doing(self) -> str:
+        if self.following is not None:
+            f = self.following
+            return f"following {f['target']} ({f['side']}, {f['distance_m']:g} m)"
         if self.stage == FLYING and self.target is not None:
             return f"flying to {self.target}"
         if self.charging_until is not None:
@@ -293,6 +306,8 @@ class NavCore:
             for order in self.team.orders_due(self.now):    # Command's: heard, and the mission is as it now says
                 self.orders.append({"heard_at": self.now, **order.as_json()})
                 self.mission = ordered(self.mission, order)
+                # Live command: put to the model at once (on its pad before the first take-off it is asked anyway).
+                self.new_order = self.pursuit is not None and self.stage != GROUND
 
     def say(self, texts: Any, now: float) -> list[str]:
         """Send a reply's words. The problems with any that could not be sent; the rest are sent."""
@@ -791,7 +806,46 @@ class NavCore:
                 # prompt said only once patrol_over; a mission that says "patrol for N" means N).
                 return ["charge", "take_off"]
             return ["finish_mission"]
-        return ["go_to", "hold", "return_home", "land"] + ([WAIT_TOOL] if self.wait_tool else [])
+        return (["go_to", "hold", "return_home", "land"] + ([WAIT_TOOL] if self.wait_tool else [])
+                + ([FOLLOW_TOOL] if self.pursuit is not None and self.pursuit.active() else []))
+
+    def join_pursuit(self, pursuit: Any) -> None:
+        """Live command (2026-12-11): the vehicles Command names are this drone's to pursue; `follow` is a tool."""
+        self.pursuit = pursuit
+        if FOLLOW_TOOL not in self.tools:
+            self.tools = self.tools + (FOLLOW_TOOL,)
+
+    def follow_goal(self, params: dict[str, Any], me: Any) -> tuple[list[float] | None, list[str]]:
+        """Where a follow flies to now: [x, y] near the vehicle, on its side, aimed at where it will be on arrival.
+        (None, problems) when it cannot be followed."""
+        from .pursuit import follow_point
+        state = self.pursuit.known(str(params["target"]), me.updated_at)
+        if state is None:
+            return None, [f"{params['target']!r} is not a vehicle being pursued that the team knows the place of; "
+                          f"pursued: {sorted(self.pursuit.active())}"]
+        lead = math.hypot(state[1] - me.x, state[2] - me.y) / float(params["speed_mps"])
+        x, y = follow_point(state, str(params["side"]), float(params["distance_m"]), lead)
+        return [round(x, 1), round(y, 1)], []
+
+    def _check_follow(self, params: dict[str, Any], belief: BeliefState) -> list[str]:
+        from .pursuit import FOLLOW_MAX_M, FOLLOW_MAX_S, FOLLOW_MIN_M, FOLLOW_MIN_S, SIDES
+        me = belief.self_
+        speed, side, dist, max_s = params["speed_mps"], params["side"], params["distance_m"], params["max_s"]
+        if not _number(speed) or float(speed) not in self.mission.speeds_mps:
+            return [f"speed_mps must be one of {list(self.mission.speeds_mps)}, got {speed!r}"]
+        if side not in SIDES:
+            return [f"side must be one of {list(SIDES)}, got {side!r}"]
+        if not (_number(dist) and FOLLOW_MIN_M <= dist <= FOLLOW_MAX_M):
+            return [f"distance_m must be {FOLLOW_MIN_M:g} to {FOLLOW_MAX_M:g}, got {dist!r}"]
+        if not (_number(max_s) and FOLLOW_MIN_S <= max_s <= FOLLOW_MAX_S):
+            return [f"max_s must be {FOLLOW_MIN_S:g} to {FOLLOW_MAX_S:g}, got {max_s!r}"]
+        goal, problems = self.follow_goal(params, me)
+        if problems:
+            return problems
+        _, point, problems = self._goal(goal, params.get("altitude_m"), me)
+        if problems:
+            return [f"following {params['target']} {side} at {dist:g} m: {p}" for p in problems]
+        return []
 
     def check(self, tool: str, params: dict[str, Any], belief: BeliefState) -> list[str]:
         me = belief.self_
@@ -828,6 +882,9 @@ class NavCore:
             except NoRouteError as exc:
                 return [f"no clear route to {label} at {speed:g} m/s: {exc}"]
             return []
+        if tool == FOLLOW_TOOL:
+            # The first leg need not be clear now: a follow holds a step and tries again when it is not (_following).
+            return self._check_follow(params, belief)
         if tool == "hold":
             d = params["duration_s"]
             return [] if _number(d) and 1.0 <= d <= HOLD_MAX_S else [f"duration_s must be 1 to {HOLD_MAX_S:g}, got {d!r}"]
@@ -873,6 +930,13 @@ class NavCore:
         self.flown.append({"at": round(me.updated_at, 3), "tool": tool, "parameters": dict(params)})
         if tool == "finish_mission":
             return Decision.finish(self.mission.name, f"{reason}: {params['report']}".strip(": "))
+        if tool == FOLLOW_TOOL:                   # the model's "stay with that vehicle": re-aimed a step at a time
+            self.following = {"target": str(params["target"]), "speed_mps": float(params["speed_mps"]),
+                              "side": str(params["side"]), "distance_m": float(params["distance_m"]),
+                              "altitude_m": params.get("altitude_m"), "since": me.updated_at,
+                              "until": me.updated_at + float(params["max_s"]), "aimed_at": None, "aimed": None,
+                              "legs": 0, "held": 0}
+            return _follow_step(self, belief, reason or f"following {params['target']}")
         if tool == WAIT_TOOL:                     # the model's "go there once the way is clear": held a step at a time
             self.waiting = {"target": params["target"], "speed_mps": float(params["speed_mps"]),
                             "until": me.updated_at + float(params["max_s"]), "since": me.updated_at}
@@ -942,12 +1006,26 @@ def procedure(core: NavCore, belief: BeliefState, events: tuple[Event, ...]) -> 
     """What is not a choice. None: somebody must choose."""
     me = belief.self_
     if any(e.trigger is Trigger.GUARD_REJECTED for e in events):
-        core.waiting = None
+        core.waiting = core.following = None
         return None                                   # a refusal is always answered by choosing again
+    if core.new_order and (me.airborne or core.stage == LANDED) and core.stage not in (TAKING_OFF, LANDING):
+        # Live command (2026-12-11): an order from Command is put to the model at once, whatever it was doing --
+        # a follow, a wait, a charge -- so that what the user asks shows in the flying within one answer.
+        core.new_order = False
+        core.waiting = core.following = None
+        core.charging_until = None
+        core.last = {"result": "Command has given a new order (see \"orders\"): choose what to do now"}
+        return None
     if core.waiting is not None:
         decision = _waiting(core, belief)
         if decision is not None:
             return decision
+    if core.following is not None:
+        decision = _following(core, belief)
+        if decision is not None:
+            return decision
+        if me.airborne:
+            return None                               # the follow is over: the model is asked now, its last leg flying on
     if core.stage in BUSY:
         if me.current_skill is not None:
             return Decision.carry_on(reason="procedure: a skill is flying")
@@ -1022,6 +1100,62 @@ def procedure(core: NavCore, belief: BeliefState, events: tuple[Event, ...]) -> 
         core.stage = LANDING
         return Decision.start(LandCommand(), "land on the pad", "procedure: home was reached")
     return None
+
+
+def _following(core: NavCore, belief: BeliefState) -> Decision | None:
+    """A follow under way (live command, 2026-12-11): while its leg flies, carry on; every FOLLOW_STEP_S, aim again at
+    where the vehicle will be; when max_s is up, or the vehicle is no longer known, the model is asked (None), told how
+    the follow went. The model's own choice -- which vehicle, which side, how near, how fast -- carried out between its
+    answers, as wait_for is."""
+    from .pursuit import FOLLOW_STEP_S
+    me, f = belief.self_, core.following
+    if not me.airborne or core.ended or core.pursuit is None:
+        core.following = None
+        return None
+    now = me.updated_at
+    seen = core.pursuit.active().get(f["target"])
+    eyes = {"you_see_it": bool(seen and core.team is not None and core.team.drone in seen.eyes_on)}
+    if now >= f["until"] - 1e-9:
+        core.following = None
+        core.last = {"result": f"followed {f['target']} for {round(now - f['since'])} s, as you chose; "
+                               f"{f['legs']} legs flown, {f['held']} steps held", "target": f["target"], **eyes}
+        return None
+    if core.pursuit.known(f["target"], now) is None:
+        core.following = None
+        core.last = {"result": f"{f['target']} is no longer known to the team (lost, or no longer pursued): "
+                               f"followed {round(now - f['since'])} s", "target": f["target"]}
+        return None
+    if (core.stage in BUSY and me.current_skill is not None and f["aimed"] is not None
+            and now - f["aimed"] < FOLLOW_STEP_S - 1e-9):
+        return Decision.carry_on(reason=f"procedure: following {f['target']}")
+    return _follow_step(core, belief, f"following {f['target']}")
+
+
+def _follow_step(core: NavCore, belief: BeliefState, reason: str) -> Decision:
+    """One step of a follow: fly to the point beside the vehicle when it has moved (re-aimed mid-leg if need be),
+    else hold a step where it is. A leg the team's check refuses now is not flown: a step is held, and tried again."""
+    from .pursuit import FOLLOW_STEP_S
+    me, f = belief.self_, core.following
+    params = {"target": f["target"], "speed_mps": f["speed_mps"], "side": f["side"], "distance_m": f["distance_m"]}
+    goal, _ = core.follow_goal(params, me)
+    f["aimed"] = me.updated_at
+    if goal is not None:
+        on_its_way = core.stage == FLYING and me.current_skill is not None
+        if on_its_way and f["aimed_at"] is not None and math.dist(goal, f["aimed_at"]) < FOLLOW_REAIM_M:
+            return Decision.carry_on(reason=f"procedure: {reason}: on its way")
+        go = {"target": goal, "speed_mps": f["speed_mps"],
+              **({"altitude_m": f["altitude_m"]} if f["altitude_m"] is not None else {})}
+        if math.hypot(goal[0] - me.x, goal[1] - me.y) > ARRIVED_M and not core.check("go_to", go, belief):
+            decision = core.execute("go_to", go, belief, reason)
+            core.flown.pop()                          # a leg of the follow, not a choice of its own
+            core.following = f                        # execute's go_to does not end the follow it is a leg of
+            f["aimed_at"], f["legs"] = goal, f["legs"] + 1
+            return decision
+    f["held"] += 1
+    decision = core.execute("hold", {"duration_s": FOLLOW_STEP_S}, belief, f"{reason}: holding a step")
+    core.flown.pop()
+    core.following = f
+    return decision
 
 
 def _waiting(core: NavCore, belief: BeliefState) -> Decision | None:

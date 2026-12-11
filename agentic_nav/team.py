@@ -215,6 +215,12 @@ class TeamRadio:
         self.t0: float | None = None                        # the team's start, on the flight's clock
         self.delivered: dict[str, dict[int, float]] = {d: {} for d in drones}   # order -> when each heard it
 
+    def give(self, order: Any) -> None:
+        """An order from Command given NOW, during the flight (live command, 2026-12-11): heard by every vehicle at its
+        next look, as the mission's own timed orders are. Its `at_s` is when it was given, from the team's start."""
+        with self.lock:
+            self.orders = self.orders + (order,)
+
     def link(self, drone: str) -> "TeamLink":
         if drone not in self.drones:
             raise ValueError(f"{drone} is not on the roster {self.drones}")

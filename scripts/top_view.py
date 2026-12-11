@@ -53,6 +53,7 @@ from agentic_nav.frame import Frame  # noqa: E402
 from agentic_nav.static_map import digest, find_map, frame_path, load_map  # noqa: E402
 from agentic_nav.mission_feed import MissionFeed, compact  # noqa: E402
 from agentic_nav.top_view import View, state_payload  # noqa: E402
+from agentic_nav.pursuit import COMMAND_FILE, PURSUIT_FILE, write_command  # noqa: E402
 
 PAGE = os.path.join(REPO, "agentic_nav", "top_view.html")
 CARVIEW = os.path.join(REPO, "runs", "live", "carview", "latest.jpg")   # written by a live car's camera (car_live.py)
@@ -390,10 +391,39 @@ def make_handler(view: View, poller: Poller | None, map_bytes: bytes, watcher: "
                         self._send(handle.read(), "image/jpeg")
                 except OSError:
                     self._json({"error": "no picture from a car"}, 404)
+            elif url.path == "/pursuit.json":                       # a live command flight's pursuit, as it goes
+                try:
+                    with open(PURSUIT_FILE, encoding="utf-8") as handle:
+                        info = json.load(handle)
+                    self._json(dict(info, age_s=round(time.time() - info.get("time", 0.0), 1)))
+                except (OSError, ValueError):
+                    self._json({"age_s": None, "quarries": {}})
             elif url.path == "/state.json":
                 self._json(dict(offline, time=time.time()) if poller is None else poller.latest)
             else:
                 self._json({"error": "not found"}, 404)
+
+        def do_POST(self) -> None:                               # noqa: N802 (the base class's name)
+            """LIVE COMMAND (2026-12-11): the one thing this viewer writes -- what the user asks of a flying team, to
+            the command file a `nav_team.py --command` flight reads (agentic_nav/pursuit.py). The simulator is still
+            only read: the flight, not this viewer, acts on it."""
+            if urllib.parse.urlparse(self.path).path != "/command":
+                self._json({"error": "not found"}, 404)
+                return
+            try:
+                length = min(int(self.headers.get("Content-Length", "0")), 20000)
+                entry = json.loads(self.rfile.read(length).decode("utf-8"))
+            except (ValueError, UnicodeDecodeError):
+                self._json({"error": "not JSON"}, 400)
+                return
+            kinds = ("order", "pursue", "drop", "camera")
+            if not isinstance(entry, dict) or entry.get("kind") not in kinds:
+                self._json({"error": f"kind is one of {list(kinds)}"}, 400)
+                return
+            keep = {k: entry[k] for k in ("kind", "text", "actor", "looks_like", "type", "target", "camera") if k in entry}
+            if isinstance(keep.get("text"), str):
+                keep["text"] = keep["text"][:600]
+            self._json({"ok": True, "written": write_command(keep, COMMAND_FILE)})
 
         def log_message(self, *args) -> None:                    # a poll twice a second is not worth a line each
             pass

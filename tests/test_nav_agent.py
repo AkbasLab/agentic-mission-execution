@@ -362,7 +362,7 @@ class PolicyTests(Town):
         self.assertEqual(parse_reply(None)[0], None)
         schema = reply_schema()
         self.assertEqual((schema["required"], schema["properties"]["selected_tool"]["enum"]), (list(TOP), list(TOOLS)))
-        self.assertEqual(set(PARAMS), set(PATROL_TOOLS) | {"wait_for"})     # wait_for: offered only with --wait-tool
+        self.assertEqual(set(PARAMS), set(PATROL_TOOLS) | {"wait_for", "follow"})     # wait_for: only with --wait-tool; follow: only in a pursuit
 
 
 class Server:

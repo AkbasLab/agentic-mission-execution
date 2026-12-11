@@ -1,0 +1,362 @@
+"""Live command (2026-12-11, agentic_nav/pursuit.py): the user picks a vehicle and gives orders while the team flies.
+
+    python -m unittest tests.test_pursuit -v
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import sys
+import tempfile
+import unittest
+from types import SimpleNamespace
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
+
+import test_nav_agent as ta  # noqa: E402
+from agentic_nav.car import CarBody, CarCore, car_system  # noqa: E402
+from agentic_nav.nav_core import NavCore  # noqa: E402
+from agentic_nav.nav_mission import NavMission, Order, load_mission  # noqa: E402
+from agentic_nav.nav_policy import TEAM_COMMAND_SYSTEM, reply_for  # noqa: E402
+from agentic_nav.nav_team_flight import MIN_APART_M, fly_nav_team_on_mock  # noqa: E402
+from agentic_nav.pursuit import (  # noqa: E402
+    PURSUIT_RULE, CommandInbox, Pursuit, apply_command, describe, follow_point, write_command)
+from agentic_nav.roads import RoadGraph  # noqa: E402
+from agentic_nav.team import TeamRadio  # noqa: E402
+from agentic_uav.core.clock import SimClock  # noqa: E402
+
+REPO = os.path.dirname(HERE)
+
+
+class Clock:
+    def __init__(self, t=0.0):
+        self.t = t
+
+    def __call__(self):
+        return self.t
+
+
+class DescribeTests(unittest.TestCase):
+    def test_a_vehicle_is_described_by_its_colour_make_and_model(self):
+        self.assertEqual(describe("vehicle.audi.tt", {"color": "17,37,103"}), "dark blue Audi Tt")
+        self.assertEqual(describe("vehicle.tesla.model3", {"color": "250,250,250"}), "white Tesla Model3")
+        self.assertEqual(describe("vehicle.carlamotors.firetruck"), "Carlamotors Firetruck")
+        self.assertEqual(describe("walker.pedestrian.0001"), "person on foot")
+
+
+class FollowPointTests(unittest.TestCase):
+    STATE = (0.0, 100.0, 50.0, 0.0, 5.0)          # at (100, 50), heading +x, 5 m/s
+
+    def test_each_side_is_the_vehicles_own(self):
+        at = {side: follow_point(self.STATE, side, 10.0) for side in ("behind", "ahead", "left", "right", "over")}
+        self.assertEqual(at["behind"], (90.0, 50.0))
+        self.assertEqual(at["ahead"], (110.0, 50.0))
+        self.assertEqual(at["left"], (100.0, 60.0))      # a quarter turn anticlockwise from its heading
+        self.assertEqual(at["right"], (100.0, 40.0))
+        self.assertEqual(at["over"], (100.0, 50.0))
+
+    def test_it_is_aimed_where_the_vehicle_will_be_but_not_too_far_ahead(self):
+        x, y = follow_point(self.STATE, "behind", 10.0, lead_s=4.0)
+        self.assertAlmostEqual(x, 110.0)
+        x, _ = follow_point(self.STATE, "over", 10.0, lead_s=100.0)       # looked ahead at most 12 s
+        self.assertAlmostEqual(x, 160.0)
+        turned = (0.0, 0.0, 0.0, 90.0, 0.0)                                  # heading +y
+        bx, by = follow_point(turned, "behind", 10.0)
+        self.assertAlmostEqual(bx, 0.0, places=6)
+        self.assertAlmostEqual(by, -10.0)
+
+
+class PursuitTests(unittest.TestCase):
+    def setUp(self):
+        self.clock = Clock(100.0)
+        self.p = Pursuit(self.clock)
+        self.p.t0 = 100.0
+
+    def test_a_vehicle_is_picked_once_and_named_in_turn(self):
+        self.assertEqual(self.p.pick(42, "red truck"), "T1")
+        self.assertEqual(self.p.pick(42, "red truck"), "T1")
+        self.assertEqual(self.p.pick(7, "blue car"), "T2")
+        self.assertTrue(self.p.drop("T1"))
+        self.assertFalse(self.p.drop("T1"))
+        self.assertEqual(sorted(self.p.active()), ["T2"])
+        self.assertEqual(self.p.pick(42, "red truck"), "T3")            # picked again after a drop: a new pursuit
+
+    def test_eyes_on_within_sight_the_time_counted_and_a_camera_report_when_lost(self):
+        qid = self.p.pick(42, "red truck")
+        self.p.update(qid, 100.0, 0.0, 0.0, 0.0, 5.0)
+        self.p.observe(100.0, {"Drone1": (50.0, 0.0, 30.0)})            # 50 m: not seen; the first report
+        view = self.p.view("Drone1", (50.0, 0.0), 100.0)["vehicles"][qid]
+        self.assertEqual(view["eyes_on_by"], [])
+        self.assertEqual(view["last_report"]["x"], 0.0)
+        self.assertTrue(view["never_seen_yet"])
+        self.assertNotIn("x", view)
+        for t in (101.0, 102.0, 103.0):                                    # within 20 m across, at any height
+            self.clock.t = t
+            self.p.update(qid, t, (t - 100.0) * 5.0, 0.0, 0.0, 5.0)
+            self.p.observe(t, {"Drone1": ((t - 100.0) * 5.0 + 15.0, 3.0, 38.0)})
+        q = self.p.quarries[qid]
+        self.assertEqual(q.first_seen, {"at": 1.0, "by": ["Drone1"]})
+        self.assertAlmostEqual(q.eyes_on_s, 2.0)
+        view = self.p.view("Drone1", (30.0, 3.0), 103.0)["vehicles"][qid]
+        self.assertEqual((view["eyes_on_by"], view["x"], view["heading_deg"], view["speed_mps"], view["you_see_it"]),
+                         (["Drone1"], 15.0, 0, 5.0, True))
+        self.assertEqual(self.p.known(qid, 103.0)[1:3], (15.0, 0.0))
+        reports = q.reports
+        self.clock.t = 104.0
+        self.p.observe(104.0, {"Drone1": (200.0, 0.0, 30.0)})               # lost: where it was last seen, first
+        lost = self.p.view("Drone1", (200.0, 0.0), 104.0)["vehicles"][qid]["last_report"]
+        self.assertEqual((lost["from"], lost["x"], lost["age_s"]), ("the team: last seen by Drone1", 15.0, 0))
+        for t in (110.0, 118.9, 119.0):                                    # then the camera's, every 15 s
+            self.clock.t = t
+            self.p.observe(t, {"Drone1": (200.0, 0.0, 30.0)})
+        self.assertEqual(q.reports, reports + 1)                          # where it was lost stood for one
+        self.assertEqual(self.p.known(qid, 120.0), (119.0, 15.0, 0.0, 0.0, 0.0))
+        self.assertEqual([e["event"] for e in self.p.events], ["picked", "first seen", "eyes on", "lost"])
+
+    def test_nothing_pursued_nothing_said(self):
+        self.assertIsNone(self.p.view("Drone1", (0.0, 0.0), 100.0))
+
+    def test_a_vehicle_that_left_the_town_is_no_longer_pursued(self):
+        qid = self.p.pick(42, "red truck")
+        self.p.lock_camera(qid)
+        self.p.gone(qid)
+        self.assertEqual((self.p.active(), self.p.camera), ({}, None))
+
+
+class CommandTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.path = os.path.join(self.tmp.name, "live", "command.jsonl")
+        self.radio = TeamRadio(["Drone1", "Car1"], (Order(1.0, "orders will come"),))
+        self.radio.t0 = 10.0
+        self.pursuit = Pursuit(lambda: 50.0)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_only_what_was_written_after_the_flight_began_is_read_and_each_once(self):
+        write_command({"kind": "order", "text": "old"}, self.path)
+        inbox = CommandInbox(self.path, since=float("inf"))
+        self.assertEqual(inbox.poll(), [])
+        inbox = CommandInbox(self.path, since=0.0)
+        self.assertEqual([e["text"] for e in inbox.poll()], ["old"])
+        write_command({"kind": "order", "text": "new"}, self.path)
+        with open(self.path, "a", encoding="utf-8") as handle:
+            handle.write('{"kind": "order", "te')                        # still being written: left for the next look
+        self.assertEqual([e["text"] for e in inbox.poll()], ["new"])
+        with open(self.path, "a", encoding="utf-8") as handle:
+            handle.write('xt": "whole", "time": 1e12}\n')
+        self.assertEqual([e["text"] for e in inbox.poll()], ["whole"])
+        self.assertEqual(inbox.poll(), [])
+
+    def test_an_order_reaches_every_vehicle_as_it_was_written(self):
+        done = apply_command({"kind": "order", "text": "  Show of force:\n opposite directions. "}, self.pursuit,
+                             self.radio, 50.0, Order)
+        self.assertEqual(done, {"order": "Show of force: opposite directions.", "at_s": 40.0})
+        for v in ("Drone1", "Car1"):
+            heard = [o.text for o in self.radio.link(v).orders_due(50.0)]
+            self.assertEqual(heard, ["orders will come", "Show of force: opposite directions."])
+        self.assertEqual(apply_command({"kind": "order", "text": " "}, self.pursuit, self.radio, 50.0, Order),
+                         {"ignored": "an order needs words"})
+
+    def test_a_pick_names_the_vehicle_tells_the_team_and_locks_the_camera(self):
+        done = apply_command({"kind": "pursue", "actor": 42, "looks_like": "red Carlamotors Firetruck"}, self.pursuit,
+                             self.radio, 50.0, Order)
+        self.assertEqual(done["pursue"], "T1")
+        self.assertIn("Pursue the red Carlamotors Firetruck: it is T1", self.radio.orders[-1].text)
+        self.assertEqual(self.pursuit.camera, "T1")
+        self.assertEqual(apply_command({"kind": "camera", "target": "off"}, self.pursuit, self.radio, 51.0, Order),
+                         {"camera": None})
+        self.assertEqual(apply_command({"kind": "drop", "target": "T1"}, self.pursuit, self.radio, 52.0, Order)["drop"],
+                         "T1")
+        self.assertEqual(self.radio.orders[-1].text, "Stop pursuing T1.")
+        self.assertIn("ignored", apply_command({"kind": "launch"}, self.pursuit, self.radio, 53.0, Order))
+
+
+class CommandMissionTests(unittest.TestCase):
+    def test_the_command_mission_loads_and_is_asked_as_a_command_mission(self):
+        m = load_mission(os.path.join(REPO, "agentic_nav", "missions", "team_command.toml"))
+        self.assertEqual((m.kind, len(m.orders), m.orders[0].at_s), ("patrol", 1, 1.0))
+        self.assertIn("follow(target", PURSUIT_RULE)
+        self.assertIn("COMMAND gives the team its objectives", TEAM_COMMAND_SYSTEM)
+
+
+COMMAND_PATROL = NavMission(
+    "made_up_command", "Patrol P02, P06, P09 and P11 together until Command gives you other orders.", ta.TARGETS,
+    speed_mps=8.0, deadline_s=1500.0, kind="patrol", patrol_s=400.0, hover_drain_per_s=0.05,
+    move_drain_per_m=0.005, reserve=20.0, charge_per_s=1.0, orders=(Order(1.0, "Orders will come while you fly."),))
+
+
+class BookTests(ta.Town):
+    """The drone's and the car's book: follow is offered, checked and flown only with something pursued."""
+
+    def setUp(self):
+        self.clock = Clock(0.0)
+        self.pursuit = Pursuit(self.clock)
+        self.pursuit.t0 = 0.0
+
+    def belief(self, x=0.0, y=0.0, alt=28.0, airborne=True, t=10.0):
+        return SimpleNamespace(self_=SimpleNamespace(x=x, y=y, altitude_m=alt, airborne=airborne, updated_at=t,
+                                                     home=(0.0, 0.0), battery=90.0, current_skill=None,
+                                                     vehicle_id="Drone1"))
+
+    def test_a_drone_is_offered_follow_only_while_something_is_pursued(self):
+        core = NavCore(self.nav, COMMAND_PATROL, self.places)
+        self.assertNotIn("follow", core.available(self.belief()))
+        core.join_pursuit(self.pursuit)
+        self.assertNotIn("follow", core.available(self.belief()))
+        qid = self.pursuit.pick(42, "red truck")
+        self.assertIn("follow", core.available(self.belief()))
+        self.assertIn("follow", core.tools)
+        follow = {"target": qid, "speed_mps": 8.0, "side": "behind", "distance_m": 12.0, "max_s": 30.0}
+        self.assertIn("not a vehicle being pursued that the team knows", core.check("follow", follow, self.belief())[0])
+        self.pursuit.update(qid, 10.0, 60.0, 0.0, 0.0, 3.0)
+        self.pursuit.observe(10.0, {})                                   # not seen: the camera's report
+        self.assertEqual(core.check("follow", follow, self.belief()), [])
+        self.assertIn("side must be one of", core.check("follow", {**follow, "side": "under"}, self.belief())[0])
+        self.assertIn("distance_m must be 8 to 40", core.check("follow", {**follow, "distance_m": 2}, self.belief())[0])
+        self.assertIn("max_s must be 5 to 60", core.check("follow", {**follow, "max_s": 600}, self.belief())[0])
+        self.assertIn("cannot be used on the ground", core.check("follow", follow, self.belief(airborne=False, alt=0.0))[0])
+
+    def test_a_follow_flies_to_the_vehicles_side_and_is_aimed_again_as_it_moves(self):
+        core = NavCore(self.nav, COMMAND_PATROL, self.places)
+        core.join_pursuit(self.pursuit)
+        core.started_at, core.stage = 0.0, "idle"
+        qid = self.pursuit.pick(42, "red truck")
+        self.pursuit.update(qid, 10.0, 60.0, 0.0, 0.0, 0.0)              # standing at P05, facing +x
+        self.pursuit.observe(10.0, {"Drone1": (50.0, 0.0, 28.0)})        # eyes on
+        decision = core.execute("follow", {"target": qid, "speed_mps": 5.0, "side": "behind", "distance_m": 12.0,
+                                           "max_s": 30.0}, self.belief())
+        self.assertEqual(core.target, "[48, 0]")                         # 12 m behind it
+        self.assertEqual(decision.command.skill.value, "FOLLOW_WAYPOINTS")
+        self.assertEqual([f["tool"] for f in core.flown], ["follow"])    # the legs are not choices of their own
+        self.assertEqual(core._doing(), "following T1 (behind, 12 m)")
+        from agentic_nav.nav_core import procedure
+        me = self.belief(x=49.0, t=12.0)
+        me.self_.current_skill = "FOLLOW_WAYPOINTS"
+        self.assertEqual(procedure(core, me, ()).kind.value, "continue")     # its leg flies; not yet time to re-aim
+        self.pursuit.update(qid, 14.0, 90.0, 0.0, 0.0, 6.0)               # it drove on 30 m
+        self.pursuit.observe(14.0, {"Drone1": (80.0, 0.0, 28.0)})
+        again = procedure(core, self.belief(x=50.0, t=14.5), ())
+        self.assertEqual(again.command.skill.value, "FOLLOW_WAYPOINTS")
+        self.assertEqual(core.following["legs"], 2)
+        over = procedure(core, self.belief(x=80.0, t=40.0), ())        # max_s is up: the model is asked
+        self.assertIsNone(over)
+        self.assertIsNone(core.following)
+        self.assertIn("followed T1 for 30 s", core.last["result"])
+
+    def test_a_new_order_from_command_is_put_to_the_model_at_once(self):
+        radio = TeamRadio(["Drone1"], COMMAND_PATROL.orders)
+        radio.t0 = 0.0
+        core = NavCore(self.nav, COMMAND_PATROL, self.places)
+        core.join(radio.link("Drone1"))
+        core.join_pursuit(self.pursuit)
+        core.stage = "flying"
+        radio.give(Order(20.0, "Show of force from opposite directions."))
+        from agentic_nav.nav_core import procedure
+        me = self.belief(t=21.0)
+        me.self_.current_skill = "FOLLOW_WAYPOINTS"
+        core.note(me, ())
+        self.assertTrue(core.new_order)
+        self.assertIsNone(procedure(core, me, ()))                      # asked now, though a skill is flying
+        self.assertFalse(core.new_order)
+        self.assertIn("new order", core.last["result"])
+
+    def test_the_car_follows_by_road_behind_or_ahead_only(self):
+        roads = RoadGraph.of(self.nav)
+        car = CarCore(COMMAND_PATROL, self.places, roads, roads.points[roads.nearest((0.0, 0.0))], "Car1")
+        self.assertNotIn("follow", car.available((0.0, 0.0)))
+        self.assertNotIn("follow(target", car_system(car))
+        car.join_pursuit(self.pursuit)
+        qid = self.pursuit.pick(42, "red truck")
+        self.pursuit.update(qid, 0.0, 120.0, 60.0, 0.0, 4.0)
+        self.pursuit.observe(0.0, {})
+        self.assertIn("follow", car.available((0.0, 0.0)))
+        self.assertIn("follow(target", car_system(car))
+        self.assertIn("COMMAND gives the team its objectives", car_system(car))
+        follow = {"target": qid, "speed_mps": 8.0, "side": "behind", "max_s": 20.0}
+        self.assertEqual(car.check("follow", follow, (0.0, 0.0)), [])
+        self.assertIn("for a car", car.check("follow", {**follow, "side": "left"}, (0.0, 0.0))[0])
+        self.assertIn("follow needs 'max_s'", car.check("follow", {k: v for k, v in follow.items() if k != "max_s"},
+                                                        (0.0, 0.0))[0])
+        clock = SimClock()
+        body = CarBody(clock, (0.0, 0.0))
+        decision = car.execute("follow", follow, (0.0, 0.0), body)
+        self.assertEqual((decision["kind"], decision["objective"]), ("start", "follow T1 (behind)"))
+        self.assertTrue(body.driving())
+        self.assertEqual(car._doing(), "following T1 (behind) by road")
+
+
+class CommandFlightTests(ta.Town):
+    """Live command on the mock, end to end: the team patrols, a vehicle is picked, the models follow it."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.asked = []
+
+        def ask(request):
+            context = json.loads(request["messages"][1]["content"])
+            cls.asked.append(context)
+            me = context["you"].get("id")
+            pursued = (context.get("pursuit") or {}).get("vehicles") or {}
+            if pursued and "follow" in context["tools_now"]:
+                qid = sorted(pursued)[0]
+                if context["you"].get("kind") == "car":
+                    return reply_for("follow", {"target": qid, "speed_mps": 8.0, "side": "behind", "max_s": 30.0}, "PURSUE")
+                side = {"Drone1": "left", "Drone2": "right"}.get(me, "behind")
+                return reply_for("follow", {"target": qid, "speed_mps": 8.0, "side": side, "distance_m": 15.0,
+                                            "max_s": 30.0, "altitude_m": 28.0}, "PURSUE")
+            return request["meta"]["rule_reply"]
+        script = [{"at_s": 120.0, "kind": "pursue", "actor": 42, "looks_like": "red Carlamotors Firetruck"},
+                  {"at_s": 200.0, "kind": "order", "text": "Show of force: close in from opposite directions."}]
+        path = [(-40.0, 60.0), (180.0, 60.0), (180.0, -100.0)]          # along the roads, at 3 m/s
+        cls.flight = fly_nav_team_on_mock(cls.nav, COMMAND_PATROL, 2, "llm", ask, places=cls.places, cars=1,
+                                       max_s=330.0, command_script=script, quarry_paths={42: (path, 3.0)})
+        cls.command = cls.flight.as_json()["live"]["command"]
+
+    def tools(self, vehicle):
+        return [e.get("tool") for e in self.flight.each[vehicle]["decisions"]["log"] if e.get("tool")]
+
+    def test_the_pick_and_the_order_reached_the_team(self):
+        done = [c["done"] for c in self.command["commands"]]
+        self.assertEqual(done[0]["pursue"], "T1")
+        self.assertEqual(done[1]["order"], "Show of force: close in from opposite directions.")
+        heard = self.flight.radio["orders_heard_s"]
+        for v in ("Drone1", "Drone2", "Car1"):
+            self.assertEqual(len(heard[v]), 3, v)                       # the mission's, the pick's, the words
+            self.assertLess(heard[v]["2"] - 200.0, 3.0, v)               # heard within a look (2 s)
+
+    def test_every_vehicle_followed_the_pursued_vehicle_and_the_team_had_eyes_on_it(self):
+        for v in ("Drone1", "Drone2", "Car1"):
+            self.assertIn("follow", self.tools(v), v)
+        t1 = self.command["pursuit"]["quarries"]["T1"]
+        self.assertEqual(t1["picked_at_s"], 120.0)
+        self.assertGreater(t1["first_seen"]["at"], 120.0)
+        self.assertEqual(t1["first_seen_after_pick_s"], round(t1["first_seen"]["at"] - 120.0, 2))
+        self.assertEqual(self.command["pursuit"]["events"][0], {"at_s": 120.0, "event": "picked", "target": "T1",
+                                                                "description": "red Carlamotors Firetruck", "actor": 42})
+        self.assertGreater(t1["eyes_on_s"], 60.0)
+        self.assertGreater(len(t1["seen_by_s"]), 1)
+
+    def test_the_drones_were_kept_apart_and_touched_nothing(self):
+        self.assertGreaterEqual(self.flight.apart["min_m"], MIN_APART_M)
+        for d in ("Drone1", "Drone2"):
+            self.assertEqual(self.flight.each[d]["contacts"], [])
+
+    def test_the_models_were_told_what_is_pursued_and_the_order_was_put_to_them_at_once(self):
+        told = [c for c in self.asked if "pursuit" in c]
+        self.assertTrue(told)
+        row = told[0]["pursuit"]["vehicles"]["T1"]
+        self.assertEqual(row["looks_like"], "red Carlamotors Firetruck")
+        after = [c for c in self.asked if c.get("orders") and any("Show of force" in o["text"] for o in c["orders"])]
+        self.assertTrue(after)
+        self.assertTrue(any("new order" in str(c["now"].get("last_choice", {}).get("result", "")) for c in after))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -42,6 +42,7 @@ points in straight lines at a constant speed, with no overshoot and no wake.
 
 from __future__ import annotations
 
+import json
 import math
 import os
 import random
@@ -81,6 +82,7 @@ from .roads import RoadGraph
 __all__ = ["TeamRun", "fly_nav_team_on_mock", "fly_nav_team_live", "LIVE_STAGGER_S", "judge_team", "closest", "team_visits", "MIN_APART_M", "STAGGER_S",
            "START_SPREAD_S", "start_delays", "thinking_wait"]
 
+COMMAND_LOOK_S = 2.0            # live command: each drone looks this often (a follow re-aimed, an order heard)
 MIN_APART_M = 2.0               # the scenario's own minimum separation: nearer than this in the air is a failure
 STAGGER_S = 0.1                 # each agent begins this long after the last: no two choose at the same instant
 START_SPREAD_S = 5.0            # with a start seed: each agent begins up to this much later, in a seeded order
@@ -469,7 +471,13 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
                          rebid: bool = False, bid_anytime: bool = False, bid_arrival: bool = False,
                          speed_table: bool = False, bid_from_table: bool = False,
                          refusal_options: bool = False, book_flown_only: bool = False,
-                         search_seed: int | None = None) -> TeamRun:
+                         search_seed: int | None = None, command_script: list[dict[str, Any]] | None = None,
+                         quarry_paths: dict[int, tuple[list[tuple[float, float]], float]] | None = None) -> TeamRun:
+    """The team on the mock town (see the module's docstring).
+
+    LIVE COMMAND ON THE MOCK (2026-12-11), for tests and rehearsal: `command_script` is what a user would do in the top
+    view, each entry with its `at_s` from the team's start (pursuit.py's command entries); `quarry_paths` gives each
+    vehicle that may be pursued (by its actor id) a path (mission frame) and a speed, driven from when it is picked."""
     if policy not in ("rule", "llm"):
         raise ValueError("policy is 'rule' or 'llm'")
     if (policy == "llm") != (ask is not None):
@@ -558,11 +566,52 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
             cores[d].plan_round = True
             cores[d].plan_order = [m for m in sorted(names, key=lambda m: (delays[m], m))
                                    if (delays[m], m) < (delays[d], d)]
-    barrier = threading.Barrier(len(names) + len(car_names))
+    pursuit = None
+    if command_script is not None:              # live command, scripted (2026-12-11)
+        if log is not None or not mission.orders:
+            raise ValueError("live command is for a Command mission (one with orders), not a search")
+        from .pursuit import PURSUIT_RULE, Pursuit
+        pursuit = Pursuit(world.clock.now)
+        for v in names + car_names:
+            cores[v].join_pursuit(pursuit)
+        for d in names:
+            if hasattr(choosers[d], "system"):
+                choosers[d].system += PURSUIT_RULE
+    barrier = threading.Barrier(len(names) + len(car_names) + (pursuit is not None))
     start = world.clock.now()
     radio.t0 = start                      # Command's orders are timed from here
     if log is not None:
         log.start = start
+    commands: list[dict[str, Any]] = []
+
+    def command() -> None:                      # the scripted user, the quarries, and who sees them: every 0.5 s
+        from .nav_mission import Order
+        from .pursuit import ScriptedQuarry, apply_command
+        pursuit.t0 = start
+        due = sorted(command_script, key=lambda e: e["at_s"])
+        moving: dict[str, ScriptedQuarry] = {}
+        limit = mission.deadline_s if max_s is None else max_s
+        with world.clock.participate():
+            try:
+                barrier.wait()
+                while world.clock.now() - start < limit and any(t.is_alive() for t in threads):
+                    now = world.clock.now()
+                    while due and due[0]["at_s"] <= now - start + 1e-9:
+                        entry = {k: v for k, v in due.pop(0).items() if k != "at_s"}
+                        done = apply_command(entry, pursuit, radio, now, Order)
+                        commands.append({"at_s": round(now - start, 2), "entry": entry, "done": done})
+                        qid = done.get("pursue")
+                        if qid and qid not in moving and entry.get("actor") in (quarry_paths or {}):
+                            path, speed = quarry_paths[entry["actor"]]
+                            moving[qid] = ScriptedQuarry(pursuit, qid, path, speed, world.clock)
+                    for q in moving.values():
+                        q.tick()
+                    positions = {d: where(d) for d in names}
+                    positions.update({c: (*bodies[c].where(), 0.0) for c in car_names})
+                    pursuit.observe(now, positions)
+                    world.clock.sleep(0.5)
+            except BaseException as exc:      # recorded, never silent
+                out.setdefault("command", {})["error"] = exc
 
     def body(i: int, d: str) -> None:
         with world.clock.participate():
@@ -575,7 +624,8 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
                                       traffic=cores[d].traffic,   # freeze v14: its own routes, against the team's
                                       think_s=think_s)            # freeze v16: each choice's thinking, kept in hand
                 agent = DroneAgent(brief, sensors[d], guardian.handle(), choosers[d], validator=guardian.review,
-                                   comms=bus.comms(d))
+                                   comms=bus.comms(d),
+                                   **({"periodic_s": COMMAND_LOOK_S} if pursuit is not None else {}))
                 guardian.attach(agent.belief)
                 cores[d].guardian_log = guardian.log     # so a drone the guardian brings home lands (2026-11-23)
                 cores[d].traffic_wait_s = g.TRAFFIC_WAITS * guardian.limits.hold_s   # the rule keeps them too (v18)
@@ -601,10 +651,17 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
 
     threads = [threading.Thread(target=body, args=(i, d), name=f"{d}-nav-agent") for i, d in enumerate(names)]
     threads += [threading.Thread(target=drive, args=(c,), name=f"{c}-nav-agent") for c in car_names]
+    helper = None if pursuit is None else threading.Thread(target=command, name="command-script")
     for t in threads:
         t.start()
+    if helper is not None:
+        helper.start()
     for t in threads:
         t.join()
+    if helper is not None:
+        helper.join()
+        if "error" in out.get("command", {}):
+            raise RuntimeError(f"the command script raised: {out['command']['error']!r}") from out["command"]["error"]
     for d in names:
         executors[d].close()
     everyone = names + car_names
@@ -646,6 +703,7 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
             "path": [[round(v, 2) for v in p] for p in path]}
     return TeamRun(mission, policy, tuple(names + car_names), met, why, world.clock.now() - start, visits, apart,
                    radio.as_json(), each, start={"seed": start_seed, "delays_s": delays},
+                   live={} if pursuit is None else {"command": {"commands": commands, "pursuit": pursuit.as_json()}},
                    orders=order_effects(mission, places, visiting(paths, ground, nav.cfg.floor_altitude_m), books,
                                         nav.cfg.floor_altitude_m),
                    asking={"think_s": think_s, "ahead_s": ahead_s, "parallel": parallel}
@@ -683,7 +741,8 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
                       on_decision: Callable[[dict[str, Any]], None] | None = None, start_seed: int | None = None,
                       think_s: float = 0.0, parallel: bool = False, cars: int = 0, carla_world: Any = None,
                       car_view: str | None = "chase", search_seed: int | None = None,
-                      show_truck: bool = True, **settings: Any) -> TeamRun:
+                      show_truck: bool = True, command: bool = False, command_file: str | None = None,
+                      **settings: Any) -> TeamRun:
     """The team, LIVE in CarlaAir: release, place on the pads (no reset since v24), wait for rest, then one agent
     per drone on its own thread on the real clock -- the same team as the mock (`_drone_crew`, every setting passed through `settings`), each drone its
     own guardian with the static map, each skill on its own connection, the poller and the collision monitor on
@@ -706,7 +765,14 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
     seed's spot, one of the scenario's targets, seen by the study's rule on the polled positions (`polled_sensors`),
     the sightings in the team's `SearchLog`, the planning round for talk_plan, judged with the search. With CARLA's
     world (`carla_world`) and `show_truck`, a parked red truck is also put on the road at the spot, for the camera
-    (`car_live.place_truck`), and taken away at the end; where it stood is in the record."""
+    (`car_live.place_truck`), and taken away at the end; where it stood is in the record.
+
+    LIVE COMMAND (2026-12-11, `pursuit.py`): with `command`, what the user does in the top view while the team flies
+    reaches it -- read from `command_file` twice a second: an order in words, given to every vehicle at once (Command's
+    orders, S2b); a vehicle to pursue, which joins the team's "pursuit"; the simulator's camera locked on one. Every
+    vehicle may `follow` a pursued one. The mission must be a Command mission (it has orders). Recorded in
+    `live["command"]`: every command, the pursuit's events, and per vehicle pursued: when first seen, how long
+    someone had eyes on it, by whom."""
     if policy not in ("rule", "llm"):
         raise ValueError("policy is 'rule' or 'llm'")
     if (policy == "llm") != (ask is not None):
@@ -727,6 +793,8 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
         log = SearchLog(mission.search, spot, (places[spot].x, places[spot].y))
     elif search_seed is not None:
         raise ValueError("search_seed is for a search")
+    if command and (log is not None or not mission.orders):
+        raise ValueError("live command is for a Command mission (one with orders), not a search")
     scenario = team_scenario(nav, mission, names, truck=None if log is None else log.xy)
     pads = team_pads(names, mission.pads_at)
     if tuple(mission.pads_at) != (0.0, 0.0):
@@ -801,6 +869,15 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
         sink = None if on_decision is None else (lambda entry, c=c: on_decision({**entry, "drone": c}))
         choosers[c] = CarPolicy(core, CarRule(core), None if policy == "rule" else
                                 (ask if parallel else one_at_a_time), sink=sink, think_s=think_s)
+    pursuit = None
+    if command:                                 # live command: every vehicle may follow what Command names
+        from .pursuit import PURSUIT_RULE, Pursuit
+        pursuit = Pursuit(clock.now)
+        for v in names + car_names:
+            cores[v].join_pursuit(pursuit)
+        for d in names:
+            if hasattr(choosers[d], "system"):
+                choosers[d].system += PURSUIT_RULE
     if settings.get("agree"):                   # the opening round: the drones claim in their start order
         for d in names:
             cores[d].agree_order = [m for m in sorted(names, key=lambda m: (delays[m], m))
@@ -823,6 +900,32 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
     radio.t0 = start
     if log is not None:
         log.start = start
+    commands: list[dict[str, Any]] = []
+    feed = stop_commands = None
+    if pursuit is not None:
+        from .nav_mission import Order
+        from .pursuit import COMMAND_FILE, CommandInbox, QuarryFeed, apply_command
+        import time as _time
+        pursuit.t0 = start
+        inbox = CommandInbox(command_file or COMMAND_FILE, since=_time.time())
+        stop_commands = threading.Event()
+        if carla_world is not None:
+            feed = QuarryFeed(carla_world, nav, pursuit, clock)
+            feed.start()
+
+        def listen() -> None:                   # what the user does in the top view, reaching the team
+            while not stop_commands.is_set():
+                now = clock.now()
+                for entry in inbox.poll():
+                    done = apply_command(entry, pursuit, radio, now, Order)
+                    commands.append({"at_s": round(now - start, 2), "entry": entry, "done": done})
+                    print(f"[{now - start:7.0f} s] COMMAND {entry.get('kind')}: "
+                          + json.dumps({k: v for k, v in done.items() if k != "at_s"}), flush=True)
+                positions = {d: where(d) for d in names}
+                positions.update({c: (*bodies[c].where(), 0.0) for c in car_names})
+                pursuit.observe(now, positions)
+                stop_commands.wait(0.5)
+        threading.Thread(target=listen, name="command-inbox", daemon=True).start()
 
     def drive(c: str) -> None:
         try:
@@ -843,7 +946,10 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
                                   traffic=cores[d].traffic,   # freeze v14: its own routes, against the team's
                                   think_s=think_s)            # freeze v16: each choice's thinking, kept in hand
             agent = DroneAgent(brief, sensors[d], guardian.handle(), choosers[d], validator=guardian.review,
-                               comms=bus.comms(d))
+                               comms=bus.comms(d),
+                               # live command: looked at every COMMAND_LOOK_S, so a follow is re-aimed and an
+                               # order is heard within that, not the 10 s a patrol waits between looks
+                               **({"periodic_s": COMMAND_LOOK_S} if pursuit is not None else {}))
             guardian.attach(agent.belief)
             cores[d].guardian_log = guardian.log     # so a drone the guardian brings home lands
             cores[d].traffic_wait_s = g.TRAFFIC_WAITS * guardian.limits.hold_s   # the rule keeps them too (v18)
@@ -882,6 +988,10 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
             for th in threads:
                 th.join(STOP_JOIN_S)
     finally:
+        if stop_commands is not None:
+            stop_commands.set()
+        if feed is not None:
+            feed.stop()
         hover_all(connect, names)                  # at any end: none left mid-command (they stay up, holding)
         for d in names:
             executors[d].close()
@@ -951,7 +1061,9 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
                    asking={"think_s": think_s, "ahead_s": None, "parallel": parallel} if think_s or parallel else {},
                    search={} if log is None else {**log.as_json(), "seed": search_seed,
                                                   **search_measures(log, books, radio.as_json())},
-                   live={"truck": truck_at, "poll_hz": poll_hz, "grounds": {d: round(z, 3) for d, z in grounds.items()},
+                   live={**({"command": {"commands": commands, "pursuit": pursuit.as_json()}}
+                            if pursuit is not None else {}),
+                         "truck": truck_at, "poll_hz": poll_hz, "grounds": {d: round(z, 3) for d, z in grounds.items()},
                          "collision_polling": polling, "min_separation_m": watched.get("min_separation_m"),
                          "layout": {"added": layout.get("added", []), "layout": layout.get("layout", {}),
                                     "at_rest_s": layout.get("at_rest_s", {})}})

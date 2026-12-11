@@ -101,6 +101,7 @@ flowchart LR
 | Four drones and a car live in CarlaAir | 2026-11-29/12-04 | The model team flown live for 600 s; faults only the live simulator showed fixed (**v23-v27**); 82 visits, no contact (`live-demo-4d-across3`) |
 | A team search: find a hidden truck and confirm it | 2026-12-05/06 | 50 searches by the model and 10 by the rule, all **MET**; a shared board confirms in 33 s, talk alone in 294 s, no better than silence ([chapter 10](agentic-mission-execution/chapters/10-the-team-search.md)) |
 | The team search flown live in CarlaAir | 2026-12-09 | Rule-driven rehearsal, four drones: the red truck shown at P26, found at 52 s, confirmed at 69.6 s, all landed, **MET** |
+| Command a team live: pick a vehicle, give orders | 2026-12-11 | On the mock with the real 70B: every pick and order obeyed within one answer, the break-off at once; the models chase places near the vehicle more than they follow it ([chapter 11](agentic-mission-execution/chapters/11-live-command-and-pursuit.md)) |
 | The search in five more towns *(running)* | 2026-12-06/07 | 144 of 250 done, 135 MET; every miss a truck found but never confirmed: the finder blocks its spot (finding 22) |
 
 <picture>
@@ -175,7 +176,7 @@ All 22, with the runs behind each: [`FINDINGS.md`](agentic-mission-execution/FIN
 ## What changed
 
 The flying code is frozen; every change is a numbered version with its reason in
-[`configs/frozen.toml`](configs/frozen.toml). The story in ten chapters:
+[`configs/frozen.toml`](configs/frozen.toml). The story in eleven chapters:
 
 | | Chapter | Dates | What changed |
 |---|---|---|---|
@@ -189,6 +190,7 @@ The flying code is frozen; every change is a numbered version with its reason in
 | 8 | [Bids from the table and phantom bookings](agentic-mission-execution/chapters/08-bids-from-the-table-and-phantom-bookings.md) | Nov&nbsp;28–29 | The refusal note, a booking bug and its fix, short runs cut at 6,000 s: the best setting yet (85151) |
 | 9 | [Six towns, live teams and the car](agentic-mission-execution/chapters/09-live-teams-and-the-car.md) | Nov&nbsp;29–Dec&nbsp;4 | Every town, the team flown live, the traffic's room over the roads, a car on the lanes, the 3 m rule (**v22-v27**) |
 | 10 | [The team search](agentic-mission-execution/chapters/10-the-team-search.md) | Dec&nbsp;4–8 | A hidden truck found and confirmed in five ways of knowing, five more towns, the temperature study (**v28**), three changes to make confirming deliberate, one over MCP, and the search flown live *(partial)* |
+| 11 | [Live command and pursuit](agentic-mission-execution/chapters/11-live-command-and-pursuit.md) | Dec&nbsp;10–11 | Two drones and a car commanded live from the top view: pick any vehicle to pursue, orders in words, the camera locked on it; `follow`, and two rehearsals with the model *(not yet flown live)* |
 
 Every version, what prompted it and its commit: [`VERSIONS.md`](agentic-mission-execution/VERSIONS.md).
 
@@ -252,7 +254,7 @@ is red, and P12 and P13, close to it, amber.
 ## Repository structure
 
 ```text
-agentic-mission-execution/   the account: README, 10 chapters, FINDINGS, VERSIONS
+agentic-mission-execution/   the account: README, 11 chapters, FINDINGS, VERSIONS
   results/                   every run: record (.jsonl.gz), summary (.md), server logs, job printout; RUNS.md; search_index.csv
   figures/                   the progress charts and the script that draws them
 agentic_nav/                 the navigating agents: map grid and routes, the team, the model's asks, the search, MCP look-ups, missions/

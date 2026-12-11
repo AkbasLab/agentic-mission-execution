@@ -363,6 +363,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--start-seed", type=int, help="begin the agents in a seeded order, each up to 5 s later: "
                         "a different start, so a different run (default: roster order, 0.1 s apart)")
     parser.add_argument("--cars", type=int, default=0, help="cars on the roads with the drones, 0 to 2 (default 0)")
+    parser.add_argument("--command", action="store_true",
+                        help="live command (--sim airsim, 2026-12-11): what you do in the top view while the team flies "
+                        "reaches it -- orders in words, a vehicle to pursue (every vehicle may then follow it), the "
+                        "camera locked on it. A Command mission (one with [[orders]]): agentic_nav/missions/"
+                        "team_command.toml")
     parser.add_argument("--sectors", action="store_true", help="show the drones the town in two suggested halves")
     parser.add_argument("--prompt-order", choices=("sorted", "static-first"), default="sorted",
                         help="the context's order: sorted by key (as every run before), or the parts that do not change "
@@ -476,6 +481,8 @@ def main(argv: list[str] | None = None) -> int:
             parser.error(str(exc))
     if mission.search is not None and args.sim != "mock" and args.cars:
         parser.error("a search is flown by drones only (no --cars)")
+    if args.command and (args.sim != "airsim" or mission.search is not None or not mission.orders):
+        parser.error("--command is live (--sim airsim), with a Command mission (one with [[orders]]), not a search")
     if args.stop_at_s is not None and not 0 < args.stop_at_s < mission.patrol_s:
         parser.error(f"--stop-at-s is between 0 and the patrol's {mission.patrol_s:g} s")
     places = make_places(nav, mission.place_spacing_m)
@@ -561,7 +568,7 @@ def main(argv: list[str] | None = None) -> int:
             def connect():
                 return AirSimAdapter.connect(args.host, args.port)
             carla_world = None
-            if args.cars or (mission.search is not None and args.show_truck):
+            if args.cars or args.command or (mission.search is not None and args.show_truck):
                 # the cars are CARLA vehicles, and a search's truck is shown as one: CARLA's own port (2000), same host
                 import carla
                 client = carla.Client(args.host, 2000)
@@ -574,7 +581,7 @@ def main(argv: list[str] | None = None) -> int:
                                     carla_world=carla_world,
                                     car_view=None if args.car_view == "none" else args.car_view,
                                     search_seed=args.search_seed if mission.search is not None else None,
-                                    show_truck=args.show_truck, **settings)
+                                    show_truck=args.show_truck, command=args.command, **settings)
     finally:
         progress.close()
     # The raw record first (2026-11-29): the first live model flight to reach its end lost it to a bug in the
