@@ -69,6 +69,24 @@ day, at the user's decision.) Otherwise it is set aside, recorded with why
 ("ahead_unused"), and the model is asked as always. The guardian checks the
 choice either way, as it checks every command.
 
+ASKING AHEAD LIVE (2026-12-12). Live drones arrive 8-9 s later than their
+route time (weekly item 52), so the mock's rule -- the time left read off the
+route's timetable, an arrival within ARRIVAL_SLACK_S of it -- would throw
+almost every early answer away. Live (`live_wait`) the time left is the route
+still to fly from where the drone IS, at its speed, looked at on every check;
+an arrival counts if it is where the answer was asked for, within
+LIVE_ARRIVAL_SLACK_S; and an answer not yet in on arriving is waited for with
+the drone's tick going on, as every live answer is. Everything else is as on
+the mock: a word or an order since the ask, a teammate taking the place it
+chose, or an answer that cannot be flown from where the drone is, and it is
+set aside and the model asked again. Command and control first.
+
+WHICH NEWS (`ahead_news`, 2026-12-12). "any" (the rule since 11-22): any word
+or order heard since the ask sets the answer aside. Live, 7 of 15 were set
+aside for teammates' words, every one "DroneN is going to Pxx" about another
+place. "place": every order still sets it aside; a word does only if it names
+the place the answer chose, or names no place at all.
+
 THE REPLY, one JSON object, read strictly:
 
     {"situation_assessment": "...", "plan": ["P..", ...], "selected_tool": "...", "parameters": {...},
@@ -89,6 +107,7 @@ import copy
 import hashlib
 import json
 import math
+import re
 import threading
 import time
 from typing import Any, Callable
@@ -117,6 +136,8 @@ BID = "bid"                     # with --bid: the opening bids, a number per pla
 FOLLOW_WAYPOINTS = "FOLLOW_WAYPOINTS"  # the skill a flight to a place is flown with (control.skills)
 PLAN_SHOWN = 3                  # with shared plans: the first places of a drone's plan shown to its teammates
 ARRIVAL_SLACK_S = 2.0           # an answer asked ahead is for an arrival within this of the one foreseen
+PLACE_WORD = re.compile(r"\bP\d+\b")   # a place named in words ("Drone2 is going to P07")
+LIVE_ARRIVAL_SLACK_S = 20.0     # ... live (2026-12-12): drones arrive 8-9 s off their route time (weekly item 52)
 
 SYSTEM = """You are the navigator of one drone flying over a town. You are given a mission in words and you
 carry it out from start to end: you decide where the drone goes next, and when the mission is finished.
@@ -838,6 +859,23 @@ def digest(messages: list[dict[str, str]]) -> str:
 LIVE_WAIT_TICK_S = 0.25           # live: how often a drone waiting for its answer reads its sensors
 
 
+def route_left_m(route: list[tuple[float, float, float]], at: tuple[float, float, float]) -> float:
+    """The length of `route` still to fly from `at`: from its nearest point on the route, along the rest."""
+    if len(route) < 2:
+        return math.dist(route[0], at) if route else 0.0
+    best, left = math.inf, 0.0
+    for i, (a, b) in enumerate(zip(route, route[1:])):
+        ab = [b[k] - a[k] for k in range(3)]
+        n2 = sum(c * c for c in ab)
+        t = 0.0 if n2 <= 1e-12 else max(0.0, min(1.0, sum((at[k] - a[k]) * ab[k] for k in range(3)) / n2))
+        p = tuple(a[k] + t * ab[k] for k in range(3))
+        d = math.dist(p, at)
+        if d < best:
+            best = d
+            left = math.dist(p, b) + sum(math.dist(x, y) for x, y in zip(route[i + 1:], route[i + 2:]))
+    return left
+
+
 class _Background:
     """One ask, made on its own thread: `result` waits for it, and raises what it raised."""
 
@@ -955,6 +993,7 @@ class NavPolicy:
                                                                     _claims_layer(core), _bids_anytime(core), due),
                        "meta": {"rule_reply": reply_for(*rule_choice), "drone": belief.self_.vehicle_id}}
             if attempt == 0 and ahead is not None:              # answered already, and checked on arrival
+                self._answer_wall = time.monotonic()
                 self.silent = 0
                 latencies.append(ahead["latency_s"])
                 tokens += ahead["tokens"]
@@ -972,6 +1011,7 @@ class NavPolicy:
                     rule_choice = self._rule_choice(belief)
                 break
             self.silent = 0
+            self._answer_wall = time.monotonic()
             latencies.append(round(self._clock() - started, 3))
             if isinstance(request["meta"].get("tokens"), int):
                 tokens.append(request["meta"]["tokens"])
@@ -1004,8 +1044,11 @@ class NavPolicy:
                          rule_choice, problems, tokens=tokens)
             _planned(core, belief)
             return decision
+        checked = time.monotonic()
         decision = core.execute(tool, params, belief, f"LLM {parsed.get('reason_code', '')}".strip())
+        executed = time.monotonic()
         self._ask_ahead(belief, starting=True)
+        asked_ahead = time.monotonic()
         done = belief.self_.updated_at                  # later than `now` by the time waited for the answer
         unsent = core.say(parsed.get(SAY), done) if self.team else []
         _planned(core, belief)                          # talk_plan: its turn over only once its words are sent
@@ -1036,6 +1079,14 @@ class NavPolicy:
                             "plan": parsed.get("plan", []), "reason_code": parsed.get("reason_code", "")})
         if self.team and parsed.get(SAY):
             self.memory[-1]["said"] = parsed[SAY]
+        # LIVE (2026-12-12): the seconds from the answer in hand to the decision handed to the agent, which only
+        # then stops the old leg; meanwhile the drone flies on (probe-p2-ahead-2: answer to new leg 1.7-5.3 s)
+        answered = getattr(self, "_answer_wall", checked)
+        self.log[-1]["handover_s"] = {"check": round(checked - answered, 3), "execute": round(executed - checked, 3),
+                                      "ask_ahead": round(asked_ahead - executed, 3),
+                                      "record": round(time.monotonic() - asked_ahead, 3),
+                                      # on time.monotonic, the live clock (RealClock): the answer in hand, the handover
+                                      "answered_at": round(answered, 3), "handed_at": round(time.monotonic(), 3)}
         return decision
 
     def _bid(self, belief: BeliefState, events: tuple[Event, ...], now: float) -> Decision:
@@ -1133,8 +1184,12 @@ class NavPolicy:
             return
         if self.wait is None:
             raise RuntimeError("thinking time needs the runner's wait: the mission clock's, for this drone")
+        began = time.monotonic()
         self.wait(seconds)
-        self._thought += seconds
+        # LIVE (2026-12-12): the time really waited. Each live wait also reads the sensors, so it runs past
+        # `seconds`; counted at face value, `decided_at` came 1.6-4.5 s before the answer really did
+        # (probe-p2-ahead-5), and P2-check judged legs from before the answer. On the mock, exact as before.
+        self._thought += (time.monotonic() - began) if getattr(self, "live_wait", False) else seconds
         self.core.note(belief, ())
 
     def _asked(self, request: dict[str, Any], belief: BeliefState) -> str:
@@ -1247,11 +1302,17 @@ class NavPolicy:
                 or (core.patrol and self.silent >= SILENT_N)):
             return
         route = flying["route"]
-        length = sum(math.dist(a, b) for a, b in zip(route, route[1:]))
-        left_s = length / flying["speed_mps"] - (me.updated_at - flying["at"])
+        if getattr(self, "live_wait", False):
+            # LIVE (2026-12-12): the route still to fly from where the drone is, not the route's timetable
+            left_m = route_left_m(route, (me.x, me.y, me.altitude_m))
+            left_s = left_m / flying["speed_mps"]
+        else:
+            length = sum(math.dist(a, b) for a, b in zip(route, route[1:]))
+            left_s = length / flying["speed_mps"] - (me.updated_at - flying["at"])
+            left_m = flying["speed_mps"] * left_s
         if not 0.0 < left_s <= self.ahead_s:
             return
-        context, rule_choice = self._as_arrived(belief, left_s, flying["speed_mps"] * left_s)
+        context, rule_choice = self._as_arrived(belief, left_s, left_m)
         messages = self._render(context)
         request = {"messages": messages, "schema": reply_schema(core.tools, self.team, getattr(core, "agree", False),
                                                                 _claims_layer(core), _bids_anytime(core),
@@ -1260,7 +1321,7 @@ class NavPolicy:
         self._ahead = {"job": _Background(self.ask, request), "request": request, "context": context,
                        "messages": messages, "target": core.target, "asked_at": me.updated_at,
                        "arrive_at": me.updated_at + left_s, "started": self._clock(), "news": self._news(),
-                       "claimed": core.claimed()}
+                       "claimed": core.claimed(), "heard": list(core.heard), "orders_n": len(core.orders)}
 
     def _rule_choice(self, belief: BeliefState) -> tuple[str, dict[str, Any]]:
         """The rule's choice, the fallback while the model is asked. With `--book-flown-only` (2026-11-28) it is worked
@@ -1318,6 +1379,24 @@ class NavPolicy:
         core = self.core
         return json.dumps([core.heard, len(core.orders)], sort_keys=True, default=str)
 
+    def _news_for(self, a: dict[str, Any], chose: str | None) -> str | None:
+        """With `ahead_news` "place": why the news since the ask bears on THIS answer, or None. Every order does; a
+        word does if it names the place the answer chose, or names no place (its bearing cannot be told)."""
+        core = self.core
+        if len(core.orders) != a["orders_n"]:
+            return "news came before it arrived: an order"
+        before = {json.dumps(w, sort_keys=True, default=str) for w in a["heard"]}
+        for w in core.heard:
+            if json.dumps(w, sort_keys=True, default=str) in before:
+                continue
+            text = str(w.get("text", "")) if isinstance(w, dict) else str(w)
+            named = set(PLACE_WORD.findall(text))
+            if not named:
+                return f"a word came that names no place: {text[:80]!r}"
+            if chose is not None and chose in named:
+                return f"a word came about {chose}, the place it chose: {text[:80]!r}"
+        return None
+
     def _arrived(self, belief: BeliefState, events: tuple[Event, ...]) -> dict[str, Any] | None:
         """The answer asked ahead, if it is for what has come about, after what is left of its thinking time;
         None when there is none or it is set aside (recorded, with why)."""
@@ -1331,13 +1410,17 @@ class NavPolicy:
             why = "something else happened: " + ", ".join(other)
         elif core._at != a["target"] or core.last.get("result") != "succeeded":
             why = f"it did not arrive at {a['target']}"
-        elif abs(me.updated_at - a["arrive_at"]) > ARRIVAL_SLACK_S:
+        elif abs(me.updated_at - a["arrive_at"]) > (LIVE_ARRIVAL_SLACK_S if getattr(self, "live_wait", False)
+                                                    else ARRIVAL_SLACK_S):
             why = f"it arrived {me.updated_at - a['arrive_at']:+.1f} s from when it was to"
-        elif self._news() != a["news"]:
+        elif self._news() != a["news"] and getattr(self, "ahead_news", "any") == "any":
             why = "news came before it arrived: a word or an order"
         if why is None:
             self._pause(a["asked_at"] + self.think_s - me.updated_at, belief)
-            if self._news() != a["news"]:
+            if getattr(self, "live_wait", False):      # live: the answer awaited with the drone's tick going on
+                while not a["job"].done():
+                    self._pause(LIVE_WAIT_TICK_S, belief)
+            if self._news() != a["news"] and getattr(self, "ahead_news", "any") == "any":
                 why = "news came while the answer was awaited: a word or an order"
         try:
             reply = a["job"].result()             # awaited even when set aside, so the record is the same every run
@@ -1348,6 +1431,8 @@ class NavPolicy:
             reply, core.tools, self.team, getattr(core, "agree", False), _claims_layer(core), _bids_anytime(core),
             _bid_due(core, a["context"]),
             a["context"].get("bid_times_s") if _bid_due(core, a["context"]) else None)
+        if why is None and not problems and getattr(self, "ahead_news", "any") == "place":
+            why = self._news_for(a, params.get("target") if tool == "go_to" else None)
         if why is None and not problems:
             chose = params.get("target") if tool == "go_to" else None
             holder = core.claimed().get(chose) if isinstance(chose, str) else None

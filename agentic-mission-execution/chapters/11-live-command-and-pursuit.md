@@ -251,6 +251,41 @@ stretch is clear of the map and the team; the rest is planned from there. `P2-ch
 answer arrived. Tested on the mock (26 pursuit tests); **not yet confirmed live**: the next step is the same model
 P2 again, then the demo take.
 
+## 12-12: the braking fix confirmed, and asking ahead live
+
+**The braking fix, live** (06:10, `probe-p2-model-2`; the model team, an order every 20 s, 30 background cars):
+13 of 13 stops within 5 m of the new leg (worst 2.9 m, was 12.2 m); no drone contact.
+
+**The hover at every place.** With the 70B a drone hovers at each place for its next answer: 9-14 s, longer when
+two vehicles share a server. Asking ahead (built for the mock on 11-22) asks while the drone is still flying there
+and uses the answer on arriving if nothing since bears on it. It stayed off live because live drones arrive 8-9 s off
+their route time, and the mock's rule (arrive within 2 s of it) would throw almost every answer away.
+
+**Live version** (`--ahead-s`): the time left is the route still to fly from where the drone is; an arrival counts if
+it is where the answer was asked for; an answer still being thought on arriving is awaited with the drone's sensors
+read. An order or a word since the ask sets the answer aside (command and control first). An option,
+`--ahead-news place`, keeps every order but lets a teammate's word set the answer aside only if it names the place
+the answer chose, or names no place; the default stays `any`. The choice between them is the user's.
+
+| Run (2 drones + Car1, 600 s, no orders) | Asked ahead | Used | Set aside | Hover after the opening (Drone1, Drone2) | Visits |
+|---|---|---|---|---|---|
+| `ahead-live-1` (300 s, `any`) | 15 | 7 | 8 (7 for words) | -- | -- |
+| `ahead-live-2` (`any`) | 26 | 11 | 15 (13 for words) | 53 s, 100 s | 46 |
+| `ahead-live-3` (`place`) | 32 | **29** | 3 (words about the chosen place) | 32 s, 16 s | 53 |
+| `ahead-live-4` (`place`) | 34 | **27** | 7 | 32 s, 46 s | 53 |
+
+A used answer means no hover at all; a fresh one costs 8-9 s. No drone contact in any run; Car1 touched background
+cars in most (the traffic issue).
+
+**Orders and ask-ahead together** (`probe-p2-ahead` 1-6, `place`, an order every 20 s, 300 s each): 45 of 46 stops
+within 5 m, no drone contact. The one failure (21 m) led to a timing fault in the RECORD, not the flight: live, a
+decision's `decided_at` added the 0.25 s waits at face value, but each live wait also reads the sensors and runs
+longer, so it came 1.6-4.5 s before the answer really did, and `P2-check` judged that leg from before the answer.
+New record fields (`skill_times`, `review_times`, `handover_s` with the answer's and handover's real times) showed
+the chain after a real answer: our code hands over in under 1 s, the guardian reviews in ~0.01 s, the old leg ends
+at once and the new one starts 0.1 s later. Live, the time waited is now counted as it really passed; in the last
+probe `decided_at` was within 0.1-1.6 s of the answer (a few answers asked twice still show 6-21 s: open).
+
 ### The design that follows
 
 The pursuit was fitted into legs: an order or a `follow` re-aim stops one leg and starts another. A design for

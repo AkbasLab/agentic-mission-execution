@@ -393,6 +393,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--bid-from-table", action="store_true",
                         help="with --bid-arrival and --speed-table: each bid must be one of the drone's own route "
                         "times to that place, in seconds, at a speed it chooses (2026-11-28)")
+    parser.add_argument("--ahead-news", choices=("any", "place"), default="any",
+                        help="with --ahead-s, which news since an ask ahead sets its answer aside: 'any' word or order "
+                        "(the rule since 11-22), or 'place': every order, and a word only if it names the place the "
+                        "answer chose or names no place (2026-12-12)")
     parser.add_argument("--book-flown-only", action="store_true",
                         help="only a route that will be flown stays reserved on the team's board: the rule's fallback "
                         "is worked out quietly, and a step that flies nothing drops any reservation (2026-11-28)")
@@ -447,8 +451,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--bid-anytime goes with --bid")
     if (args.policy == "ollama") != bool(args.ollama_host):
         parser.error("--policy ollama and --ollama-host go together")
-    if args.sim == "airsim" and (args.policy == "echo" or args.ahead_s is not None):
-        parser.error("live (--sim airsim): the rule or the model, no asking ahead")
+    if args.sim == "airsim" and args.policy == "echo":
+        parser.error("live (--sim airsim): the rule or the model")
     if args.seed is not None and args.policy != "ollama":
         parser.error("--seed is the model's: it goes with --policy ollama")
     try:
@@ -560,7 +564,7 @@ def main(argv: list[str] | None = None) -> int:
                         layers=args.layers, layer_clear_first=args.layer_clear_first, bid=args.bid, rebid=args.rebid,
                         bid_anytime=args.bid_anytime, bid_arrival=args.bid_arrival, speed_table=args.speed_table,
                         bid_from_table=args.bid_from_table, refusal_options=args.refusal_options,
-                        book_flown_only=args.book_flown_only, sectors=args.sectors)
+                        book_flown_only=args.book_flown_only, sectors=args.sectors, ahead_news=args.ahead_news)
         if args.sim == "mock":
             run = fly_nav_team_on_mock(nav, mission, args.drones, kind, ask, places=places, max_s=args.stop_at_s,
                                        on_decision=on_decision, start_seed=args.start_seed, think_s=args.think_s,
@@ -583,7 +587,7 @@ def main(argv: list[str] | None = None) -> int:
                                     places=places, max_s=args.stop_at_s, on_decision=on_decision,
                                     start_seed=args.start_seed, think_s=args.think_s,
                                     parallel=args.parallel or len(hosts) > 1, cars=args.cars,
-                                    carla_world=carla_world,
+                                    carla_world=carla_world, ahead_s=args.ahead_s,
                                     car_view=None if args.car_view == "none" else args.car_view,
                                     search_seed=args.search_seed if mission.search is not None else None,
                                     show_truck=args.show_truck, command=args.command, **settings)
@@ -629,6 +633,8 @@ def main(argv: list[str] | None = None) -> int:
     settings = {"layers": args.layers, "layer_clear_first": args.layers and args.layer_clear_first, "agree": args.agree or args.bid, "bid": args.bid, "rebid": args.rebid, "bid_anytime": args.bid_anytime, "bid_arrival": args.bid_arrival, "speed_table": args.speed_table, "bid_from_table": args.bid_from_table, "refusal_options": args.refusal_options, "book_flown_only": args.book_flown_only, "show_blocked": args.show_blocked,
                 "blocked_at": args.blocked_at, "wait_tool": args.wait_tool, "share_plans": args.share_plans,
                 "prompt_order": args.prompt_order, "cars": args.cars, "sectors": args.sectors}
+    if args.ahead_s is not None:
+        settings["ahead_news"] = args.ahead_news
     lines[3:3] = ["Settings: " + ", ".join(f"`{k}` {v}" for k, v in settings.items()) + ".", ""]
     cut = None
     if args.stop_at_s is not None:

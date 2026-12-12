@@ -394,7 +394,8 @@ def _drone_crew(nav: Any, mission: NavMission, names: list[str], places: dict[st
                 layers: bool = False, layer_clear_first: bool = False, bid: bool = False, rebid: bool = False,
                 bid_anytime: bool = False, bid_arrival: bool = False, speed_table: bool = False,
                 bid_from_table: bool = False, refusal_options: bool = False,
-                book_flown_only: bool = False, search: Any = None) -> tuple[dict[str, Any], dict[str, Any]]:
+                book_flown_only: bool = False, search: Any = None,
+                ahead_news: str = "any") -> tuple[dict[str, Any], dict[str, Any]]:
     """Each drone's book and chooser, every book joined to the radio, with every setting of the run: the one team
     the mock and the live runner both fly (2026-11-29; until then the live runner had its own, from 11-22)."""
     if blocked_at not in ("now", "answer"):
@@ -438,6 +439,8 @@ def _drone_crew(nav: Any, mission: NavMission, names: list[str], places: dict[st
             search.cores.append(core)
         choosers[d] = rule if policy == "rule" else NavPolicy(core, rule, ask if parallel else one_at_a_time,
                                                               sink=sink, think_s=think_s, ahead_s=ahead_s)
+        if policy != "rule":
+            choosers[d].ahead_news = ahead_news     # which words since an ask ahead set its answer aside (12-12)
     return cores, choosers
 
 
@@ -470,7 +473,7 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
                          layers: bool = False, layer_clear_first: bool = False, bid: bool = False,
                          rebid: bool = False, bid_anytime: bool = False, bid_arrival: bool = False,
                          speed_table: bool = False, bid_from_table: bool = False,
-                         refusal_options: bool = False, book_flown_only: bool = False,
+                         refusal_options: bool = False, book_flown_only: bool = False, ahead_news: str = "any",
                          search_seed: int | None = None, command_script: list[dict[str, Any]] | None = None,
                          quarry_paths: dict[int, tuple[list[tuple[float, float]], float]] | None = None) -> TeamRun:
     """The team on the mock town (see the module's docstring).
@@ -545,7 +548,8 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
                                   wait_tool=wait_tool, share_plans=share_plans, agree=agree, layers=layers,
                                   layer_clear_first=layer_clear_first, bid=bid, rebid=rebid, bid_anytime=bid_anytime,
                                   bid_arrival=bid_arrival, speed_table=speed_table, bid_from_table=bid_from_table,
-                                  refusal_options=refusal_options, book_flown_only=book_flown_only, search=log)
+                                  refusal_options=refusal_options, book_flown_only=book_flown_only, search=log,
+                                  ahead_news=ahead_news)
     bodies: dict[str, CarBody] = {}
     for c in car_names:                         # the cars: their own book, body and navigator; the same radio
         core = CarCore(mission, places, roads, depots[c], c)
@@ -740,7 +744,7 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
                       poll_hz: float = DEFAULT_POLL_HZ, settle_s: float = RESET_SETTLE_S, max_s: float | None = None,
                       on_decision: Callable[[dict[str, Any]], None] | None = None, start_seed: int | None = None,
                       think_s: float = 0.0, parallel: bool = False, cars: int = 0, carla_world: Any = None,
-                      car_view: str | None = "chase", search_seed: int | None = None,
+                      ahead_s: float | None = None, car_view: str | None = "chase", search_seed: int | None = None,
                       show_truck: bool = True, command: bool = False, command_file: str | None = None,
                       **settings: Any) -> TeamRun:
     """The team, LIVE in CarlaAir: release, place on the pads (no reset since v24), wait for rest, then one agent
@@ -777,7 +781,7 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
         raise ValueError("policy is 'rule' or 'llm'")
     if (policy == "llm") != (ask is not None):
         raise ValueError("an 'llm' flight needs `ask`, and only an 'llm' flight takes one")
-    if (think_s or parallel) and policy != "llm":
+    if (think_s or ahead_s is not None or parallel) and policy != "llm":
         raise ValueError("thinking time and parallel asks are the model's: an 'llm' flight's")
     if mission.kind != "patrol":
         raise ValueError("a team's mission is a patrol")
@@ -817,7 +821,8 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
     radio = TeamRadio(names + car_names, mission.orders, pads={**pads, **depots})
     one_at_a_time = OneAtATime(ask)
     cores, choosers = _drone_crew(nav, mission, names, places, pads, radio, policy, ask, one_at_a_time, on_decision,
-                                  think_s=think_s, parallel=parallel, search=log, **settings)  # before the scene is set
+                                  think_s=think_s, ahead_s=ahead_s, parallel=parallel, search=log,
+                                  **settings)  # before the scene is set
     # No scene reset (v24, 2026-11-29). Since v23 every drone's spawn is the one zero, so a reset puts all four
     # there at once, inside one another: live, Drone1 and Drone2 stuck together 32 m up and could not be placed
     # apart. Nothing the reset did is missing: a drone still under control from an earlier flight is handed
@@ -939,13 +944,25 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
             out[c]["error"] = exc
             barrier.abort()
 
+    review_times: dict[str, list[list[float]]] = {d: [] for d in names}
+
     def body(d: str) -> None:
         try:
             brief = scenario.brief()
             guardian = g.Guardian(brief, d, guardian_limits(), executors[d].handle(), LAYER_M, None, nav,
                                   traffic=cores[d].traffic,   # freeze v14: its own routes, against the team's
                                   think_s=think_s)            # freeze v16: each choice's thinking, kept in hand
-            agent = DroneAgent(brief, sensors[d], guardian.handle(), choosers[d], validator=guardian.review,
+            reviewed = review_times[d]
+
+            def review(decision, belief, review=guardian.review, reviewed=reviewed):
+                # LIVE (2026-12-12): when the guardian looked at each decision, and for how long, on the clock --
+                # the step between our handover and the agent stopping the old leg (see `skill_times`)
+                began = clock.now()
+                try:
+                    return review(decision, belief)
+                finally:
+                    reviewed.append([round(began, 3), round(clock.now() - began, 3)])
+            agent = DroneAgent(brief, sensors[d], guardian.handle(), choosers[d], validator=review,
                                comms=bus.comms(d),
                                # live command: looked at every COMMAND_LOOK_S, so a follow is re-aimed and an
                                # order is heard within that, not the 10 s a patrol waits between looks
@@ -1051,7 +1068,14 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
                         (e.result.status.value if e.result is not None else "error")] for e in executors[d].history()],
             "contacts": contacts[d], "book": books[d], "decisions": choosers[d].as_json(),
             "guardian": {"approved": guardian.approved, "interventions": list(guardian.log)},
-            "trace": [e.as_json() for e in agent.trace], "path": [[round(v, 2) for v in p] for p in path]}
+            "trace": [e.as_json() for e in agent.trace], "path": [[round(v, 2) for v in p] for p in path],
+            # LIVE (2026-12-12): when each skill really started and ended, on the clock, with whether a stop was
+            # asked: an answer's leg starts after the old leg's stop is done, inside the agent, after `decided_at`
+            # (probe-p2-ahead: Drone2 flew its old leg ~5 s past an answer; the record could not say where it went)
+            "skill_times": [[e.serial, e.command.skill.value, round(e.started_at, 3),
+                             None if e.result is None else round(e.result.ended_at, 3), e.abort_requested]
+                            for e in executors[d].history()],
+            "review_times": review_times[d]}
     for c in car_names:
         path = paths[c]
         each[c] = {
@@ -1064,7 +1088,8 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
     return TeamRun(mission, policy, tuple(everyone), met, why, end - start, visits, apart, radio.as_json(), each,
                    start={"seed": start_seed, "delays_s": delays},
                    orders=order_effects(mission, places, paths, books, nav.cfg.floor_altitude_m),
-                   asking={"think_s": think_s, "ahead_s": None, "parallel": parallel} if think_s or parallel else {},
+                   asking={"think_s": think_s, "ahead_s": ahead_s, "parallel": parallel}
+                   if think_s or ahead_s is not None or parallel else {},
                    search={} if log is None else {**log.as_json(), "seed": search_seed,
                                                   **search_measures(log, books, radio.as_json())},
                    live={**({"command": {"commands": commands, "pursuit": pursuit.as_json()}}

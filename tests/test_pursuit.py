@@ -452,5 +452,18 @@ class LiveWaitTests(unittest.TestCase):
         self.assertGreater(sum(waited), 0.5)         # think_s, then ticks until the answer
         self.assertGreater(len(waited), 2)
 
+    def test_live_the_time_waited_is_the_time_it_really_took(self):
+        import time as _time
+        from agentic_nav.nav_policy import NavPolicy
+        for live, expected in ((True, 0.3), (False, 0.05)):
+            policy = NavPolicy.__new__(NavPolicy)
+            policy._thought = 0.0
+            policy.wait = lambda s: _time.sleep(s + 0.25)       # a live wait runs past its seconds (sensor reads)
+            policy.core = SimpleNamespace(note=lambda belief, events: None)
+            if live:
+                policy.live_wait = True
+            policy._pause(0.05, SimpleNamespace())
+            self.assertAlmostEqual(policy._thought, expected, delta=0.08)
+
     def test_on_the_mock_only_think_s_is_paid(self):
         self.assertEqual(self.asked(False), [0.05])
