@@ -4,9 +4,10 @@
 - two drones and a car, flown live in CarlaAir on the laptop with the 70B on Vega;
 - the user picks any vehicle in the town, and the team finds it, follows it and keeps the camera on it;
 - orders in the user's own words, sent while the team flies, such as "a show of force from opposite directions";
-- two rehearsals with the real model on the mock, and what they show.
+- two rehearsals with the real model on the mock, and what they show;
+- the evening of 12-11: two live takes, what the model needed to pursue a car (and got), and a fault in stopping a leg mid-flight, narrowed by live probes to the model's flights.
 
-Built and tested on the mock 12-11. **Not yet flown live with the command console.**
+Built and tested on the mock 12-11; **flown live twice on 12-11**, both takes ended by a drone flying into a building after its leg was stopped mid-flight (below). Not yet a clean live take.
 
 [< 10. The team search](10-the-team-search.md) · [Account](../README.md)
 
@@ -98,11 +99,12 @@ the car's camera. Turning the drones' noses to the vehicle is **not built**: it 
 | [`agentic_nav/missions/team_command.toml`](../../agentic_nav/missions/team_command.toml) | The mission: patrol until Command gives other orders |
 | [`scripts/top_view.py`](../../scripts/top_view.py), [`agentic_nav/top_view.html`](../../agentic_nav/top_view.html) | The Command panel |
 | [`scripts/nav_team.py`](../../scripts/nav_team.py) | `--command` |
-| [`tests/test_pursuit.py`](../../tests/test_pursuit.py) | 19 tests |
+| [`scripts/live_checks.py`](../../scripts/live_checks.py) | Live checks: P1 (a leg stopped, one drone) and P2 (a team flight's stops, judged) |
+| [`tests/test_pursuit.py`](../../tests/test_pursuit.py) | 23 tests |
 
 ## Tests
 
-`tests/test_pursuit.py`, 19 tests, all pass. The end-to-end one, on the mock with the rule standing in for the
+`tests/test_pursuit.py`, 19 tests at first and 23 after the evening's changes, all pass. The end-to-end one, on the mock with the rule standing in for the
 model: 2 drones and the car patrol; a truck driving the roads at 3 m/s is picked at 120 s, an order follows at 200 s.
 - Every vehicle followed it: Drone1 on its left, Drone2 on its right, the car behind.
 - First seen 9 s after the pick; eyes on for 198 of the ~210 s left.
@@ -151,6 +153,87 @@ at the end of the instructions, not in the tools list at the top. Two changes ar
 facts or tools and neither making its choices: routes to the points on each side of a pursued vehicle, and `follow`
 listed with the drones' other tools. **Neither is built**; both wait on a decision.
 
+## The evening of 12-11: live takes, fixes and probes
+
+### Take 1 (18:40, `demo-command-1`)
+
+Two drones and Car1, CarlaAir Epic, the model on **two** gpu02 servers (gpu01 was full; the two drones shared one).
+- Every command arrived: picks (a black Chevrolet Impala, a silver Nissan Patrol), Show of force, Surround, return home.
+- Car1 drove home at once when told. The drones kept to patrol places, all at 5 m/s, and **no vehicle chose `follow`**.
+  Answers took 11-15 s for the drones on their shared server, 8 s for the car.
+- At ~280 s Drone1 ended pressed against `ProceduralBuilding_121`, 20.5 m up, about 8 m off its planned leg, just
+  after an order had cut the leg it was flying. Its model then chose "hold, obstacle" until the run was stopped.
+- **The record was lost:** Ctrl+C was pressed twice, and the second press interrupted its writing.
+
+### What the model needed (built 12-11, 19:00-19:45)
+
+The take, and the two rehearsals above, showed why the drones did not pursue: told only where the car **had been**,
+never given its heading, speed or a time to reach it, they flew to old positions at 5 m/s. Each change below gives the
+model a fact or a tool; none chooses for it.
+
+| | Change |
+|---|---|
+| A | The traffic camera's report gains the car's heading and speed, and `now_if_straight_on`: where it would be had it kept straight on (at most 30 s) |
+| B | `reach`: at each allowed speed, the seconds to catch the car (null when it outruns you) and to a point 100 m ahead of it, beside the seconds the car needs to get there |
+| C | `follow` listed with the drones' other tools, not only in a rule at the end |
+| D | Sight 60 m (20 m before): from 28 m up a drone sees far more |
+| E | `routes.to_pursued_vehicles`: the planned route to where the car is now and to 100 m ahead of it, at each speed, as every place has; for Car1, the road routes behind and ahead of it |
+| F | A place refused during a pursuit names `follow` as a way out, beside "hold" and "another place" |
+| G | With as many servers as drones, each drone has its own; the car shares Drone1's |
+| H | Once a flight is stopped by hand, or its record is being written, Ctrl+C is ignored: the record is always kept |
+
+**Rehearsals on the mock with the real model, the pursued car at 8 m/s.** On the mock each answer can be charged 12 s
+of mission time, about what it takes live, so the car drives on while the model thinks.
+
+| | Before (A-D only, 12 s answers) | With E-F (12 s answers) |
+|---|---|---|
+| Drones' choices during the pursuit | places near the car, then holds | **flew to the car, then `follow`** (Drone1 4, Drone2 5) |
+| Car1 `follow` | 4 | **6**, from 10 s after the pick |
+| Speed while pursuing | Drone2 at 5 m/s | **both at 8 m/s** |
+| Holds (blocked routes) | 11 | **2 each** |
+| Contacts | none | none |
+
+The car on the mock drives one loop again and again, so its "eyes on" seconds are flattered and not counted here.
+
+### Take 2 (20:46, `demo-command-2`)
+
+The same team with A-H. The top view showed the pursuit working live: Car1 `follow T1 at 8 m/s`, T1 (a red BMW Grand
+Tourer) with eyes on it by Car1 and Drone1. But at 353 s Drone1 flew into the **same building**, and Car1 touched a
+background car; NOT MET. This time the record was kept, with each drone's position every 0.1 s, and it shows the
+fault:
+
+1. at P01 Drone1 began a 4-waypoint leg to P02, and did not move for 13.4 s;
+2. Command's pick stopped that leg; the model's new leg to P07 was planned from P01;
+3. the drone then flew **the stopped leg's route, waypoint by waypoint**, and from its end turned toward P07's first
+   waypoint; that straight line, from a place the new leg was never planned from, ran into the building.
+
+Drone2's one stop in the take went 9.4 m off its new leg too.
+
+### Live probes (`scripts/live_checks.py`, 21:20-21:55)
+
+| Probe | What flies | Stops | Clean |
+|---|---|---|---|
+| P1 | one drone, through the frozen executor, stopped after 4 s or 0.3 s, quiet or with 8 more connections polling | 5 | **5** (overrun at most 3.5 m, coasting) |
+| P2 | the rule team (no model) and Car1 live, an order every 20 s cutting their legs, 10 background cars | 20 | **19** (one 6.4 m for 1.2 s at 8 m/s) |
+| P2 | the same with 30 background cars, as in take 2 | 24 | **23** (one 5.9 m) |
+| Take 2 | the model team | 2 | **0** (71 m, 9.4 m) |
+
+`P2-check` reads a flight's record and judges every leg stopped and replaced: the greatest distance from the new leg
+until the drone's next leg, and the nearest it came to the stopped leg's waypoints.
+
+**What they show.** Stopping a leg works in CarlaAir, alone and in a full team flight with the agent, the guardian,
+Command's orders and a busy town. The fault comes only in the model's flights, and only on the legs that sat still
+after starting: 10-14 s in take 2 (Drone1 13.4 s, Drone2 10.3 s), never more than 3 s in the probes (median 0.2 s).
+10-14 s is one model answer. Why a leg can wait that long in a model flight is **open**, and needs the servers to
+find.
+
+### The design that follows
+
+The pursuit was fitted into legs: an order or a `follow` re-aim stops one leg and starts another. A design for
+pursuing moving vehicles without that, [`docs/continuous-pursuit/design.md`](../../docs/continuous-pursuit/design.md):
+the model sets the intent; a mode graph holds each drone's state; a fast loop flies short steps, each checked against
+the map and the team, and never stops a leg mid-flight; and live checks like P1 and P2 run before any demo. Not built.
+
 ## How to fly it
 
 All three tabs in the `carlaAir` environment (the base Python has no `ollama`, `airsim` or `carla`):
@@ -158,7 +241,7 @@ All three tabs in the `carlaAir` environment (the base Python has no `ollama`, `
 2. The top view: `python scripts/top_view.py`, at http://127.0.0.1:8765.
 3. The flight:
    ```
-   python scripts/nav_team.py --sim airsim --drones 2 --cars 1 --car-view none --command --policy ollama --ollama-host http://127.0.0.1:11701,http://127.0.0.1:11711,http://127.0.0.1:11741 --llm nav16k --think-s 0.5 --parallel --start-seed 2 --layers --layer-clear-first --book-flown-only --show-blocked --blocked-at answer --refusal-options --mission agentic_nav/missions/team_command.toml --stop-at-s 900 --block demo-command-1
+   python scripts/nav_team.py --sim airsim --drones 2 --cars 1 --car-view none --command --policy ollama --ollama-host <one server per drone, from tools/vega.py hosts> --llm nav16k --think-s 0.5 --parallel --start-seed 2 --layers --layer-clear-first --book-flown-only --show-blocked --blocked-at answer --refusal-options --mission agentic_nav/missions/team_command.toml --stop-at-s 900 --block demo-command-1
    ```
 4. Click a moving car, press **Pursue**, and send orders. As built, send "This replaces the patrol until Command says
    otherwise: every vehicle, drones and car, works on the pursuit now." right after the pick.

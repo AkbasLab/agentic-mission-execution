@@ -815,6 +815,32 @@ class NavCore:
         if FOLLOW_TOOL not in self.tools:
             self.tools = self.tools + (FOLLOW_TOOL,)
 
+    def pursuit_routes(self, belief: BeliefState) -> dict[str, dict[str, Any]]:
+        """Live command (2026-12-11, after two rehearsals where the drones chose places and never the vehicle): each
+        pursued vehicle as rows of "routes", the way a place is shown -- the planned route from here to where it is
+        now ("T1 now") and to the road 100 m ahead of it ("T1 ahead 100 m"), at each allowed speed, with the [x, y]
+        to go_to and, ahead, the seconds the vehicle needs to get there. Facts only: what to do is the model's."""
+        from .pursuit import AHEAD_M, follow_point
+        me, out = belief.self_, {}
+        if self.pursuit is None or not me.airborne:
+            return out
+        for qid in sorted(self.pursuit.active()):
+            state = self.pursuit.known(qid, me.updated_at)
+            if state is None:
+                continue
+            for label, side, dist in ((f"{qid} now", "over", 0.0), (f"{qid} ahead {AHEAD_M:g} m", "ahead", AHEAD_M)):
+                x, y = follow_point(state, side, dist, 0.0)
+                row: dict[str, Any] = {"go_to": [round(x, 1), round(y, 1)]}
+                least = hover_altitude(self.nav, x, y)
+                if least is None:
+                    row.update(reachable=False, why="outside the mapped town, or beside something too tall")
+                else:
+                    row["at_speed_mps"] = self._at_speeds(me, (x, y, least))
+                    if side == "ahead":
+                        row["it_gets_there_s"] = round(AHEAD_M / state[4]) if state[4] > 0.5 else None
+                out[label] = row
+        return out
+
     def follow_goal(self, params: dict[str, Any], me: Any) -> tuple[list[float] | None, list[str]]:
         """Where a follow flies to now: [x, y] near the vehicle, on its side, aimed at where it will be on arrival.
         (None, problems) when it cannot be followed."""

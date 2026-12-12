@@ -570,13 +570,13 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
     if command_script is not None:              # live command, scripted (2026-12-11)
         if log is not None or not mission.orders:
             raise ValueError("live command is for a Command mission (one with orders), not a search")
-        from .pursuit import PURSUIT_RULE, Pursuit
+        from .pursuit import Pursuit, pursuit_system
         pursuit = Pursuit(world.clock.now)
         for v in names + car_names:
             cores[v].join_pursuit(pursuit)
         for d in names:
             if hasattr(choosers[d], "system"):
-                choosers[d].system += PURSUIT_RULE
+                choosers[d].system = pursuit_system(choosers[d].system)
     barrier = threading.Barrier(len(names) + len(car_names) + (pursuit is not None))
     start = world.clock.now()
     radio.t0 = start                      # Command's orders are timed from here
@@ -871,13 +871,13 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
                                 (ask if parallel else one_at_a_time), sink=sink, think_s=think_s)
     pursuit = None
     if command:                                 # live command: every vehicle may follow what Command names
-        from .pursuit import PURSUIT_RULE, Pursuit
+        from .pursuit import Pursuit, pursuit_system
         pursuit = Pursuit(clock.now)
         for v in names + car_names:
             cores[v].join_pursuit(pursuit)
         for d in names:
             if hasattr(choosers[d], "system"):
-                choosers[d].system += PURSUIT_RULE
+                choosers[d].system = pursuit_system(choosers[d].system)
     if settings.get("agree"):                   # the opening round: the drones claim in their start order
         for d in names:
             cores[d].agree_order = [m for m in sorted(names, key=lambda m: (delays[m], m))
@@ -980,7 +980,11 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
             # The first live model flight was ended by force; its drones were left mid-command, and two pairs sank
             # into each other. Now Ctrl+C holds the team in place, and the record is still written, cut here.
             stopped_by_hand = clock.now()
-            print("stopped by hand: every drone hovers where it is; the record is written up to here ...", flush=True)
+            import signal                       # a second Ctrl+C must not cut the stop short (2026-12-11)
+            if threading.current_thread() is threading.main_thread():
+                signal.signal(signal.SIGINT, signal.SIG_IGN)
+            print("stopped by hand: every drone hovers where it is; the record is written up to here "
+                  "(Ctrl+C is ignored from now on) ...", flush=True)
             for d in names + car_names:
                 if out[d].get("agent") is not None:
                     out[d]["agent"].finished = True

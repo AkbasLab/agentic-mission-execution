@@ -88,13 +88,13 @@ class PursuitTests(unittest.TestCase):
     def test_eyes_on_within_sight_the_time_counted_and_a_camera_report_when_lost(self):
         qid = self.p.pick(42, "red truck")
         self.p.update(qid, 100.0, 0.0, 0.0, 0.0, 5.0)
-        self.p.observe(100.0, {"Drone1": (50.0, 0.0, 30.0)})            # 50 m: not seen; the first report
-        view = self.p.view("Drone1", (50.0, 0.0), 100.0)["vehicles"][qid]
+        self.p.observe(100.0, {"Drone1": (80.0, 0.0, 30.0)})            # 80 m: not seen; the first report
+        view = self.p.view("Drone1", (80.0, 0.0), 100.0)["vehicles"][qid]
         self.assertEqual(view["eyes_on_by"], [])
         self.assertEqual(view["last_report"]["x"], 0.0)
         self.assertTrue(view["never_seen_yet"])
         self.assertNotIn("x", view)
-        for t in (101.0, 102.0, 103.0):                                    # within 20 m across, at any height
+        for t in (101.0, 102.0, 103.0):                                    # within sight (60 m) across, at any height
             self.clock.t = t
             self.p.update(qid, t, (t - 100.0) * 5.0, 0.0, 0.0, 5.0)
             self.p.observe(t, {"Drone1": ((t - 100.0) * 5.0 + 15.0, 3.0, 38.0)})
@@ -114,8 +114,38 @@ class PursuitTests(unittest.TestCase):
             self.clock.t = t
             self.p.observe(t, {"Drone1": (200.0, 0.0, 30.0)})
         self.assertEqual(q.reports, reports + 1)                          # where it was lost stood for one
-        self.assertEqual(self.p.known(qid, 120.0), (119.0, 15.0, 0.0, 0.0, 0.0))
+        self.assertEqual(self.p.known(qid, 120.0), (120.0, 20.0, 0.0, 0.0, 5.0))   # carried on 1 s at 5 m/s
         self.assertEqual([e["event"] for e in self.p.events], ["picked", "first seen", "eyes on", "lost"])
+
+    def test_a_lost_vehicle_is_told_with_its_heading_speed_and_where_it_would_be_now(self):
+        qid = self.p.pick(42, "red truck")
+        self.p.update(qid, 100.0, 0.0, 0.0, 90.0, 8.0)
+        self.p.observe(100.0, {"Drone1": (0.0, -200.0, 30.0)})           # 200 m off: the camera's report
+        row = self.p.view("Drone1", (0.0, -200.0), 110.0, (3.0, 5.0, 8.0))["vehicles"][qid]
+        self.assertEqual((row["last_report"]["heading_deg"], row["last_report"]["speed_mps"]), (90, 8.0))
+        self.assertEqual((row["now_if_straight_on"]["x"], row["now_if_straight_on"]["y"]), (0.0, 80.0))
+        self.assertIsNone(row["reach"]["8_mps"]["catch_s"])                # from behind at its own speed: never
+        self.assertIsNone(row["reach"]["3_mps"]["catch_s"])
+        self.assertEqual(row["reach"]["it_reaches_ahead_100m_s"], 12)
+        self.assertEqual(row["reach"]["8_mps"]["ahead_100m_s"], round(380 / 8))
+        self.assertEqual(tuple(round(v, 6) for v in self.p.known(qid, 200.0)[1:3]), (0.0, 240.0))       # carried on at most 30 s
+        self.assertNotIn("reach", self.p.view("Drone1", (0.0, -200.0), 110.0)["vehicles"][qid])
+
+    def test_catching_a_vehicle_head_on_and_from_behind(self):
+        from agentic_nav.pursuit import catch_s
+        self.assertAlmostEqual(catch_s((0, 0), (100, 0), 180.0, 8.0, 5.0), 100 / 13)
+        self.assertAlmostEqual(catch_s((0, 0), (100, 0), 0.0, 5.0, 8.0), 100 / 3)
+        self.assertIsNone(catch_s((0, 0), (100, 0), 0.0, 8.0, 8.0))
+        self.assertEqual(catch_s((0, 0), (0, 0), 0.0, 8.0, 5.0), 0.0)
+
+    def test_follow_is_listed_with_the_drones_tools(self):
+        from agentic_nav.nav_policy import TEAM_COMMAND_SYSTEM
+        from agentic_nav.pursuit import PURSUIT_RULE, pursuit_system
+        s = pursuit_system(TEAM_COMMAND_SYSTEM)
+        tools = s[s.index("Tools:"):s.index("Rules:")]
+        self.assertIn("  follow(target: ", tools)
+        self.assertIn("  go_to(", tools)
+        self.assertTrue(s.endswith(PURSUIT_RULE))
 
     def test_nothing_pursued_nothing_said(self):
         self.assertIsNone(self.p.view("Drone1", (0.0, 0.0), 100.0))
@@ -222,6 +252,21 @@ class BookTests(ta.Town):
         self.assertIn("max_s must be 5 to 60", core.check("follow", {**follow, "max_s": 600}, self.belief())[0])
         self.assertIn("cannot be used on the ground", core.check("follow", follow, self.belief(airborne=False, alt=0.0))[0])
 
+    def test_a_pursued_vehicle_is_in_routes_like_a_place(self):
+        core = NavCore(self.nav, COMMAND_PATROL, self.places)
+        self.assertEqual(core.pursuit_routes(self.belief()), {})
+        core.join_pursuit(self.pursuit)
+        qid = self.pursuit.pick(42, "red truck")
+        self.pursuit.update(qid, 10.0, 60.0, 0.0, 0.0, 8.0)              # at P05, heading +x at 8 m/s
+        self.pursuit.observe(10.0, {"Drone1": (50.0, 0.0, 28.0)})        # eyes on
+        rows = core.pursuit_routes(self.belief(x=50.0))
+        self.assertEqual(sorted(rows), [f"{qid} ahead 100 m", f"{qid} now"])
+        self.assertEqual(rows[f"{qid} now"]["go_to"], [60.0, 0.0])
+        self.assertEqual(rows[f"{qid} ahead 100 m"]["go_to"], [160.0, 0.0])
+        self.assertEqual(rows[f"{qid} ahead 100 m"]["it_gets_there_s"], 12)
+        self.assertEqual(sorted(rows[f"{qid} now"]["at_speed_mps"]), ["3", "5", "8"])
+        self.assertEqual(core.pursuit_routes(self.belief(airborne=False, alt=0.0)), {})
+
     def test_a_follow_flies_to_the_vehicles_side_and_is_aimed_again_as_it_moves(self):
         core = NavCore(self.nav, COMMAND_PATROL, self.places)
         core.join_pursuit(self.pursuit)
@@ -276,6 +321,11 @@ class BookTests(ta.Town):
         self.pursuit.update(qid, 0.0, 120.0, 60.0, 0.0, 4.0)
         self.pursuit.observe(0.0, {})
         self.assertIn("follow", car.available((0.0, 0.0)))
+        rows = car.pursuit_routes((0.0, 0.0))                           # by road, behind it and ahead of it
+        self.assertEqual(sorted(rows), [f"follow {qid} ahead", f"follow {qid} behind"])
+        self.assertTrue(rows[f"follow {qid} behind"]["reachable"])
+        self.assertGreater(rows[f"follow {qid} behind"]["route_m"], 0)
+        self.assertEqual(rows[f"follow {qid} ahead"]["it_gets_there_s"], 10)        # 40 m at 4 m/s
         self.assertIn("follow(target", car_system(car))
         self.assertIn("COMMAND gives the team its objectives", car_system(car))
         follow = {"target": qid, "speed_mps": 8.0, "side": "behind", "max_s": 20.0}

@@ -318,6 +318,31 @@ class CarCore:
             return {"reachable": False, "why": str(exc)}
         return {"reachable": True, "route_m": round(metres, 1), "time_s": round(metres / CAR_QUOTE_MPS, 1)}
 
+    def pursuit_routes(self, xy: tuple[float, float]) -> dict[str, dict[str, Any]]:
+        """Live command (2026-12-11): the road route to each pursued vehicle, as a place's is shown -- to its road
+        behind it and ahead of it, the two sides a follow drives to -- and, ahead, the seconds the vehicle needs to
+        get there. Facts only."""
+        from .pursuit import follow_point
+        out: dict[str, dict[str, Any]] = {}
+        if self.pursuit is None:
+            return out
+        for qid in sorted(self.pursuit.active()):
+            state = self.pursuit.known(qid, self.now)
+            if state is None:
+                continue
+            for side in ("behind", "ahead"):
+                point = follow_point(state, side, CAR_FOLLOW_M[side], 0.0)
+                try:
+                    _, metres = self.roads.route(xy, point)
+                    row: dict[str, Any] = {"reachable": True, "route_m": round(metres, 1),
+                                           "time_s": round(metres / CAR_QUOTE_MPS, 1)}
+                except NoRoadError as exc:
+                    row = {"reachable": False, "why": str(exc)}
+                if side == "ahead":
+                    row["it_gets_there_s"] = round(CAR_FOLLOW_M[side] / state[4]) if state[4] > 0.5 else None
+                out[f"follow {qid} {side}"] = row
+        return out
+
     def options(self, xy: tuple[float, float]) -> dict[str, dict[str, Any]]:
         out = {}
         for target in self.remaining() + [DEPOT]:
@@ -509,9 +534,12 @@ def car_context(core: CarCore, xy: tuple[float, float], events: list[str], memor
             context["orders"] = [{"from": "Command", "age_s": round(now - o["heard_at"]), "text": o["text"]}
                                  for o in core.orders]
     if getattr(core, "pursuit", None) is not None:   # live command: the vehicles Command named (2026-12-11)
-        view = core.pursuit.view(core.id, xy, now)
+        view = core.pursuit.view(core.id, xy, now, CAR_SPEEDS_MPS)
         if view is not None:
             context["pursuit"] = view
+            rows = core.pursuit_routes(xy)
+            if rows:
+                context["routes"]["to_pursued_vehicles"] = rows
         if core.following is not None:
             f = core.following
             context["you"]["following"] = {"target": f["target"], "side": f["side"],

@@ -48,13 +48,17 @@ from typing import Any, Callable
 __all__ = ["Pursuit", "Quarry", "CommandInbox", "QuarryFeed", "ScriptedQuarry", "apply_command", "describe",
            "follow_point", "write_command", "SIGHT_M", "REPORT_S", "SIDES", "FOLLOW_STEP_S", "FOLLOW_MIN_M",
            "FOLLOW_MAX_M", "FOLLOW_MIN_S", "FOLLOW_MAX_S", "COMMAND_FILE", "PURSUIT_FILE", "PURSUIT_RULE",
-           "CAR_PURSUIT_RULE"]
+           "CAR_PURSUIT_RULE", "project", "catch_s", "reach", "pursuit_system", "PROJECT_MAX_S", "AHEAD_M"]
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 COMMAND_FILE = os.path.join(REPO, "runs", "live", "command.jsonl")     # the top view writes, the flight reads
 PURSUIT_FILE = os.path.join(REPO, "runs", "live", "pursuit.json")      # the flight writes, the top view reads
 
-SIGHT_M = 20.0                  # eyes on: a teammate within this of the quarry, across, at any height (search.py's rule)
+SIGHT_M = 60.0                  # eyes on: a teammate within this of the quarry, across, at any height. 20 m (the
+                                # search's rule) until 2026-12-11: from 28 m up a drone sees far more (Aditya's choice,
+                                # after the first live take, where the drones seldom got eyes on the car)
+PROJECT_MAX_S = 30.0            # a lost quarry carried on along its heading for at most this long, in "now_if_straight_on"
+AHEAD_M = 100.0                 # the point ahead of a quarry whose times are given ("ahead_100m")
 REPORT_S = 15.0                 # a lost quarry: a traffic camera's report of where it is, this often
 SIDES = ("behind", "ahead", "left", "right", "over")
 CAR_SIDES = ("behind", "ahead")  # a car keeps to the road: it follows, or drives ahead to cut the quarry off
@@ -69,9 +73,13 @@ PURSUIT_RULE = """
 
 PURSUIT. Command may name vehicles in the town for the team to pursue: each is in "pursuit" in your context, with
 its id (T1, T2, ...) and what it looks like. While any of you is within sight of one (see "sight_m"), the whole team
-has its position, heading and speed ("eyes_on_by" names who sees it). Otherwise "pursuit" gives only a traffic
-camera's last report of where it was, and how long ago: it has moved since, and where it went is yours to work out.
-One more tool, in the air: follow(target: a vehicle's id, speed_mps, side: "behind", "ahead", "left", "right" or
+has its position, heading and speed ("eyes_on_by" names who sees it). Otherwise "pursuit" gives a traffic
+camera's last report of where it was, its heading and speed then, and how long ago; "now_if_straight_on" is where it
+would be now had it kept straight on (it may have turned). "reach" gives, at each speed you may fly, how long you
+need to catch it, and to get ahead of it, beside how long it needs to get there: a car is fast, and from behind
+you catch it only if you are faster. "routes" also has "to_pursued_vehicles": the planned route from you to where
+each vehicle is now and to the road ahead of it, at each speed, as for a place, with the [x, y] to go_to.
+The tool follow is listed with your tools: follow(target: a vehicle's id, speed_mps, side: "behind", "ahead", "left", "right" or
 "over", distance_m: 8 to 40, max_s: 5 to 60, altitude_m: optional). It keeps you at distance_m from the vehicle on
 that side of it, re-aimed every few seconds, until max_s passes, the vehicle is lost, or Command gives a new order;
 then you are asked again. Use go_to to get near first; use follow to stay with it. How the team covers a vehicle --
@@ -80,7 +88,9 @@ who follows, who goes ahead, from which sides, how high -- is for you to agree b
 CAR_PURSUIT_RULE = """
 - PURSUIT. Command may name vehicles in the town for the team to pursue: each is in "pursuit", with its id (T1, ...)
   and what it looks like. While any teammate is within sight of one (see "sight_m"), the team has its position,
-  heading and speed ("eyes_on_by"); otherwise only a traffic camera's last report of where it was, and how long ago.
+  heading and speed ("eyes_on_by"); otherwise a traffic camera's last report of where it was, its heading and speed
+  then, and how long ago. "routes" has "to_pursued_vehicles": the road route to each vehicle's road behind it and
+  ahead of it, the two sides a follow drives to, with the seconds the vehicle needs to get to the point ahead.
   One more tool: follow(target: a vehicle's id, speed_mps, side: "behind" or "ahead", max_s: 5 to 60). It drives the
   roads after the vehicle ("behind") or to the road ahead of it ("ahead", to cut it off), re-aimed every few seconds,
   until max_s passes, the vehicle is lost, or Command gives a new order; then you are asked again."""
@@ -147,6 +157,60 @@ def follow_point(state: tuple[float, float, float, float, float], side: str, dis
     # Left is the quarry's own left: a quarter turn anticlockwise from its heading, in the mission frame.
     return (x + distance_m * (along * math.cos(h) - across * math.sin(h)),
             y + distance_m * (along * math.sin(h) + across * math.cos(h)))
+
+
+def project(x: float, y: float, yaw_deg: float, speed: float, age_s: float) -> tuple[float, float]:
+    """Where a vehicle seen at (x, y) would be `age_s` later, had it kept straight on at that speed (at most
+    PROJECT_MAX_S on: a car turns at junctions)."""
+    d = speed * min(max(age_s, 0.0), PROJECT_MAX_S)
+    h = math.radians(yaw_deg)
+    return x + d * math.cos(h), y + d * math.sin(h)
+
+
+def catch_s(me: tuple[float, float], at: tuple[float, float], yaw_deg: float, speed: float,
+            my_speed: float) -> float | None:
+    """The soonest a pursuer at `me` flying straight at `my_speed` meets a vehicle at `at` going straight on at
+    `speed` (None: never -- it outruns you)."""
+    h = math.radians(yaw_deg)
+    vx, vy = speed * math.cos(h), speed * math.sin(h)
+    dx, dy = at[0] - me[0], at[1] - me[1]
+    a, b, c = vx * vx + vy * vy - my_speed * my_speed, 2.0 * (dx * vx + dy * vy), dx * dx + dy * dy
+    if c == 0.0:
+        return 0.0
+    if abs(a) < 1e-9:
+        return -c / b if b < 0 else None
+    disc = b * b - 4 * a * c
+    if disc < 0:
+        return None
+    roots = [t for t in ((-b - math.sqrt(disc)) / (2 * a), (-b + math.sqrt(disc)) / (2 * a)) if t > 0]
+    return min(roots) if roots else None
+
+
+def reach(me: tuple[float, float], at: tuple[float, float], yaw_deg: float, speed: float,
+          speeds: Any) -> dict[str, Any]:
+    """At each speed: the seconds to catch the vehicle, and to a point AHEAD_M ahead of it, beside the seconds it
+    needs to get there itself (null when stopped)."""
+    h = math.radians(yaw_deg)
+    ax, ay = at[0] + AHEAD_M * math.cos(h), at[1] + AHEAD_M * math.sin(h)
+    ahead = math.hypot(ax - me[0], ay - me[1])
+    out: dict[str, Any] = {}
+    for s in speeds:
+        t = catch_s(me, at, yaw_deg, speed, float(s))
+        out[f"{float(s):g}_mps"] = {"catch_s": None if t is None else round(t),
+                                    "ahead_100m_s": round(ahead / float(s))}
+    out["it_reaches_ahead_100m_s"] = round(AHEAD_M / speed) if speed > 0.5 else None
+    return out
+
+
+def pursuit_system(system: str) -> str:
+    """A drone's instructions with follow listed among its tools, and the pursuit's rule at the end."""
+    from .nav_core import PARAMS
+    line = "  follow(" + ", ".join(f"{k}: {v}" for k, v in PARAMS["follow"].items()) + ")"
+    head, sep, rest = system.partition("Tools:\n")
+    if sep and "\n\n" in rest:
+        tools, tail = rest.split("\n\n", 1)
+        system = head + sep + tools + "\n" + line + "\n\n" + tail
+    return system + PURSUIT_RULE
 
 
 class Pursuit:
@@ -234,7 +298,7 @@ class Pursuit:
                 last = q.latest()
                 if last is None:
                     continue
-                _, x, y, _, _ = last
+                _, x, y, yaw, speed = last
                 seeing = {v for v, p in positions.items() if math.hypot(p[0] - x, p[1] - y) <= self.sight_m}
                 if seeing and q.first_seen is None:
                     q.first_seen = {"at": self._since(now), "by": sorted(seeing)}
@@ -244,14 +308,14 @@ class Pursuit:
                 if q.eyes_on and not seeing:
                     self._event("lost", q.id)
                     # Where the team last saw it stands for a report until the camera's next one, REPORT_S on.
-                    q.report = {"at": now, "x": x, "y": y, "by": sorted(q.eyes_on)}
+                    q.report = {"at": now, "x": x, "y": y, "yaw": yaw, "speed": speed, "by": sorted(q.eyes_on)}
                 if q.eyes_on and seeing:
                     q.eyes_on_s += dt
                     for v in q.eyes_on & seeing:
                         q.seen_by_s[v] = q.seen_by_s.get(v, 0.0) + dt
                 q.eyes_on = seeing
                 if not seeing and (q.report is None or now - q.report["at"] >= self.report_s - 1e-9):
-                    q.report = {"at": now, "x": x, "y": y, "by": None}
+                    q.report = {"at": now, "x": x, "y": y, "yaw": yaw, "speed": speed, "by": None}
                     q.reports += 1
 
     # ------------------------------------------------------------ what an agent is told
@@ -266,11 +330,15 @@ class Pursuit:
             if q.eyes_on and q.latest() is not None:
                 return q.latest()
             if q.report is not None:
-                return (q.report["at"], q.report["x"], q.report["y"], 0.0, 0.0)
+                r = q.report
+                x, y = project(r["x"], r["y"], r.get("yaw", 0.0), r.get("speed", 0.0), now - r["at"])
+                return (now, x, y, r.get("yaw", 0.0), r.get("speed", 0.0))
             return None
 
-    def view(self, me: str, xy: tuple[float, float], now: float) -> dict[str, Any] | None:
-        """The "pursuit" an agent's model is given; None when nothing is being pursued."""
+    def view(self, me: str, xy: tuple[float, float], now: float,
+             speeds: tuple[float, ...] | list[float] = ()) -> dict[str, Any] | None:
+        """The "pursuit" an agent's model is given; None when nothing is being pursued. With `speeds`, each vehicle
+        also has how long it takes you, at each, to catch it and to be ahead of it (`reach`)."""
         with self.lock:
             rows = {}
             for q in self.active().values():
@@ -282,13 +350,23 @@ class Pursuit:
                                heading_deg=round(yaw % 360.0), speed_mps=round(speed, 1),
                                distance_from_you_m=round(math.hypot(x - xy[0], y - xy[1]), 1),
                                you_see_it=me in q.eyes_on)
+                    if speeds:
+                        row["reach"] = reach(xy, (x, y), yaw, speed, speeds)
                 elif q.report is not None:
+                    r = q.report
+                    yaw, speed, age = r.get("yaw", 0.0), r.get("speed", 0.0), now - r["at"]
+                    px, py = project(r["x"], r["y"], yaw, speed, age)
                     row.update(eyes_on_by=[], last_report={
-                        "from": "traffic camera" if not q.report.get("by") else
-                                f"the team: last seen by {', '.join(q.report['by'])}",
-                        "x": round(q.report["x"], 1), "y": round(q.report["y"], 1),
-                        "age_s": round(now - q.report["at"]),
-                        "distance_from_you_m": round(math.hypot(q.report["x"] - xy[0], q.report["y"] - xy[1]), 1)})
+                        "from": "traffic camera" if not r.get("by") else
+                                f"the team: last seen by {', '.join(r['by'])}",
+                        "x": round(r["x"], 1), "y": round(r["y"], 1),
+                        "heading_deg": round(yaw % 360.0), "speed_mps": round(speed, 1),
+                        "age_s": round(age),
+                        "distance_from_you_m": round(math.hypot(r["x"] - xy[0], r["y"] - xy[1]), 1)},
+                        now_if_straight_on={"x": round(px, 1), "y": round(py, 1),
+                                            "distance_from_you_m": round(math.hypot(px - xy[0], py - xy[1]), 1)})
+                    if speeds:
+                        row["reach"] = reach(xy, (px, py), yaw, speed, speeds)
                 else:
                     row.update(eyes_on_by=[], last_report=None)
                 if q.first_seen is None:
@@ -296,7 +374,13 @@ class Pursuit:
                 rows[q.id] = row
             if not rows:
                 return None
-            return {"sight_m": self.sight_m, "camera_report_every_s": self.report_s, "vehicles": rows}
+            out = {"sight_m": self.sight_m, "camera_report_every_s": self.report_s, "vehicles": rows}
+            if speeds:
+                out["reach_is"] = (f"straight-line seconds from you, as the crow flies (a route is longer): at each "
+                                   f"speed, to catch the vehicle where it will be (null: it outruns you at that "
+                                   f"speed), and to a point {AHEAD_M:.0f} m ahead of it on its heading, with the "
+                                   f"seconds it needs to get there")
+            return out
 
     # ------------------------------------------------------------ the record
 

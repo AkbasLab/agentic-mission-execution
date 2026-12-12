@@ -102,6 +102,7 @@ flowchart LR
 | A team search: find a hidden truck and confirm it | 2026-12-05/06 | 50 searches by the model and 10 by the rule, all **MET**; a shared board confirms in 33 s, talk alone in 294 s, no better than silence ([chapter 10](agentic-mission-execution/chapters/10-the-team-search.md)) |
 | The team search flown live in CarlaAir | 2026-12-09 | Rule-driven rehearsal, four drones: the red truck shown at P26, found at 52 s, confirmed at 69.6 s, all landed, **MET** |
 | Command a team live: pick a vehicle, give orders | 2026-12-11 | On the mock with the real 70B: every pick and order obeyed within one answer, the break-off at once; the models chase places near the vehicle more than they follow it ([chapter 11](agentic-mission-execution/chapters/11-live-command-and-pursuit.md)) |
+| Pursuing a car: the facts the model needed | 2026-12-11 | Given the car's heading, speed, catch times and routes to it, both drones flew to it and chose `follow` at 8 m/s on the mock with live-length answers; live, a leg stopped mid-flight was flown on, a fault found only in model flights ([chapter 11](agentic-mission-execution/chapters/11-live-command-and-pursuit.md), [design](docs/continuous-pursuit/design.md)) |
 | The search in five more towns *(running)* | 2026-12-06/07 | 144 of 250 done, 135 MET; every miss a truck found but never confirmed: the finder blocks its spot (finding 22) |
 
 <picture>
@@ -190,7 +191,7 @@ The flying code is frozen; every change is a numbered version with its reason in
 | 8 | [Bids from the table and phantom bookings](agentic-mission-execution/chapters/08-bids-from-the-table-and-phantom-bookings.md) | Nov&nbsp;28–29 | The refusal note, a booking bug and its fix, short runs cut at 6,000 s: the best setting yet (85151) |
 | 9 | [Six towns, live teams and the car](agentic-mission-execution/chapters/09-live-teams-and-the-car.md) | Nov&nbsp;29–Dec&nbsp;4 | Every town, the team flown live, the traffic's room over the roads, a car on the lanes, the 3 m rule (**v22-v27**) |
 | 10 | [The team search](agentic-mission-execution/chapters/10-the-team-search.md) | Dec&nbsp;4–8 | A hidden truck found and confirmed in five ways of knowing, five more towns, the temperature study (**v28**), three changes to make confirming deliberate, one over MCP, and the search flown live *(partial)* |
-| 11 | [Live command and pursuit](agentic-mission-execution/chapters/11-live-command-and-pursuit.md) | Dec&nbsp;10–11 | Two drones and a car commanded live from the top view: pick any vehicle to pursue, orders in words, the camera locked on it; `follow`, and two rehearsals with the model *(not yet flown live)* |
+| 11 | [Live command and pursuit](agentic-mission-execution/chapters/11-live-command-and-pursuit.md) | Dec&nbsp;10–11 | Two drones and a car commanded live from the top view: pick any vehicle to pursue, orders in words, the camera locked on it; `follow`, rehearsals with the model; flown live twice, a stopped leg flown on into a building, narrowed by live probes to the model's flights; a design for continuous pursuit *(not yet a clean live take)* |
 
 Every version, what prompted it and its commit: [`VERSIONS.md`](agentic-mission-execution/VERSIONS.md).
 

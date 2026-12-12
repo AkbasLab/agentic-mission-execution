@@ -502,12 +502,17 @@ def main(argv: list[str] | None = None) -> int:
                 return 2
         asks = [NavOllamaAsk(config, host, parallel=args.parallel) for host in hosts]
         roster = [f"Drone{i + 1}" for i in range(args.drones)] + [f"Car{i + 1}" for i in range(args.cars)]
+        if args.cars and len(hosts) == args.drones > 1:
+            # One drone per server (2026-12-11, after the first live command take, where two drones shared one
+            # server and answered in 11-15 s): the cars share Drone1's. The split is in blocks, in this order.
+            roster = roster[:1] + roster[args.drones:] + roster[1:args.drones]
         ask, model = (asks[0] if len(asks) == 1 else SplitAsk(asks, roster)), config.model
         served = {"model": config.as_json(), "endpoint": args.ollama_host, "seed": config.options.get("seed"),
                   "pinned_seed": pinned_seed, "temperature": config.options.get("temperature"),
                   "deviation": deviation}
         if len(hosts) > 1:
             served["servers"] = {d: hosts[i] for d, i in split_drones(roster, len(hosts)).items()}
+            print("servers: " + ", ".join(f"{v} {h}" for v, h in served["servers"].items()), flush=True)
         if args.sim == "airsim":                  # live: every server loaded before a drone leaves the ground
             for host, a in zip(hosts, asks):
                 print(f"loading {config.model} at {host} (up to a minute) ...", flush=True)
@@ -584,6 +589,12 @@ def main(argv: list[str] | None = None) -> int:
                                     show_truck=args.show_truck, command=args.command, **settings)
     finally:
         progress.close()
+    # From here the record is written, and Ctrl+C waits for it (2026-12-11): a second Ctrl+C in the first live
+    # command take landed while it was being written, and left it empty -- with it the drones' tracks, so a drone
+    # pressed against a building could not be traced. One Ctrl+C stops the flight; the record is always kept.
+    import signal
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    print("writing the record (Ctrl+C is ignored until it is written) ...", flush=True)
     # The raw record first (2026-11-29): the first live model flight to reach its end lost it to a bug in the
     # summary below (a KeyError), keeping only the progress file. Rewritten in full at the end.
     with open(stem + ".jsonl", "w", encoding="utf-8", newline="\n") as handle:

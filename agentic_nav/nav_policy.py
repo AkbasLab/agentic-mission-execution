@@ -393,8 +393,11 @@ def refusal_note(core: Any, tool: str | None, params: dict[str, Any], problems: 
     ways = core.clear_ways(belief, target)
     name = "home" if target == HOME else target
     if not ways:
+        pursued = sorted(core.pursuit.active()) if getattr(core, "pursuit", None) is not None else []
         return (f"Nothing to {name} is clear when your next answer is acted on, at any speed or height: "
-                "hold a few seconds, or choose another place.")
+                "hold a few seconds, or choose another place"
+                + (f", or a pursued vehicle (follow {pursued[0]}; \"routes\": \"to_pursued_vehicles\")."
+                   if pursued else "."))
     parts = []
     for speed, hs in ways.items():
         words = ["the usual heights" if h == "usual" else f"the {h:g} m layer (altitude_m {h:g})" for h in hs]
@@ -786,9 +789,12 @@ def build_context(core: NavCore, belief: BeliefState, events: tuple[Event, ...],
         context = search_view(core, context, belief)
     if getattr(core, "pursuit", None) is not None:  # live command: the vehicles Command named (2026-12-11)
         view = core.pursuit.view(core.team.drone if core.team is not None else me.vehicle_id, (me.x, me.y),
-                                 me.updated_at)
+                                 me.updated_at, core.mission.speeds_mps)
         if view is not None:
             context["pursuit"] = view
+            rows = core.pursuit_routes(belief)
+            if rows and "routes" in context:
+                context["routes"]["to_pursued_vehicles"] = rows
         if core.following is not None:
             f = core.following
             context["you"]["following"] = {"target": f["target"], "side": f["side"], "distance_m": f["distance_m"],
