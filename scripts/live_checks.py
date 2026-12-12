@@ -293,8 +293,11 @@ def check(path: str, window_s: float = 25.0) -> int:
             command = (x.get("decision") or {}).get("command") or {}
             wps = [(w["x"], w["y"], w["altitude_m"]) for w in command.get("waypoints", [])]
             if x["action"].startswith("aborted") and wps:
-                here = tuple(x["belief"]["self"]["position"])
-                t = x["at"] - offset
+                # The new leg starts when the model's answer comes (decided_at), 10-15 s after the ask in a model
+                # flight; the drone flies its old leg till then, by right. Measured from there, from where it is.
+                dec = min(each["decisions"]["log"], key=lambda y: abs(y.get("at", 0.0) - x["at"]))
+                t = (dec.get("decided_at") or x["at"]) - offset
+                here = tuple(min(track, key=lambda s: abs(s[0] - t))[1:4])
                 # Up to the drone's next leg, which flies somewhere else by right.
                 nxt = min((a for a in starts if a > x["at"] + 0.01), default=math.inf) - offset
                 after = [s for s in track if t <= s[0] <= min(t + window_s, nxt)]
@@ -306,6 +309,7 @@ def check(path: str, window_s: float = 25.0) -> int:
                 bad = off > PASS_M
                 failed += bad
                 rows.append({"drone": drone, "at_s": round(t, 1), "action": x["action"],
+                             "answer_after_s": round(t - (x["at"] - offset), 1),
                              "watched_s": round(min(window_s, nxt - t), 1),
                              "off_new_leg_m": round(off, 1), "nearest_old_waypoint_m": round(near_old, 1),
                              "passed": not bad})

@@ -835,6 +835,9 @@ def digest(messages: list[dict[str, str]]) -> str:
     return hashlib.sha256(json.dumps(messages, sort_keys=True).encode("utf-8")).hexdigest()[:16]
 
 
+LIVE_WAIT_TICK_S = 0.25           # live: how often a drone waiting for its answer reads its sensors
+
+
 class _Background:
     """One ask, made on its own thread: `result` waits for it, and raises what it raised."""
 
@@ -848,6 +851,9 @@ class _Background:
             self._out["reply"] = ask(request)
         except BaseException as exc:          # handed to whoever waits for it
             self._out["error"] = exc
+
+    def done(self) -> bool:
+        return not self._thread.is_alive()
 
     def result(self) -> str:
         self._thread.join()
@@ -1139,6 +1145,14 @@ class NavPolicy:
             return self.ask(request)
         job = _Background(self.ask, request)
         self._pause(self.think_s, belief)
+        if getattr(self, "live_wait", False):
+            # LIVE (2026-12-11): the world does not wait for the model. Until the answer comes the drone's tick goes
+            # on -- its sensors read, teammates heard, heartbeats sent -- so its answer is checked and its route
+            # planned from where it is THEN. Before, only think_s was ticked: in the live command takes of 12-11 an
+            # answer 13-15 s late, asked while a leg flew, was planned from where the drone had been, and flown
+            # from 70 m on, into a building. Off on the mock, whose clock stands still for the model by design.
+            while not job.done():
+                self._pause(LIVE_WAIT_TICK_S, belief)
         return job.result()
 
     def _asked_with_lookups(self, request: dict[str, Any], belief: BeliefState) -> str:

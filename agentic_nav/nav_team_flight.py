@@ -955,6 +955,8 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
             cores[d].traffic_wait_s = g.TRAFFIC_WAITS * guardian.limits.hold_s   # the rule keeps them too (v18)
             if policy == "llm" and think_s > 0:
                 choosers[d].wait = thinking_wait(agent, clock)
+                choosers[d].live_wait = True        # its answer checked against the drone as it is then (12-11)
+                cores[d].brake_first = True         # a leg replaced in flight planned from where it will stop
             out[d].update(agent=agent, guardian=guardian)
             barrier.wait()                        # every agent built before any starts
             if delays[d] > 0:

@@ -152,6 +152,20 @@ def _number(v: Any) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
+BRAKE_MPS2 = 3.5          # live: a drone's braking, measured (P1, 12-11: 3.5 m from 5 m/s)
+BRAKE_FROM_MPS = 2.0      # slower than this, a drone stops where it is near enough
+
+
+class _At:
+    """A drone's state with its position moved (where it will have stopped): everything else as it is."""
+
+    def __init__(self, me: Any, point: tuple[float, float, float]) -> None:
+        self._me, self.x, self.y = me, point[0], point[1]
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._me, name)
+
+
 class NavCore:
     def __init__(self, nav: Any, mission: NavMission, places: dict[str, Place]) -> None:
         missing = [t for t in mission.targets if t not in places]
@@ -565,6 +579,35 @@ class NavCore:
         return label, (x, y, float(altitude)), []
 
     def _route(self, me: Any, goal: tuple[float, float, float], speed: float) -> list[tuple[float, float, float]]:
+        brake = self._brake_point(me, speed)
+        if brake is None:
+            return self._route_from(me, goal, speed)
+        # LIVE, a leg replaced in flight (2026-12-11): planned from where the drone will have stopped, reached
+        # straight ahead first. The live P2 with the model: answers 10-15 s late, the drones at 8 m/s swung 8-12 m
+        # wide of a new leg planned from where they were, the planner's clearance 2 m.
+        c = self.nav.cfg
+        here = (me.x, me.y, min(c.ceiling_altitude_m, max(c.floor_altitude_m, me.altitude_m)))
+        rest = self._route_from(_At(me, brake), goal, speed)
+        return [here, brake] + list(rest[1:])
+
+    def _brake_point(self, me: Any, speed: float) -> tuple[float, float, float] | None:
+        """Live only (`brake_first`): where a drone moving faster than BRAKE_FROM_MPS will have stopped, along its
+        way, if that stretch is clear; else None, and the route is planned from where it is."""
+        v = getattr(me, "velocity", None)
+        if not getattr(self, "brake_first", False) or not getattr(me, "airborne", False) or not v:
+            return None
+        s = math.hypot(v[0], v[1])
+        if s < BRAKE_FROM_MPS:
+            return None
+        c = self.nav.cfg
+        alt = min(c.ceiling_altitude_m, max(c.floor_altitude_m, me.altitude_m))
+        d = s * s / (2.0 * BRAKE_MPS2)
+        point = (round(me.x + v[0] / s * d, 1), round(me.y + v[1] / s * d, 1), alt)
+        if self.nav.problems([(me.x, me.y, alt), point], speed):
+            return None
+        return point
+
+    def _route_from(self, me: Any, goal: tuple[float, float, float], speed: float) -> list[tuple[float, float, float]]:
         c = self.nav.cfg
         home = getattr(me, "home", None)
         if getattr(me, "airborne", False) and home is not None and (goal[0], goal[1]) == (home[0], home[1]) \

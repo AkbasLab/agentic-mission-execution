@@ -267,6 +267,21 @@ class BookTests(ta.Town):
         self.assertEqual(sorted(rows[f"{qid} now"]["at_speed_mps"]), ["3", "5", "8"])
         self.assertEqual(core.pursuit_routes(self.belief(airborne=False, alt=0.0)), {})
 
+    def test_live_a_leg_replaced_in_flight_starts_where_the_drone_will_have_stopped(self):
+        core = NavCore(self.nav, COMMAND_PATROL, self.places)
+        me = self.belief(x=50.0, y=0.0).self_
+        me.velocity = (8.0, 0.0, 0.0)                                    # 8 m/s along +x
+        goal = (self.places["P05"].x, self.places["P05"].y + 60.0, 28.0)
+        plain = core._route(me, goal, 8.0)
+        self.assertEqual(plain[0][:2], (50.0, 0.0))                       # off: as every run before
+        core.brake_first = True
+        braked = core._route(me, goal, 8.0)
+        self.assertEqual(braked[0][:2], (50.0, 0.0))
+        self.assertAlmostEqual(braked[1][0], 50.0 + 64.0 / 7.0, places=1)  # v^2 / (2 * 3.5) m on
+        self.assertEqual(braked[1][1], 0.0)
+        me.velocity = (1.0, 0.0, 0.0)                                    # slow: from where it is
+        self.assertEqual(core._route(me, goal, 8.0)[1:], plain[1:])
+
     def test_a_follow_flies_to_the_vehicles_side_and_is_aimed_again_as_it_moves(self):
         core = NavCore(self.nav, COMMAND_PATROL, self.places)
         core.join_pursuit(self.pursuit)
@@ -410,3 +425,32 @@ class CommandFlightTests(ta.Town):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LiveWaitTests(unittest.TestCase):
+    """Live, a slow answer is checked against the drone as it is when the answer comes (2026-12-11, take 2)."""
+
+    def asked(self, live_wait):
+        import time as _time
+        from agentic_nav.nav_policy import NavPolicy
+        policy = NavPolicy.__new__(NavPolicy)
+        waited = []
+
+        def ask(request):
+            _time.sleep(0.6)                      # a slow answer: longer than think_s
+            return "reply"
+        policy.ask, policy.think_s, policy._thought = ask, 0.05, 0.0
+        policy.wait = lambda s: (waited.append(s), _time.sleep(s))
+        policy.core = SimpleNamespace(note=lambda belief, events: None)
+        if live_wait:
+            policy.live_wait = True
+        self.assertEqual(policy._asked({"messages": []}, SimpleNamespace()), "reply")
+        return waited
+
+    def test_live_the_drone_is_read_until_the_answer_comes(self):
+        waited = self.asked(True)
+        self.assertGreater(sum(waited), 0.5)         # think_s, then ticks until the answer
+        self.assertGreater(len(waited), 2)
+
+    def test_on_the_mock_only_think_s_is_paid(self):
+        self.assertEqual(self.asked(False), [0.05])

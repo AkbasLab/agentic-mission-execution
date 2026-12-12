@@ -224,8 +224,32 @@ until the drone's next leg, and the nearest it came to the stopped leg's waypoin
 **What they show.** Stopping a leg works in CarlaAir, alone and in a full team flight with the agent, the guardian,
 Command's orders and a busy town. The fault comes only in the model's flights, and only on the legs that sat still
 after starting: 10-14 s in take 2 (Drone1 13.4 s, Drone2 10.3 s), never more than 3 s in the probes (median 0.2 s).
-10-14 s is one model answer. Why a leg can wait that long in a model flight is **open**, and needs the servers to
+10-14 s is one model answer. Why a leg can wait that long in a model flight was open, and needed the servers to
 find.
+
+### The cause, and two fixes (22:00-23:00)
+
+**The cause.** When a drone asks the model, the navigator refreshed what the drone knows of itself only during the
+short think time (0.5 s), then waited 10-15 s for the answer without looking again. The new leg was planned and
+checked from where the drone had been when it asked, and on live flights the drone keeps flying in that time. Before
+the command console this never mattered: a drone asked only when it had stopped at a waypoint. An order that cuts a
+leg makes it ask while flying, 40-75 m from where it ends up. Neither the mock (its clock waits for the answer) nor
+the rule team (it answers at once) can show it; the trace stamps a leg as started when it was asked, which is why
+the legs seemed to sit still for one answer's time.
+
+**Fix 1, `live_wait`.** On live flights the navigator keeps the drone's sensors ticking every 0.25 s while it waits,
+so the answer is planned and checked from where the drone is when it arrives. A test fails on the old code.
+
+**Model P2 (22:22, `probe-p2-model`)**, the model team with the fix, an order every 20 s, 30 background cars: no drone
+contact (Car1 touched a background car); the drones moved 38-74 m while the model thought; the worst stray from a new
+leg fell from 71 m (take 2) to 12 m. Four of nine stops still went 8-12 m off, all at 8 m/s on sharp turns: at the
+3.5 m/s² measured in P1 a drone needs about 9 m to stop, so it swings wide first.
+
+**Fix 2, `brake_first`.** On live flights, a leg that replaces a stopped one while the drone moves faster than 2 m/s
+starts at the point where the drone will have stopped (its braking distance v²/7 straight ahead), and only if that
+stretch is clear of the map and the team; the rest is planned from there. `P2-check` now measures from the moment the
+answer arrived. Tested on the mock (26 pursuit tests); **not yet confirmed live**: the next step is the same model
+P2 again, then the demo take.
 
 ### The design that follows
 
