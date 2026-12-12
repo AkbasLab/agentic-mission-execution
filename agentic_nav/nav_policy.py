@@ -85,7 +85,10 @@ WHICH NEWS (`ahead_news`, 2026-12-12). "any" (the rule since 11-22): any word
 or order heard since the ask sets the answer aside. Live, 7 of 15 were set
 aside for teammates' words, every one "DroneN is going to Pxx" about another
 place. "place": every order still sets it aside; a word does only if it names
-the place the answer chose, or names no place at all. Live, "place" used
+the place the answer chose, or names no place at all. "recheck": every order
+still sets it aside; if words came, the model is shown its early answer and
+the words and answers again (the same answer keeps it), so which words bear
+on it is the model's to judge. Live, "place" used
 29 of 32 and 27 of 34 early answers against 11 of 26 for "any"; from 12-12
 `scripts/nav_team.py` defaults to "place" (the class still defaults to "any",
 so records and mock runs from before read the same).
@@ -1388,10 +1391,7 @@ class NavPolicy:
         core = self.core
         if len(core.orders) != a["orders_n"]:
             return "news came before it arrived: an order"
-        before = {json.dumps(w, sort_keys=True, default=str) for w in a["heard"]}
-        for w in core.heard:
-            if json.dumps(w, sort_keys=True, default=str) in before:
-                continue
+        for w in self._new_words(a):
             text = str(w.get("text", "")) if isinstance(w, dict) else str(w)
             named = set(PLACE_WORD.findall(text))
             if not named:
@@ -1399,6 +1399,42 @@ class NavPolicy:
             if chose is not None and chose in named:
                 return f"a word came about {chose}, the place it chose: {text[:80]!r}"
         return None
+
+    def _new_words(self, a: dict[str, Any]) -> list[Any]:
+        """The teammates' words heard since the answer was asked ahead, oldest first."""
+        before = {json.dumps(w, sort_keys=True, default=str) for w in a["heard"]}
+        return [w for w in self.core.heard if json.dumps(w, sort_keys=True, default=str) not in before]
+
+    def _recheck(self, a: dict[str, Any], reply: str, words: list[Any],
+                 belief: BeliefState) -> tuple[str | None, dict[str, Any]]:
+        """With `ahead_news` "recheck" (2026-12-12): the model shown its own early answer and the words heard since,
+        and asked whether it stands. It answers again in the same form: the same answer to keep it, another to
+        change it. Which words bear on it is the model's to judge, not a rule's. Returns the reply (None if there
+        was none) and what is kept in the record."""
+        lines = []
+        for w in words:
+            if isinstance(w, dict):
+                lines.append(f"- {w.get('from', '?')}: {str(w.get('text', ''))!r}")
+            else:
+                lines.append(f"- {w!r}")
+        note = ("You have now arrived. You gave that answer while still flying here; since then you heard:\n"
+                + "\n".join(lines) + "\nIf your answer still stands, give it again unchanged. If what you heard "
+                "changes it, give a new one. One JSON object, choosing from \"tools_now\".")
+        messages = a["messages"] + [{"role": "assistant", "content": str(reply)}, {"role": "user", "content": note}]
+        request = {"messages": messages, "schema": a["request"].get("schema"), "meta": dict(a["request"]["meta"])}
+        started = self._clock()
+        record: dict[str, Any] = {"words": [w.get("text") if isinstance(w, dict) else w for w in words],
+                                  "first_reply": reply}
+        try:
+            raw = self._asked(request, belief)
+        except Exception as exc:
+            record.update(latency_s=round(self._clock() - started, 3), why=f"no reply to the recheck: {exc!r}")
+            return None, record
+        record["latency_s"] = round(self._clock() - started, 3)
+        if isinstance(request["meta"].get("tokens"), int):
+            record["tokens"] = request["meta"]["tokens"]
+        record["messages"] = messages
+        return raw, record
 
     def _arrived(self, belief: BeliefState, events: tuple[Event, ...]) -> dict[str, Any] | None:
         """The answer asked ahead, if it is for what has come about, after what is left of its thinking time;
@@ -1436,6 +1472,24 @@ class NavPolicy:
             a["context"].get("bid_times_s") if _bid_due(core, a["context"]) else None)
         if why is None and not problems and getattr(self, "ahead_news", "any") == "place":
             why = self._news_for(a, params.get("target") if tool == "go_to" else None)
+        recheck = None
+        if why is None and not problems and getattr(self, "ahead_news", "any") == "recheck":
+            if len(core.orders) != a["orders_n"]:          # orders: command and control first, never rechecked
+                why = "news came before it arrived: an order"
+            elif self._new_words(a):
+                first = (tool, params)
+                again, recheck = self._recheck(a, reply, self._new_words(a), belief)
+                if again is None:
+                    why = recheck["why"]
+                else:
+                    reply = again
+                    tool, params, problems = parse_reply(
+                        reply, core.tools, self.team, getattr(core, "agree", False), _claims_layer(core),
+                        _bids_anytime(core), _bid_due(core, a["context"]),
+                        a["context"].get("bid_times_s") if _bid_due(core, a["context"]) else None)
+                    recheck["kept"] = not problems and (tool, params) == first
+                    if not problems and len(core.orders) != a["orders_n"]:
+                        why = "news came while the recheck was awaited: an order"
         if why is None and not problems:
             chose = params.get("target") if tool == "go_to" else None
             holder = core.claimed().get(chose) if isinstance(chose, str) else None
@@ -1449,12 +1503,20 @@ class NavPolicy:
         tokens = [meta_in["tokens"]] if isinstance(meta_in.get("tokens"), int) else []
         meta = {"asked_at": round(a["asked_at"], 3), "for_arrival_at": round(a["arrive_at"], 3),
                 "target": a["target"]}
+        messages = a["messages"]
+        if recheck is not None:
+            messages = recheck.pop("messages", messages)
+            tokens += [recheck["tokens"]] if isinstance(recheck.get("tokens"), int) else []
+            meta["recheck"] = {k: v for k, v in recheck.items() if k != "tokens"}
         if why is None:
-            return {"context": a["context"], "messages": a["messages"], "reply": reply, "latency_s": latency,
+            return {"context": a["context"], "messages": messages, "reply": reply, "latency_s": latency,
                     "tokens": tokens, "tool": tool, "params": params, "meta": meta}
+        replies = [] if reply is None else [reply]
+        if recheck is not None and recheck.get("first_reply") not in (None, reply):
+            replies = [recheck["first_reply"]] + replies
         entry = {"at": round(me.updated_at, 3), "kind": "ahead_unused", "why": why, **meta, "context": a["context"],
-                 "prompt_digest": digest(a["messages"]), "replies": [] if reply is None else [reply],
-                 "latency_s": [latency]}
+                 "prompt_digest": digest(messages), "replies": replies,
+                 "latency_s": [latency] + ([recheck["latency_s"]] if recheck and "latency_s" in recheck else [])}
         if tokens:
             entry["tokens"] = sum(tokens)
         self.log.append(entry)

@@ -282,6 +282,11 @@ flown: no kept answer sent a drone where the other drone was going, under either
 answers chose a place Car1 had named, every one in a word 15-126 s before the ask, which the model saw (fresh answers do
 the same, 1 of 11; Car1 names a place once and does not say when it has been). No word after an ask was missed.
 
+**A third rule, `--ahead-news recheck`** (built 12-12, not yet flown live). Both rules above are code judging
+which words matter. With `recheck`, an order still sets the answer aside, but if a teammate's word came since the
+ask, the model is shown its own early answer and the words, and answers again: the same answer keeps it, another
+changes it. The run report counts how often it kept or changed its answer, and how long each recheck took.
+
 **Orders and ask-ahead together** (`probe-p2-ahead` 1-6, `place`, an order every 20 s, 300 s each): 45 of 46 stops
 within 5 m, no drone contact. The one failure (21 m) led to a timing fault in the RECORD, not the flight: live, a
 decision's `decided_at` added the 0.25 s waits at face value, but each live wait also reads the sensors and runs

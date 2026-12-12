@@ -232,6 +232,23 @@ class AheadTests(TeamTown):
             self.assertEqual([x["kind"] for x in asked(again, d)], [x["kind"] for x in asked(self.ahead, d)])
         self.assertEqual(again.visits, self.ahead.visits)
 
+    def test_recheck_words_go_to_the_model_with_its_answer_and_a_whole_team_flies(self):
+        # `ahead_news` "recheck" (2026-12-12): a word since the ask is not a reason to set the answer aside; the
+        # model is shown it with its early answer and answers again
+        run = fly_nav_team_on_mock(self.nav, self.patrol, 2, "llm", talking, places=self.places, think_s=THINK_S,
+                                   ahead_s=2 * THINK_S, ahead_news="recheck")
+        self.assertTrue(run.met, run.why)
+        log = [x for d in run.drones for x in asked(run, d)]
+        rechecked = [x for x in log if "recheck" in (x.get("ahead") or {})]
+        self.assertTrue(rechecked)
+        for x in rechecked:
+            r = x["ahead"]["recheck"]
+            self.assertTrue(r["words"])
+            self.assertIn("kept", r)
+            self.assertEqual(len(x["replies"]), 1)
+        unused = [x for x in log if x["kind"] == "ahead_unused"]
+        self.assertFalse(any("a word" in x["why"] for x in unused))
+
     def test_an_answer_is_set_aside_when_news_came_and_the_model_asked_again(self):
         run = fly_nav_team_on_mock(self.nav, self.patrol, 2, "llm", talking, places=self.places, think_s=THINK_S,
                                    ahead_s=2 * THINK_S)

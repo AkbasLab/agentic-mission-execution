@@ -8,6 +8,7 @@ first is unchanged: a word or an order since the ask sets the answer aside.
 """
 from __future__ import annotations
 
+import json
 import time
 import unittest
 from types import SimpleNamespace
@@ -154,6 +155,98 @@ class AheadNewsTests(ArrivedLiveTests):
         policy, used = self.arrive(True, 0.0, news_after=True, rule="place")
         self.assertIsNone(used)
         self.assertIn("order", policy.log[-1]["why"])
+
+
+class RecheckTests(unittest.TestCase):
+    """`ahead_news` "recheck" (2026-12-12): words since the ask go to the model with its early answer; it decides."""
+
+    def arrive(self, second, word="Drone2 is going to P07", order=False, second_s=0.0):
+        policy = _policy(True)
+        policy.ahead_news = "recheck"
+        core = SimpleNamespace(_at="P05", last={"result": "succeeded"}, heard=[], orders=[], tools=(),
+                               claimed=lambda: {}, check=lambda tool, params, belief: [],
+                               note=lambda belief, events: None)
+        policy.core = core
+        asked = []
+
+        def ask(request):
+            asked.append(request)
+            if len(asked) == 1:
+                return '{"selected_tool": "go_to", "parameters": {"target": "P07"}}'
+            time.sleep(second_s)
+            return second
+
+        def parse(reply, *a, **k):
+            d = json.loads(reply)
+            if d.get("selected_tool") is None:
+                return None, {}, ["no tool"]
+            return d["selected_tool"], d["parameters"], []
+        policy.ask = ask
+        policy._ahead = {"job": _Background(ask, {"messages": []}), "request": {"meta": {}, "schema": {"s": 1}},
+                         "context": {}, "messages": [{"role": "user", "content": "context"}], "target": "P05",
+                         "asked_at": 0.0, "arrive_at": 10.0, "started": time.monotonic(), "news": policy._news(),
+                         "claimed": {}, "heard": list(core.heard), "orders_n": len(core.orders)}
+        if order:
+            core.orders.append("Command: return home")
+        if word is not None:
+            core.heard.append({"at": 5.0, "from": "Drone2", "to": "team", "text": word})
+        me = SimpleNamespace(updated_at=10.0)
+        with mock.patch.object(nav_policy, "parse_reply", parse):
+            used = policy._arrived(SimpleNamespace(self_=me), ())
+        return policy, used, asked
+
+    KEEP = '{"selected_tool": "go_to", "parameters": {"target": "P07"}}'
+    CHANGE = '{"selected_tool": "go_to", "parameters": {"target": "P10"}}'
+
+    def test_no_word_no_recheck(self):
+        _, used, asked = self.arrive(self.KEEP, word=None)
+        self.assertEqual(len(asked), 1)
+        self.assertNotIn("recheck", used["meta"])
+
+    def test_the_model_sees_its_answer_and_the_word(self):
+        _, used, asked = self.arrive(self.KEEP)
+        self.assertEqual(len(asked), 2)
+        msgs = asked[1]["messages"]
+        self.assertEqual(msgs[0], {"role": "user", "content": "context"})
+        self.assertEqual(msgs[1]["role"], "assistant")
+        self.assertIn("P07", msgs[1]["content"])
+        self.assertIn("Drone2 is going to P07", msgs[2]["content"])
+        self.assertEqual(asked[1]["schema"], {"s": 1})
+
+    def test_kept(self):
+        _, used, _ = self.arrive(self.KEEP)
+        self.assertEqual(used["params"], {"target": "P07"})
+        self.assertTrue(used["meta"]["recheck"]["kept"])
+        self.assertEqual(used["meta"]["recheck"]["words"], ["Drone2 is going to P07"])
+
+    def test_changed_is_flown(self):
+        _, used, _ = self.arrive(self.CHANGE)
+        self.assertEqual(used["params"], {"target": "P10"})
+        self.assertFalse(used["meta"]["recheck"]["kept"])
+        self.assertEqual(used["reply"], self.CHANGE)
+        self.assertEqual(len(used["messages"]), 3)
+
+    def test_a_word_naming_no_place_is_rechecked_not_dropped(self):
+        _, used, asked = self.arrive(self.KEEP, word="watch the north side")
+        self.assertIsNotNone(used)
+        self.assertEqual(len(asked), 2)
+
+    def test_an_order_is_never_rechecked(self):
+        policy, used, asked = self.arrive(self.KEEP, order=True)
+        self.assertIsNone(used)
+        self.assertEqual(len(asked), 1)
+        self.assertIn("order", policy.log[-1]["why"])
+
+    def test_an_unusable_recheck_sets_it_aside_with_both_replies(self):
+        policy, used, _ = self.arrive('{"selected_tool": null, "parameters": {}}')
+        self.assertIsNone(used)
+        self.assertEqual(len(policy.log[-1]["replies"]), 2)
+        self.assertEqual(len(policy.log[-1]["latency_s"]), 2)
+
+    def test_live_the_recheck_wait_is_counted(self):
+        policy, used, _ = self.arrive(self.KEEP, second_s=0.4)
+        self.assertGreater(policy._thought, 0.35)
+        self.assertGreater(used["meta"]["recheck"]["latency_s"], 0.35)
 
 
 if __name__ == "__main__":

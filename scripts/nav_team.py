@@ -271,6 +271,15 @@ def summary(run, places, started_wall: str, nav, model: str = "") -> list[str]:
                       f"times; the answer used on arriving {len(ahead)} times, set aside {len(unused)}"
                       + (" (" + "; ".join(f"{k}: {n}" for k, n in sorted(why.items(), key=lambda r: -r[1])) + ")"
                          if why else "") + "."]
+            rechecked = [x["ahead"]["recheck"] for x in ahead if "recheck" in x["ahead"]]
+            rechecked += [x["recheck"] for x in unused if "recheck" in x]
+            if rechecked:                       # --ahead-news recheck (2026-12-12): words shown to the model on arriving
+                kept = sum(1 for r in rechecked if r.get("kept"))
+                took = sorted(r["latency_s"] for r in rechecked if "latency_s" in r)
+                lines += [f"Rechecked on arriving, for words heard since the ask (`--ahead-news recheck`): "
+                          f"{len(rechecked)} times; the model kept its answer {kept} times, changed it "
+                          f"{len(rechecked) - kept}" + (f"; each recheck took {took[len(took) // 2]:.1f} s (median), "
+                                                        f"{took[-1]:.1f} s at most" if took else "") + "."]
     if model:
         tokens = [x.get("tokens", 0) for e in run.each.values() for x in e["decisions"]["log"]]
         lines += ["", f"The model was asked {t['asks']} times: {t['total_s']:.1f} s in all, median {t['median_s']:.2f} s, "
@@ -393,10 +402,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--bid-from-table", action="store_true",
                         help="with --bid-arrival and --speed-table: each bid must be one of the drone's own route "
                         "times to that place, in seconds, at a speed it chooses (2026-11-28)")
-    parser.add_argument("--ahead-news", choices=("any", "place"), default="place",
+    parser.add_argument("--ahead-news", choices=("any", "place", "recheck"), default="place",
                         help="with --ahead-s, which news since an ask ahead sets its answer aside: 'place' (the default "
                         "since 12-12): every order, and a word only if it names the place the answer chose or names no "
-                        "place; or 'any' word or order (the rule from 11-22 to 12-12)")
+                        "place; 'any' word or order (the rule from 11-22 to 12-12); or 'recheck': every order, and for words the "
+                        "model is shown its early answer and the words and answers again (2026-12-12)")
     parser.add_argument("--book-flown-only", action="store_true",
                         help="only a route that will be flown stays reserved on the team's board: the rule's fallback "
                         "is worked out quietly, and a step that flies nothing drops any reservation (2026-11-28)")
