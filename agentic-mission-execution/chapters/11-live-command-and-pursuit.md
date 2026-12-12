@@ -265,7 +265,7 @@ their route time, and the mock's rule (arrive within 2 s of it) would throw almo
 it is where the answer was asked for; an answer still being thought on arriving is awaited with the drone's sensors
 read. An order or a word since the ask sets the answer aside (command and control first). An option,
 `--ahead-news place`, keeps every order but lets a teammate's word set the answer aside only if it names the place
-the answer chose, or names no place; the default stays `any`. The choice between them is the user's.
+the answer chose, or names no place. After the runs below, `place` is the default of `scripts/nav_team.py`.
 
 | Run (2 drones + Car1, 600 s, no orders) | Asked ahead | Used | Set aside | Hover after the opening (Drone1, Drone2) | Visits |
 |---|---|---|---|---|---|
@@ -276,6 +276,11 @@ the answer chose, or names no place; the default stays `any`. The choice between
 
 A used answer means no hover at all; a fresh one costs 8-9 s. No drone contact in any run; Car1 touched background
 cars in most (the traffic issue).
+
+**Were kept answers worse?** From the same four logs, the teammate's latest word at the moment each choice was
+flown: no kept answer sent a drone where the other drone was going, under either rule. Under `place`, 7 of 56 kept
+answers chose a place Car1 had named, every one in a word 15-126 s before the ask, which the model saw (fresh answers do
+the same, 1 of 11; Car1 names a place once and does not say when it has been). No word after an ask was missed.
 
 **Orders and ask-ahead together** (`probe-p2-ahead` 1-6, `place`, an order every 20 s, 300 s each): 45 of 46 stops
 within 5 m, no drone contact. The one failure (21 m) led to a timing fault in the RECORD, not the flight: live, a

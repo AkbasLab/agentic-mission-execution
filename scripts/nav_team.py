@@ -393,10 +393,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--bid-from-table", action="store_true",
                         help="with --bid-arrival and --speed-table: each bid must be one of the drone's own route "
                         "times to that place, in seconds, at a speed it chooses (2026-11-28)")
-    parser.add_argument("--ahead-news", choices=("any", "place"), default="any",
-                        help="with --ahead-s, which news since an ask ahead sets its answer aside: 'any' word or order "
-                        "(the rule since 11-22), or 'place': every order, and a word only if it names the place the "
-                        "answer chose or names no place (2026-12-12)")
+    parser.add_argument("--ahead-news", choices=("any", "place"), default="place",
+                        help="with --ahead-s, which news since an ask ahead sets its answer aside: 'place' (the default "
+                        "since 12-12): every order, and a word only if it names the place the answer chose or names no "
+                        "place; or 'any' word or order (the rule from 11-22 to 12-12)")
     parser.add_argument("--book-flown-only", action="store_true",
                         help="only a route that will be flown stays reserved on the team's board: the rule's fallback "
                         "is worked out quietly, and a step that flies nothing drops any reservation (2026-11-28)")

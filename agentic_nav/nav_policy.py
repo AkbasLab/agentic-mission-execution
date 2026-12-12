@@ -85,7 +85,10 @@ WHICH NEWS (`ahead_news`, 2026-12-12). "any" (the rule since 11-22): any word
 or order heard since the ask sets the answer aside. Live, 7 of 15 were set
 aside for teammates' words, every one "DroneN is going to Pxx" about another
 place. "place": every order still sets it aside; a word does only if it names
-the place the answer chose, or names no place at all.
+the place the answer chose, or names no place at all. Live, "place" used
+29 of 32 and 27 of 34 early answers against 11 of 26 for "any"; from 12-12
+`scripts/nav_team.py` defaults to "place" (the class still defaults to "any",
+so records and mock runs from before read the same).
 
 THE REPLY, one JSON object, read strictly:
 
