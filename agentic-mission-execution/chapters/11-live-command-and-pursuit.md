@@ -324,8 +324,9 @@ fixed, and flown again. Every fix gives the model a fact or keeps a move safe; t
 
 Clean takes (no contact by any vehicle, every order carried out, both drones landed): pursuit-7, -11, -12, -14 and
 -17. In pursuit-14 the escort held Drone1 on the left and Drone2 on the right, both at 12 m/s, for 240 s, sides the
-drones settled between themselves. Not yet three clean takes in a row. Still open: after landing the drones take off
-again (only charge and take_off are offered on the pad while patrol time is left); a bus hits Car1 parked at its
+drones settled between themselves. Not yet three clean takes in a row. After landing the drones took off again (only charge and take_off
+were offered on the pad while patrol time was left). Decided the same night: under live command, once Command has
+given orders, a drone on its pad may also end its mission and stay down; not yet flown. Still open: a bus hits Car1 parked at its
 depot (pursuit-13, -16, -18); pursuit-16 froze for about four minutes, most likely in the simulator; pedestrians stand
 still. The reports and records: `results/nav-team-airsim-20261212-*-pursuit-*`.
 

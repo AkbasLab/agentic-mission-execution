@@ -899,6 +899,12 @@ class NavCore:
                 # patrol_over the drone on its pad may charge or take off again, and nothing else (S2b, 2026-11-19:
                 # in all sixteen runs drones landed with patrol time left and chose finish_mission, though the
                 # prompt said only once patrol_over; a mission that says "patrol for N" means N).
+                # Live command (2026-12-12, Aditya's decision): Command's orders, not the patrol's clock, say when
+                # the work is done -- after "return home and land now" the drones charged full, took off again and
+                # one ended a take in the air (pursuit-12), and Drone2's finish_mission on its pad was refused
+                # (pursuit-7). Under live command, a drone on its pad may also end its mission and stay down.
+                if self.pursuit is not None and self.orders:
+                    return ["charge", "take_off", "finish_mission"]
                 return ["charge", "take_off"]
             return ["finish_mission"]
         return (["go_to", "hold", "return_home", "land"] + ([WAIT_TOOL] if self.wait_tool else [])

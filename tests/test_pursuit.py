@@ -277,6 +277,18 @@ class BookTests(ta.Town):
         self.assertIn("right at 10 m", note)
         self.assertIsNone(refusal_note(core, "follow", follow, ["max_s must be 5 to 60"], self.belief()))
 
+    def test_under_live_command_a_landed_drone_may_end_its_mission_on_its_pad(self):
+        # 2026-12-12 (Aditya's decision, after pursuit-7 to -18): stay down after "land now"
+        from agentic_nav.nav_core import LANDED
+        core = NavCore(self.nav, COMMAND_PATROL, self.places)
+        core.stage, core.opening = LANDED, False
+        on_pad = self.belief(airborne=False)
+        self.assertNotIn("finish_mission", core.available(on_pad))      # no Command: the patrol's time holds
+        core.join_pursuit(self.pursuit)
+        self.assertNotIn("finish_mission", core.available(on_pad))      # no order heard yet
+        core.orders.append({"heard_at": 5.0, "text": "Everyone return home and land now."})
+        self.assertEqual(core.available(on_pad), ["charge", "take_off", "finish_mission"])
+
     def test_a_drone_above_the_flyable_heights_routes_out_by_going_down(self):
         # 2026-12-12 (pursuit-13): Drone1 at 39.2 m, over the planner's top height; every way home refused, 450 s
         core = NavCore(self.nav, COMMAND_PATROL, self.places)

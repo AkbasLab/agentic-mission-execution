@@ -1086,7 +1086,8 @@ class NavPolicy:
             tool, params = rule_choice
             if core.check(tool, params, belief):          # the rule's own choice cannot be used either: hold
                 tool, params = ("hold", {"duration_s": 10.0}) if belief.self_.airborne else (
-                    ("charge", {"duration_s": 10.0}) if "finish_mission" not in core.available(belief)
+                    ("charge", {"duration_s": 10.0}) if ("charge" in core.available(belief)      # ending is the
+                                                         or "finish_mission" not in core.available(belief))  # model's
                     else ("finish_mission", {"report": core.report()}))
             decision = core.execute(tool, params, belief, "rule fallback")
             self._ask_ahead(belief, starting=True)
