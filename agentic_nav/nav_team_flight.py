@@ -719,6 +719,15 @@ def fly_nav_team_on_mock(nav: Any, mission: NavMission, drones: int | list[str] 
 CARVIEW_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "runs", "live", "carview",
                             "latest.jpg")      # the dashboard's Car view reads it (scripts/top_view.py)
 LIVE_STAGGER_S = 3.0            # live, each agent begins this much after the last, besides: one climb at a time
+def depot_lane(lanes: Any, pads: dict[str, tuple[float, float]]) -> int:
+    """The lane point nearest the pads' centre at least DEPOT_CLEAR_M from every pad (2026-12-13)."""
+    centre = (sum(p[0] for p in pads.values()) / len(pads), sum(p[1] for p in pads.values()) / len(pads))
+    clear = [i for i in range(len(lanes.points))
+             if all(math.dist(lanes.points[i], p) >= DEPOT_CLEAR_M for p in pads.values())]
+    return min(clear, key=lambda i: math.dist(lanes.points[i], centre)) if clear else lanes.nearest(centre)
+
+
+DEPOT_CLEAR_M = 12.0             # a live car's depot lane: at least this far from every drone pad (2026-12-13)
 
 
 STOP_JOIN_S = 30.0          # after Ctrl+C, how long each agent's thread is given to end its step
@@ -801,8 +810,11 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
         raise ValueError("live command is for a Command mission (one with orders), not a search")
     scenario = team_scenario(nav, mission, names, truck=None if log is None else log.xy)
     pads = team_pads(names, mission.pads_at)
-    if tuple(mission.pads_at) != (0.0, 0.0):
-        raise ValueError(f"live flights are in Town10HD, from its spawn: pads_at (0, 0), not {mission.pads_at}")
+    if nav.town.name == "Town10HD" and tuple(mission.pads_at) != (0.0, 0.0):
+        # Town10HD's live flights are from its spawn. Another town's spawn has something on it (2026-12-12: 0.5 to
+        # 15.3 m tall within 2 m of (0, 0) in Town01-05), so its mission gives pads_at, and the drones are placed on
+        # them as every live drone is (v23: added at the one zero, then placed on its pad).
+        raise ValueError(f"live flights in Town10HD are from its spawn: pads_at (0, 0), not {mission.pads_at}")
     live = sorted(names)
     if not 0 <= cars <= 2:
         raise ValueError("a team has 0 to 2 cars")
@@ -812,7 +824,9 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
     lanes, depots, depot_heading = (LaneGraph(nav) if car_names else None), {}, {}
     if car_names:                              # each car's depot: the lane nearest the pads, the next 12 m behind it
         centre = (sum(p[0] for p in pads.values()) / len(pads), sum(p[1] for p in pads.values()) / len(pads))
-        first = lanes.nearest(centre)
+        # 2026-12-13 (Town03 live, its pads on a road): the car spawned under the drones on their pads. The nearest
+        # lane at least DEPOT_CLEAR_M from every pad; in Town10HD, the pads 95 m from any road, the same lane as before.
+        first = depot_lane(lanes, pads)
         h = math.radians(lanes.lanes[first]["yaw"])
         for k, c in enumerate(car_names):
             j = first if k == 0 else lanes.nearest((lanes.points[first][0] - 12.0 * k * math.cos(h),

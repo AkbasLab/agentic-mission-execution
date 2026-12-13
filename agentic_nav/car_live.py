@@ -306,6 +306,11 @@ def load_lanes(nav: Any) -> list[dict[str, Any]]:
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     path = nav.cfg.map if os.path.isabs(nav.cfg.map) else os.path.join(root, nav.cfg.map)
     lanes_path = path.replace(".map.json.gz", ".lanes.json.gz")
+    # A town's lanes not yet in maps/ (frozen): AUV_LANES_DIR names a folder that holds <Town>.lanes.json.gz
+    # (2026-12-12, the first live flights in Town01-05 before their lanes are frozen)
+    other = os.environ.get("AUV_LANES_DIR")
+    if other and not os.path.exists(lanes_path):
+        lanes_path = os.path.join(other, os.path.basename(lanes_path))
     with gzip.open(lanes_path, "rt", encoding="utf-8") as handle:
         data = json.load(handle)
     if data.get("roads") != len(nav.town.roads):

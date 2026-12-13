@@ -58,7 +58,9 @@ if REPO not in sys.path:
     sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from nav_flight import DEFAULT_MAP, DRONE, PAD, polled_contacts, prepare  # noqa: E402
+import nav_flight
+from nav_flight import DEFAULT_MAP, DRONE, polled_contacts, prepare
+PAD = nav_flight.PAD  # noqa: E402
 
 from agentic_nav.flight_metrics import Sample, from_knots, kind_of, leg_metrics, summarise  # noqa: E402
 from agentic_uav.control.contacts import is_ground  # noqa: E402
@@ -166,6 +168,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--high", type=float, default=25.0, help="the high altitude (default 25)")
     parser.add_argument("--heading", type=float, help="the line's heading from the pad, degrees (0 north, 90 east); default: chosen")
     parser.add_argument("--map", default=DEFAULT_MAP)
+    parser.add_argument("--pad", type=float, nargs=2, metavar=("X", "Y"),
+                        help="fly from this pad, not the spawn (another town's mission pads_at; 2026-12-12)")
     parser.add_argument("--check-only", action="store_true", help="choose and check the line; fly nothing")
     parser.add_argument("--out", default=DEFAULT_OUT)
     parser.add_argument("--block", metavar="LABEL")
@@ -179,6 +183,9 @@ def main(argv: list[str] | None = None) -> int:
     except (AttributeError, OSError):
         pass
 
+    global PAD
+    if args.pad:
+        PAD = (float(args.pad[0]), float(args.pad[1]))
     started_wall = time.strftime("%Y-%m-%dT%H:%M:%S")
     print("reading the static map ...", flush=True)
     nav = StaticNav(parse_static_map(load_toml(args.map), args.map))
@@ -192,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
     mission = mission_for(legs, args.low)
     far = legs[0]["to"]
     lines = [f"# Speed test — {args.sim}", "",
-             f"Run {started_wall}, `scripts/speed_test.py`. Test line from the pad along {heading:g}° to "
+             f"Run {started_wall}, `scripts/speed_test.py`. Test line from the pad at ({PAD[0]:g}, {PAD[1]:g}) along {heading:g}° to "
              f"({far[0]:.1f}, {far[1]:.1f}), {args.length:g} m, between {args.low:g} m and {args.high:g} m; clear by the "
              f"static-obstacle rule with {BEYOND_M:g} m to spare past each end. {len(legs)} legs at "
              f"{', '.join(f'{v:g}' for v in args.speeds)} m/s.", ""]
@@ -201,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
         print("checked only: nothing flown")
         return 0
 
-    scene, connect, clock, layout, world = prepare(args.sim, args.host, args.port, nav)
+    scene, connect, clock, layout, world = prepare(args.sim, args.host, args.port, nav, PAD)
     monitor = sampler = None
     if world is None:
         monitor = SeparationMonitor(connect(), [DRONE])

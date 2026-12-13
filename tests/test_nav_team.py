@@ -977,8 +977,29 @@ class LiveTeamTests(ta.Town):
                 fly_nav_team_live(self.nav, self.short, scene, connect, clock, 2, policy, ask, places=self.places,
                                   **extra)
         moved = NavMission(**{**self.short.__dict__, "pads_at": (25.0, 0.0)})
-        with self.assertRaises(ValueError):
-            fly_nav_team_live(self.nav, moved, scene, connect, clock, 2, "rule", places=self.places)
+        # Town10HD's live flights are from its spawn; another town's mission gives its pads (2026-12-12)
+        nav = self.nav
+
+        class Named:                           # the test town, named Town10HD
+            def __init__(self, real, **over):
+                self._real, self._over = real, over
+
+            def __getattr__(self, k):
+                return self._over[k] if k in self._over else getattr(self._real, k)
+        town10 = Named(nav, town=Named(nav.town, name="Town10HD"))
+        with self.assertRaises(ValueError) as caught:
+            fly_nav_team_live(town10, moved, scene, connect, clock, 2, "rule", places=self.places)
+        self.assertIn("Town10HD are from its spawn", str(caught.exception))
+
+    def test_a_live_cars_depot_is_never_on_the_drones_pads(self):
+        # 2026-12-13, Town03 live: the pads on a road, the car spawned under the drones
+        from types import SimpleNamespace
+        from agentic_nav.nav_team_flight import DEPOT_CLEAR_M, depot_lane
+        lanes = SimpleNamespace(points=[(float(x), 0.0) for x in range(-40, 41, 2)], nearest=lambda xy: 0)
+        pads = {"Drone1": (0.0, 0.0), "Drone2": (0.0, 4.0)}
+        i = depot_lane(lanes, pads)
+        self.assertGreaterEqual(min(math.dist(lanes.points[i], p) for p in pads.values()), DEPOT_CLEAR_M)
+        self.assertEqual(abs(lanes.points[i][0]), 12.0)                 # and the nearest such
 
     def test_a_stop_holds_every_drone_and_never_raises(self):
         """2026-11-29: Ctrl+C (or any end) tells every drone to hover where it is, through the adapter's client; one

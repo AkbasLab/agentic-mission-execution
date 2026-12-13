@@ -330,6 +330,33 @@ given orders, a drone on its pad may also end its mission and stay down; not yet
 depot (pursuit-13, -16, -18); pursuit-16 froze for about four minutes, most likely in the simulator; pedestrians stand
 still. The reports and records: `results/nav-team-airsim-20261212-*-pursuit-*`.
 
+## The other towns, night of 2026-12-12 to 12-13
+
+The first live flights outside Town10HD, run unattended without the model servers: in each of Town01-05, CarlaAir in
+that town, Car1's lanes exported from CARLA, a speed test at 10, 12 and 14 m/s, and a 10-minute live team (two drones,
+Car1) on the rule policy. What had to change first:
+
+- **Every other town's spawn has something on it** (within 2 m of AirSim's zero: 0.5 m tall in Town01, 2.2 m in
+  Town02 and Town05, 11.3 m in Town04, 15.3 m in Town03), so the live flight's rule "pads at the spawn" now holds
+  for Town10HD only; another town's mission gives its pads, and the drones are placed on them as every live drone is.
+- **Town03-05's study pads are on roads** (0.1-1.2 m from one): fine on the mock, which has no traffic, but live the
+  car's depot, the lane nearest the pads, put Car1 under the drones. The depot is now the nearest lane at least 12 m
+  from every pad, and live copies of those missions (`live_patrol_town03/04/05.toml`) have pads found by a search:
+  12+ m from any road, the column clear to 30 m, a clear speed-test line.
+- The speed test takes `--pad`; the live car reads lanes from `AUV_LANES_DIR` until a town's lanes are frozen.
+
+| Town | Speed test (10-14 m/s) | Drones, 10 min | Car1, 10 min |
+|---|---|---|---|
+| Town03 | measured, no contact | 4.1 km each, no contact | 2.4 km, no contact |
+| Town02 | a contact with a cube at the pad at take-off | 4.2 km each, no contact | 0.6 km, no contact |
+| Town05 | measured, no contact | 4.0 km each, no contact | a wall at 110 s |
+| Town04 | measured, no contact | no contact; Drone1 held at 40.6 m, over the 40 m ceiling, its last 290 s | a wall, two cars, the road edge |
+| Town01 | measured, no contact | Drone1 hit a house, a lamp and a tree where the map is clear; Drone2 never left its pad (its height read 2.8 m by the poll, 5.3 m by its take-off) | a pole |
+
+Open: Town01's heights (most likely the ground under its pads is not the map's one ground height), the ceiling trap
+at 8 m/s on Town04's tall buildings, and the live car in Town04 and Town05. The lanes and the new pads wait for a
+freeze (v30). Reports: `results/towns-live/`.
+
 ## How to fly it
 
 All three tabs in the `carlaAir` environment (the base Python has no `ollama`, `airsim` or `carla`):

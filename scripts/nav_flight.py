@@ -66,7 +66,7 @@ DEFAULT_MAP = os.path.join(REPO, "configs", "staticmap", "town10hd.toml")
 RESET_SETTLE_S = 2.0          # as scenario_manager.reset_world waits
 
 
-def prepare(sim: str, host: str, port: int, nav: StaticNav):
+def prepare(sim: str, host: str, port: int, nav: StaticNav, pad: tuple[float, float] = PAD):
     """The scene, a connection factory, a clock and (mock only) the world. Reset, with Drone1 and no other."""
     world = None
     if sim == "mock":
@@ -85,7 +85,10 @@ def prepare(sim: str, host: str, port: int, nav: StaticNav):
     scene.reset()
     clock.sleep(RESET_SETTLE_S)
     scene.confirm_connection()
-    layout = ensure_vehicles(scene, [DRONE], settle=clock.sleep)
+    if tuple(pad) == PAD:
+        layout = ensure_vehicles(scene, [DRONE], settle=clock.sleep)
+    else:                       # another town's pad, off its cluttered spawn (2026-12-12): placed there, as live teams are
+        layout = ensure_vehicles(scene, [DRONE], settle=clock.sleep, pads={DRONE: tuple(pad)})
     return scene, connect, clock, layout, world
 
 
