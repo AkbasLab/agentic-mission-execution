@@ -357,6 +357,34 @@ Open: Town01's heights (most likely the ground under its pads is not the map's o
 at 8 m/s on Town04's tall buildings, and the live car in Town04 and Town05. The lanes and the new pads wait for a
 freeze (v30). Reports: `results/towns-live/`.
 
+## Pursuit takes in Town03 and Town02, 2026-12-13
+
+The Town10HD demo flown in two other towns, unattended, with the model (llama3.3:70b, one server per drone on Vega):
+the same timetable, from `scripts/live_orders.py` (pursue a moving car at 60 s; "Escort the pursued vehicle..." at
+180 s; "Show of force..." at 300 s; "Everyone return home and land now." at 460 s), 900 s a take. The missions are
+`live_command_town03` and `live_command_town02`: `team_command` with each town's places and pads off the road.
+A clean take: no contact by any vehicle, every order carried out, both drones landed, Car1 back at its depot.
+
+| Town | Takes | Clean | Three in a row |
+|---|---|---|---|
+| Town03 | 1-3 | 1, 2, 3 | yes (1-3) |
+| Town02 | 1-9 | 4, 7, 8, 9 | yes (7-9) |
+
+What the Town02 takes found, each fixed before the next take:
+
+| Take | What happened | Cause | Fix |
+|---|---|---|---|
+| 1 | Car1 could not drive home | its one-way road network had gaps on curves (points 2.50-2.53 m apart, joined only up to 2.5 m): 71% of Town02 was one network | joins up to 3.0 m (`car_live.ALONG_MAX_M`); every town 99.7-100% one network |
+| 2 | Car1 waited 859 s at a corner | a pedestrian (CarlaAir's walkers stand still) on the corner's sidewalk, in the strip straight ahead but off the route | walkers count only on the car's route |
+| 1-2 | each drone "touched Cube47" | the sidewalk the pads stand on, named by its mesh | contacts with what CARLA's map calls ground (roads, sidewalks, ...) judged as ground |
+| 3 | Car1 touched a fence and a pole | the 3.0 m joins also joined crossing lanes inside junctions: a U-turn onto the kerb | a lane joins the next only if that one runs within 60 deg of it |
+| 5 | Drone2 pulled into Drone1 at its pad | Drone2 flew home along the row of pads, over Drone1 already landed; CarlaAir pulls a drone up into one passing over it | a way home over a teammate's pad comes in from the side |
+| 6 | Drone2 held in the air for 425 s | it touched the free camera (CarlaAir's SpectatorPawn) and stayed against it | **open**: moving the camera from CARLA's API has no effect in CarlaAir |
+
+Still open: in every Town02 take Drone2 brushes the free camera, which stands about 8 m from the pads, at 25 s (logged,
+not judged: the camera is a simulator artifact); in take 7 Drone2 took off again 3 s after landing; the drones
+mostly chose 5 m/s, and none chose 12. Reports: `results/towns-pursuit/`.
+
 ## How to fly it
 
 All three tabs in the `carlaAir` environment (the base Python has no `ollama`, `airsim` or `carla`):

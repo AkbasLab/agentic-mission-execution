@@ -66,6 +66,16 @@ class RadioTests(unittest.TestCase):
         self.assertEqual(mate_at(flying, 102.0), (10.0, 0.0, 10.0))          # along what it announced
         self.assertEqual(mate_at(status(7, 8, 9), 102.0), (7, 8, 9))         # or where it was
 
+    def test_a_way_home_along_the_row_crosses_the_pads_before_its_own(self):
+        # town02-pursuit-5 (2026-12-13): Drone2 home at 39 m straight over Drone1 landed on its pad; CarlaAir
+        # snapped Drone1 up into it. The pads in a row along y: (0, 0), (0, 4), (0, 8).
+        self.assertEqual(self.radio.pads["Drone3"], (0.0, 8.0))
+        along_the_row = [(0.0, -200.0, 39.0), (0.0, 8.0, 39.0), (0.0, 8.0, 5.0)]
+        self.assertEqual(self.three.pads_crossed(along_the_row), ["Drone1", "Drone2"])
+        from_the_side = [(0.0, -200.0, 39.0), (8.0, 8.0, 39.0), (0.0, 8.0, 39.0), (0.0, 8.0, 5.0)]
+        self.assertEqual(self.three.pads_crossed(from_the_side), [])
+        self.assertEqual(self.two.pads_crossed([(0.0, 4.0, 0.0), (0.0, 4.0, 20.0)]), [])      # up off its own pad
+
     def test_words_reach_who_they_are_for_and_nobody_else(self):
         self.assertEqual(self.one.say(TEAM, "  I take the east side  ", 5.0), [])
         self.assertEqual(self.one.say("Drone3", "can you cover P09?", 6.0), [])
@@ -1122,3 +1132,17 @@ class LiveTeamTests(ta.Town):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CarlaGroundTests(unittest.TestCase):
+    """What CARLA's map calls ground is judged as ground (2026-12-13): Town02's pads on the sidewalk "Cube47"."""
+
+    def test_a_drone_at_rest_on_a_sidewalk_carla_names_is_on_the_ground(self):
+        from types import SimpleNamespace
+        from agentic_nav.nav_team_flight import carla_ground
+        world = SimpleNamespace(get_environment_objects=lambda: [
+            SimpleNamespace(name="Cube47_SM_0", type="Sidewalks"), SimpleNamespace(name="Cube4_SM_0", type="Buildings")])
+        judged = carla_ground([{"drone": "Drone1", "object": "Cube47", "kind": "obstacle"},
+                               {"drone": "Drone1", "object": "Cube4", "kind": "obstacle"},
+                               {"drone": "Drone2", "object": "Cube", "kind": "obstacle"}], world)
+        self.assertEqual([c["kind"] for c in judged], ["ground", "obstacle", "obstacle"])

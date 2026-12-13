@@ -12,7 +12,7 @@ as a click on it and Pursue would; at each --order, the words. The times are sec
 decision. The flight carries each out as it does the top view's.
 
 THE PICK: a CARLA vehicle moving faster than --min-speed, not one of the team's own (role_name auv_*), 60 to 220 m
-from the drones' pads; the nearest such. If none moves yet it looks again every 5 s. What it picked is printed and
+from the drones' pads (--near, the mission's pads_at; mission frame); the nearest such. If none moves yet it looks again every 5 s. What it picked is printed and
 kept in the command file.
 """
 
@@ -35,6 +35,15 @@ from agentic_nav.pursuit import COMMAND_FILE, describe, write_command  # noqa: E
 AIRSIM_ZERO_ON_MAP = (-172.197, 183.859)       # maps/Town10HD.frame.json: mission = map less this
 
 
+def zero_on_map(frame: str | None) -> tuple[float, float]:
+    """AirSim's zero on the map, from a town's frame file (2026-12-13, for the other towns); Town10HD's without one."""
+    if not frame:
+        return AIRSIM_ZERO_ON_MAP
+    with open(frame, encoding="utf-8") as handle:
+        x, y = json.load(handle)["airsim_zero_on_map"][:2]
+    return float(x), float(y)
+
+
 def first_decision_at(block: str, timeout_s: float) -> tuple[str, float]:
     """The flight's progress file and the wall time of its first decision (its file's first line)."""
     end = time.time() + timeout_s
@@ -51,7 +60,8 @@ def first_decision_at(block: str, timeout_s: float) -> tuple[str, float]:
     raise SystemExit(f"no flight {block!r} started within {timeout_s:g} s")
 
 
-def pick(host: str, port: int, min_speed: float, near: tuple[float, float]) -> dict | None:
+def pick(host: str, port: int, min_speed: float, near: tuple[float, float],
+         zero: tuple[float, float] = AIRSIM_ZERO_ON_MAP) -> dict | None:
     import carla
     client = carla.Client(host, port)
     client.set_timeout(10.0)
@@ -65,7 +75,7 @@ def pick(host: str, port: int, min_speed: float, near: tuple[float, float]) -> d
         if speed < min_speed:
             continue
         loc = a.get_location()
-        mx, my = loc.x - AIRSIM_ZERO_ON_MAP[0], loc.y - AIRSIM_ZERO_ON_MAP[1]
+        mx, my = loc.x - zero[0], loc.y - zero[1]
         d = math.hypot(mx - near[0], my - near[1])
         if not 60.0 <= d <= 220.0:
             continue
@@ -84,7 +94,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=2000)
     parser.add_argument("--wait-start-s", type=float, default=600.0)
+    parser.add_argument("--frame", help="the town's frame file, e.g. maps/Town03.frame.json (default Town10HD's)")
+    parser.add_argument("--near", nargs=2, type=float, default=(0.0, 0.0), metavar=("X", "Y"),
+                        help="the pads (the mission's pads_at), mission frame; default (0, 0)")
     args = parser.parse_args(argv)
+    zero = zero_on_map(args.frame)
     path, t0 = first_decision_at(args.block, args.wait_start_s)
     print(f"flight {os.path.basename(path)} started at {time.strftime('%H:%M:%S', time.localtime(t0))}", flush=True)
     plan = [(args.pursue_at, "pursue", None)] + [(float(at), "order", words) for at, words in args.order]
@@ -97,7 +111,7 @@ def main(argv: list[str] | None = None) -> int:
             continue
         chosen = None
         while chosen is None:
-            chosen = pick(args.host, args.port, args.min_speed, (0.0, 0.0))
+            chosen = pick(args.host, args.port, args.min_speed, tuple(args.near), zero)
             if chosen is None:
                 print(f"[{time.time() - t0:6.0f} s] no vehicle moving 60-220 m away yet; looking again", flush=True)
                 time.sleep(5.0)

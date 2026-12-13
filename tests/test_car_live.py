@@ -201,6 +201,14 @@ class LaneGraphTests(unittest.TestCase):
                                - math.radians(g.lanes[i]["yaw"])) < 0]
         self.assertEqual(against, [])
 
+    def test_no_link_along_a_lane_joins_a_lane_running_another_way(self):
+        # town02-pursuit-3 (2026-12-13): junction lanes crossing each other were joined, and Car1 turned back onto a kerb
+        from agentic_nav.car_live import AHEAD_DEG, CHANGE_COST_M
+        g = self.graph
+        across = [(i, j) for i, es in enumerate(g.edges) for j, w in es if w < CHANGE_COST_M
+                  and math.cos(math.radians(g.lanes[j]["yaw"] - g.lanes[i]["yaw"])) < math.cos(math.radians(AHEAD_DEG))]
+        self.assertEqual(across, [])
+
     def test_every_place_reaches_every_other_keeping_to_the_lanes(self):
         import itertools
         from agentic_nav.places import make_places
@@ -215,3 +223,48 @@ class LaneGraphTests(unittest.TestCase):
         heading = math.radians(g.lanes[i]["yaw"])
         j = g.nearest(g.points[i], heading + math.pi)                    # facing the other way
         self.assertLess(math.cos(math.radians(g.lanes[j]["yaw"]) - heading), 0)
+
+
+class OtherTownLaneTests(unittest.TestCase):
+    """Town02's roads one way (2026-12-13): its curves' points 2.50-2.53 m apart, past the road graph's 2.5 m, left
+    29% of the town off the network -- in town02-pursuit-1 Car1 could not drive home. With the lanes not yet frozen
+    they are read from runs/lanes-staging; without them the test is skipped."""
+
+    def test_in_town02_every_place_and_the_depot_reach_each_other(self):
+        import itertools
+        staging = os.path.join(ROOT, "runs", "lanes-staging")
+        if not os.path.exists(os.path.join(staging, "Town02.lanes.json.gz")):
+            self.skipTest("Town02's lanes are not in runs/lanes-staging")
+        from unittest import mock
+        from agentic_nav.car_live import LaneGraph
+        from agentic_nav.places import make_places
+        from agentic_uav.control.static_nav import StaticNav, parse_static_map
+        from agentic_uav.experiments.runner import load_toml
+        path = os.path.join(ROOT, "configs", "staticmap", "town02.toml")
+        nav = StaticNav(parse_static_map(load_toml(path), path))
+        with mock.patch.dict(os.environ, {"AUV_LANES_DIR": staging}):
+            graph = LaneGraph(nav)
+        places = make_places(nav, 60.0)
+        spots = [(p.x, p.y) for _, p in sorted(places.items())] + [(0.4, -1.3)]     # the depot in town02-pursuit-1
+        for a, b in itertools.permutations(spots, 2):
+            graph.route(a, b)
+
+
+class WalkerTests(unittest.TestCase):
+    """Walkers count only in the lane the car is about to take (2026-12-13, town02-pursuit-2: 859 s held at a corner
+    by a frozen pedestrian on the corner's sidewalk, in the straight strip but off the route)."""
+
+    TURN = [(0.0, 0.0), (2.0, 0.0), (4.0, 1.0), (5.0, 3.0), (5.5, 6.0), (5.5, 15.0)]     # a left turn at once
+    CORNER = (7.0, -1.2)                                                                  # straight ahead, off the turn
+
+    def test_a_walker_on_the_corner_off_the_route_does_not_hold_the_car(self):
+        from agentic_nav.car_live import traffic_ahead
+        self.assertIsNone(traffic_ahead(CarState(0, 0, 0, 0.0), [], self.TURN, 0, [self.CORNER]))
+
+    def test_a_vehicle_there_still_does(self):
+        from agentic_nav.car_live import traffic_ahead
+        self.assertIsNotNone(traffic_ahead(CarState(0, 0, 0, 0.0), [self.CORNER], self.TURN, 0))
+
+    def test_a_walker_on_the_route_holds_the_car(self):
+        from agentic_nav.car_live import traffic_ahead
+        self.assertIsNotNone(traffic_ahead(CarState(0, 0, 0, 0.0), [], self.TURN, 0, [(5.0, 3.5)]))

@@ -729,6 +729,31 @@ def depot_lane(lanes: Any, pads: dict[str, tuple[float, float]]) -> int:
 
 DEPOT_CLEAR_M = 12.0             # a live car's depot lane: at least this far from every drone pad (2026-12-13)
 
+CARLA_GROUND = ("Roads", "Sidewalks", "Ground", "Terrain", "RoadLines")
+
+
+def carla_ground(judged: list[dict[str, Any]], world: Any) -> list[dict[str, Any]]:
+    """Contacts with what CARLA's own map calls ground (CARLA_GROUND), judged as ground (2026-12-13).
+
+    AirSim names a contact by its mesh, and contacts.is_ground() knows the ground by such names (road, sidewalk,
+    ...). Town02's pads stand on a sidewalk AirSim calls "Cube47": in town02-pursuit-1 and -2 each drone "touched"
+    it at 0 s and on landing, a drone at rest on its pad. CARLA's environment objects name it Cube47_SM_0, of type
+    Sidewalks. An object is matched by its name or its name followed by "_"."""
+    try:
+        objects = list(world.get_environment_objects())
+    except RuntimeError:
+        return judged
+    ground = [(str(o.name), str(o.type)) for o in objects if str(o.type) in CARLA_GROUND]
+    out = []
+    for c in judged:
+        if c.get("kind") == "obstacle":
+            name = str(c.get("object", ""))
+            kind = next((t for n, t in ground if name and (n == name or n.startswith(name + "_"))), None)
+            if kind is not None:
+                c = {**c, "kind": "ground", "ground_by": f"CARLA's map: {name} is {kind}"}
+        out.append(c)
+    return out
+
 
 STOP_JOIN_S = 30.0          # after Ctrl+C, how long each agent's thread is given to end its step
 
@@ -874,6 +899,9 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
         sensors[d], batteries[d] = _battery(polled_sensors(observer, scenario, d, grounds), mission)
     delays = {d: round(v + i * LIVE_STAGGER_S, 2)
               for i, (d, v) in enumerate(start_delays(names + car_names, start_seed).items())}
+    if carla_world is not None:                 # the free camera out of the drones' way (pursuit.park_camera)
+        from .pursuit import park_camera
+        park_camera(carla_world, nav, tuple(mission.pads_at))
     bodies: dict[str, LiveCarBody] = {}
     for c in car_names:                         # the cars: a real vehicle each, its own book and navigator, one radio
         h = depot_heading[c]
@@ -1058,6 +1086,8 @@ def fly_nav_team_live(nav: Any, mission: NavMission, scene: Any, connect: Callab
     paths = {d: [(k.t - start, k.x, k.y, k.altitude_m) for k in trajectories[d].knots if k.t >= start] for d in names}
     in_air = {d: bool(trajectories[d].knots and trajectories[d].knots[-1].airborne) for d in names}
     judged, polling = polled_contacts(watched)
+    if carla_world is not None:
+        judged = carla_ground(judged, carla_world)
     contacts = {d: [c for c in judged if c["drone"] == d] for d in names}
     books = {d: _book(cores[d], batteries[d]) for d in names}
     finished = {d: out[d]["agent"].finished for d in names}

@@ -185,22 +185,32 @@ def route_ahead(state: CarState, path: list[tuple[float, float]], near: int, len
 
 
 def traffic_ahead(state: CarState, others: list[tuple[float, float]], path: list[tuple[float, float]] | None = None,
-                  near: int = 0) -> float | None:
+                  near: int = 0, walkers: list[tuple[float, float]] = ()) -> float | None:
     """The distance to the nearest vehicle or walker in the lane ahead within stopping distance and the margin.
 
     `others` are points: since 2026-12-12 each vehicle's OUTLINE (its corners and centre) and where they will be in
     the next 1.5 s, not one centre point (`LiveCarBody._others`). With the route (`path`, the car's place on it
     `near`), the lane watched follows the road the car is about to take, through bends and turns; the strip
     straight ahead is watched too. Why: of Car1's 13 touches on 12-12, 7 were a fire truck, ambulance or bus,
-    whose centre lies metres from its body, and the straight strip looked past every turn."""
+    whose centre lies metres from its body, and the straight strip looked past every turn.
+
+    WALKERS (2026-12-13) count only in the lane the car is about to take, when it has a route: in town02-pursuit-2
+    Car1 stood 859 s at a corner, a pedestrian on the corner's sidewalk 1.8 m off the straight strip -- the car never
+    turned, so the pedestrian (frozen, as CarlaAir's walkers are) never left it. Vehicles count in both."""
     reach = state.speed ** 2 / (2.0 * REFLEX_DECEL_MPS2) + REFLEX_MARGIN_M + 4.0
     corridor = route_ahead(state, path, near, reach) if path is not None and len(path) >= 2 else None
     found = None
-    for p in others:
+    with_route = corridor is not None and len(corridor) >= 2
+    for p in list(others) + ([] if with_route else list(walkers)):
         ahead, right = _local(state, p)
         if 0.5 < ahead <= reach and abs(right) <= LANE_HALF_M:
             found = ahead if found is None else min(found, ahead)
         elif corridor is not None and len(corridor) >= 2 and ahead > 0.5:
+            at, off = _along(corridor, p)
+            if 0.5 < at <= reach and off <= LANE_HALF_M:
+                found = at if found is None else min(found, at)
+    for p in (walkers if with_route else ()):
+        if _local(state, p)[0] > 0.5:
             at, off = _along(corridor, p)
             if 0.5 < at <= reach and off <= LANE_HALF_M:
                 found = at if found is None else min(found, at)
@@ -236,17 +246,17 @@ class Driver:
         self._stuck, self._backing, self.backed = 0.0, 0.0, 0
 
     def step(self, state: CarState, dt: float, others: list[tuple[float, float]] = (), red_light: bool = False,
-             touching: bool = False) -> Control:
+             touching: bool = False, walkers: list[tuple[float, float]] = ()) -> Control:
         steer, curvature, self.near = pursue(state, self.path, self.near, self.wheelbase, self.max_steer)
         left = remaining_m(self.path, self.near, (state.x, state.y))
-        self.blocked_m = traffic_ahead(state, list(others), self.path, self.near)
+        self.blocked_m = traffic_ahead(state, list(others), self.path, self.near, list(walkers))
         cruise = bend_limit(self.cruise, state.speed, self.path, self.near)
         want = 0.0 if red_light else target_speed(cruise, curvature, left, self.blocked_m)
         if left <= ARRIVED_M and state.speed < 0.5:
             self.arrived = True
         if self.arrived:
             return Control(0.0, 0.0, 1.0)
-        others = list(others)
+        others = list(others) + list(walkers)
         clear_behind = not any(-BEHIND_CLEAR_M <= a <= -0.5 and abs(r) <= LANE_HALF_M
                                for a, r in (_local(state, p) for p in others))
         if self._backing > 0.0:
@@ -293,6 +303,10 @@ class KinematicCar:
 
 # ---------------------------------------------------------------- the roads one way: each lane's direction (CARLA's)
 AHEAD_DEG = 60.0                      # a link follows a lane when it points within this of the lane's heading
+ALONG_MAX_M = 3.0                     # ...to the next point along at most this far (2026-12-13: the road graph's 2.5 m left
+                                      # Town01-04's curves, 2.50-2.53 m apart, unjoined: Town02 only 71% one network)
+                                      # ...and only into a lane running within AHEAD_DEG of this one (2026-12-13:
+                                      # town02-pursuit-3, junction lanes crossing each other joined, a U-turn onto a kerb)
 CHANGE_MIN_AHEAD_M = 3.0              # a lane change goes forward at least this far...
 CHANGE_MAX_M = 6.0                    # ...to a point at most this far away...
 CHANGE_COST_M = 4.0                   # ...and is counted this much longer than it is
@@ -341,7 +355,8 @@ class LaneGraph:
                 dx, dy = pts[j][0] - x, pts[j][1] - y
                 d = math.hypot(dx, dy)
                 ahead = dx * hx + dy * hy
-                if d <= self.base.link_m and ahead > 0 and ahead >= d * along:
+                if (d <= max(self.base.link_m, ALONG_MAX_M) and ahead > 0 and ahead >= d * along
+                        and math.cos(math.radians(self.lanes[j]["yaw"]) - h) >= along):   # its lane runs this way too
                     self.edges[i].append((j, d))                       # along the lane
                 elif self._change(i, j) and ahead >= CHANGE_MIN_AHEAD_M:
                     self.edges[i].append((j, d + CHANGE_COST_M))       # into the next lane, forward
@@ -603,9 +618,11 @@ class LiveCarBody:
                 pass
 
     # ---- the control loop
-    def _others(self, here: Any) -> list[tuple[float, float]]:
-        """Every vehicle and walker within 60 m, as its outline now and where it will be (`outline`, 2026-12-12)."""
+    def _others(self, here: Any) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
+        """Every vehicle and walker within 60 m, as its outline now and where it will be (`outline`, 2026-12-12):
+        the vehicles' points, and the walkers' (2026-12-13, `traffic_ahead`)."""
         out: list[tuple[float, float]] = []
+        walkers: list[tuple[float, float]] = []
         car = None
         try:
             car = self.state()
@@ -625,8 +642,9 @@ class LiveCarBody:
             half_len, half_wid = sizes[a.id]
             v = a.get_velocity()
             x, y, _ = self.nav.to_mission(loc.x, loc.y, 0.0)
-            out += outline(x, y, math.radians(t.rotation.yaw), half_len, half_wid, float(v.x), float(v.y), car)
-        return out
+            (walkers if a.type_id.startswith("walker.") else out).extend(
+                outline(x, y, math.radians(t.rotation.yaw), half_len, half_wid, float(v.x), float(v.y), car))
+        return out, walkers
 
     def _loop(self) -> None:
         period, last = 1.0 / CONTROL_HZ, time.perf_counter()
@@ -648,7 +666,8 @@ class LiveCarBody:
                     self.vehicle.get_traffic_light_state() == self._carla.TrafficLightState.Red
                 touching = any(v["last_at_s"] is not None and self.clock.now() - v["last_at_s"] <= TOUCH_RECENT_S
                                for v in list(self.contacts.values()))
-                c = driver.step(s, dt, self._others(self.vehicle.get_location()), red, touching)
+                vehicles, walkers = self._others(self.vehicle.get_location())
+                c = driver.step(s, dt, vehicles, red, touching, walkers)
                 self.vehicle.apply_control(self._carla.VehicleControl(throttle=c.throttle, steer=c.steer, brake=c.brake,
                                                                       reverse=c.reverse))
                 if not driver.arrived:                         # what held it back, second by second

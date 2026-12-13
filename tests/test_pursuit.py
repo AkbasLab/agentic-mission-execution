@@ -611,3 +611,15 @@ class LiveWaitTests(unittest.TestCase):
 
     def test_on_the_mock_only_think_s_is_paid(self):
         self.assertEqual(self.asked(False), [0.05])
+
+
+class CameraTests(unittest.TestCase):
+    """The simulator's view stays over the drones' ceiling (2026-12-13, town02-pursuit-6: Drone2 pinned 425 s
+    against the free camera, left 9 m over where the quarry was when the pursuit ended)."""
+
+    def test_the_view_is_higher_than_any_drone_may_fly(self):
+        from types import SimpleNamespace
+        from agentic_nav.pursuit import CAMERA_OVER_CEILING_M, camera_height
+        nav = SimpleNamespace(cfg=SimpleNamespace(ceiling_altitude_m=40.0, ground_z=0.3),
+                              to_map=lambda x, y, a: (x + 108.0, y + 307.0, 0.3 + a))
+        self.assertAlmostEqual(camera_height(nav, 5.0, 6.0), 0.3 + 40.0 + CAMERA_OVER_CEILING_M)

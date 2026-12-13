@@ -102,6 +102,7 @@ FOLLOW_TOOL = "follow"
 FAST_CLIMB_MPS = 8.0              # above this a climb runs on: the top FAST_CLIMB_MARGIN_M under the ceiling is kept
 FAST_CLIMB_MARGIN_M = 6.0         # clear (pursuit-9, 12-12: 38 m at 12 m/s reached 41.9 m)
 OUT_OF_STEP_M = 2.0               # a drone with no route out of where it is tries lower, this far apart (12-12)
+PAD_SIDE_M = 8.0                # a way home over a teammate's pad comes in from this far to the side (2026-12-13)
 FOLLOW_FAILS_MAX = 3             # a follow whose legs fail this many times in a row ends; the model is asked (12-12)
 FOLLOW_REAIM_M = 5.0             # a follow's leg is re-aimed only when its point has moved at least this far
 WAIT_TOOL = "wait_for"
@@ -653,7 +654,10 @@ class NavCore:
                 except NoRouteError as exc:
                     self._routes[key] = exc
             if not isinstance(self._routes[key], NoRouteError):
-                return self._routes[key]
+                around = ("around",) + key            # the pads stand still: worked out once
+                if around not in self._routes:
+                    self._routes[around] = self._around_pads(me, self._routes[key], height, speed)
+                return self._routes[around]
         if self.layers and goal[2] in LAYERS_M and me.airborne:
             return self._layered(me, goal, speed)
         start = (me.x, me.y, min(c.ceiling_altitude_m, max(c.floor_altitude_m, me.altitude_m)))
@@ -667,6 +671,35 @@ class NavCore:
         if isinstance(found, NoRouteError):
             raise found
         return found
+
+    def _around_pads(self, me: Any, route: list[tuple[float, float, float]], height: float,
+                     speed: float) -> list[tuple[float, float, float]]:
+        """A way home that passes over a teammate's pad (`TeamLink.pads_crossed`, 2026-12-13) comes in from the side
+        instead: level to PAD_SIDE_M off its own pad, square to the row of pads, then over the pad and down. Either
+        side, the nearer first; if neither is clear of the other pads and flyable, the straight way, as before."""
+        team = self.team
+        if team is None or not team.pads_crossed(route):
+            return route
+        pads = [tuple(p[:2]) for _, p in sorted(team.radio.pads.items())]
+        home = (float(me.home[0]), float(me.home[1]))
+        far = max(pads, key=lambda p: math.dist(p, home))
+        rx, ry = far[0] - home[0], far[1] - home[1]
+        n = math.hypot(rx, ry)
+        if n < 1e-6:
+            return route
+        sx, sy = -ry / n, rx / n                                  # square to the row
+        sides = sorted((1.0, -1.0), key=lambda k: math.dist((me.x, me.y), (home[0] + k * sx, home[1] + k * sy)))
+        for k in sides:
+            side = (round(home[0] + k * PAD_SIDE_M * sx, 1), round(home[1] + k * PAD_SIDE_M * sy, 1), height)
+            try:
+                first = list(thin(self.nav, self.nav.route(route[0], side, speed), speed))
+                last = list(self.nav.home_route(side, me.home, height, speed))
+            except NoRouteError:
+                continue
+            way = first + last[1:]
+            if not team.pads_crossed(way) and not self.nav.problems(way, speed):
+                return way
+        return route
 
     def _out_of(self, start: tuple[float, float, float], goal: tuple[float, float, float], speed: float,
                 exc: NoRouteError) -> list[tuple[float, float, float]] | NoRouteError:

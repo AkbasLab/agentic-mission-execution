@@ -67,7 +67,24 @@ FOLLOW_LEAD_MAX_S = 12.0        # aimed at where the quarry will be on arrival, 
 FOLLOW_MIN_M, FOLLOW_MAX_M = 8.0, 40.0
 FOLLOW_MIN_S, FOLLOW_MAX_S = 5.0, 60.0
 FEED_HZ = 5.0                   # the quarries' positions read from CARLA this often
-CAMERA_BACK_M, CAMERA_UP_M, CAMERA_PITCH_DEG = 14.0, 9.0, -25.0
+CAMERA_BACK_M, CAMERA_PITCH_DEG = 30.0, -55.0
+CAMERA_OVER_CEILING_M = 15.0    # the simulator's view: this far over the drones' ceiling (2026-12-13). The free camera
+#                                 is a body the drones collide with: at 9 m over the quarry, in town02-pursuit-6 it
+#                                 was left where the pursuit ended and Drone2 climbed into it, pinned there 425 s
+
+
+def camera_height(nav: Any, x: float, y: float) -> float:
+    """The map height for the simulator's view over (x, y) (mission frame): above anything a drone may fly."""
+    return nav.to_map(x, y, nav.cfg.ceiling_altitude_m + CAMERA_OVER_CEILING_M)[2]
+
+
+def park_camera(world: Any, nav: Any, at: tuple[float, float]) -> None:
+    """The simulator's view over `at` (mission frame), looking down, out of every drone's way (2026-12-13: in each
+    Town02 take Drone2 touched the free camera where the town starts it, 25 s after take-off)."""
+    import carla
+    x, y, _ = nav.to_map(at[0], at[1], 0.0)
+    world.get_spectator().set_transform(carla.Transform(carla.Location(x, y, camera_height(nav, *at) + 25.0),
+                                                        carla.Rotation(pitch=-89.0)))
 
 PURSUIT_RULE = """
 
@@ -545,7 +562,7 @@ class QuarryFeed:
                     self.pursuit.update(qid, self.clock.now(), x, y, yaw, math.hypot(v.x, v.y))
                     if self.pursuit.camera == qid:
                         back = carla.Location(t.location.x - CAMERA_BACK_M * math.cos(h),
-                                              t.location.y - CAMERA_BACK_M * math.sin(h), t.location.z + CAMERA_UP_M)
+                                              t.location.y - CAMERA_BACK_M * math.sin(h), camera_height(self.nav, x, y))
                         self.world.get_spectator().set_transform(
                             carla.Transform(back, carla.Rotation(pitch=CAMERA_PITCH_DEG, yaw=t.rotation.yaw)))
             except RuntimeError:

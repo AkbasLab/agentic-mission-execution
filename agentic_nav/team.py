@@ -247,6 +247,21 @@ class TeamLink:
         # `conflict` then answers without reserving the route or counting a refusal -- nothing is flown from it.
         self.quiet = False
 
+    def pads_crossed(self, route: list[tuple[float, float, float]]) -> list[str]:
+        """The teammates whose pad `route` passes over, within ACROSS_M across, at any height (2026-12-13).
+
+        town02-pursuit-5: Drone2 flew home at 39 m straight over Drone1, landed on its pad 4 m short of Drone2's in
+        the row; CarlaAir snapped Drone1 up into it (the column effect, ACROSS_M), and Drone2 never landed. A drone on
+        its pad is out of the air and so out of `conflict`; its pad is not. A route starting over a pad is not
+        counted for that pad (a drone taking off beside it)."""
+        out = []
+        for mate, pad in sorted(self.radio.pads.items()):
+            if mate == self.drone or math.hypot(pad[0] - route[0][0], pad[1] - route[0][1]) < ACROSS_M:
+                continue
+            if any(_off(a[:2], b[:2], tuple(pad[:2])) < ACROSS_M for a, b in zip(route, route[1:])):
+                out.append(mate)
+        return out
+
     def post(self, status: dict[str, Any]) -> None:
         """This drone's status, in place of its last. Any route it had reserved goes with the old one."""
         with self.radio.lock:
