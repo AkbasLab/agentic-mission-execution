@@ -91,6 +91,17 @@ class MissionInForceTests(TeamTown):
         self.assertEqual(last["mission_in_force"]["patrol_ends_at_s"], 450.0)
         self.assertEqual(last["mission"]["text"], ordered.text)          # the words first given, unchanged
 
+    def test_mission_in_force_leaves_whether_to_patrol_to_commands_words(self):
+        # 2026-12-12 (pursuit-1): read as "this holds", it kept the drones on patrol after Command replaced it
+        from agentic_nav import nav_policy
+        import inspect
+        src = inspect.getsource(nav_policy)
+        self.assertNotIn("where they change the mission's words, \"\n", src)
+        self.assertIn("Command's orders in words say", src)
+        from agentic_nav.pursuit import PURSUIT_RULE
+        self.assertIn("follow works from any distance", PURSUIT_RULE)
+        self.assertNotIn("Use go_to to get near first", PURSUIT_RULE)
+
     def test_a_mission_without_orders_has_no_mission_in_force(self):
         requests = []
 

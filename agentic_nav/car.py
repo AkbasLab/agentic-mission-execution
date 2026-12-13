@@ -533,6 +533,10 @@ def car_context(core: CarCore, xy: tuple[float, float], events: list[str], memor
         if core.orders:
             context["orders"] = [{"from": "Command", "age_s": round(now - o["heard_at"]), "text": o["text"]}
                                  for o in core.orders]
+            last = core.orders[-1]                 # 2026-12-12 (pursuit-2): as for the drones (nav_policy)
+            context["latest_order"] = {"from": "Command", "age_s": round(now - last["heard_at"]), "text": last["text"],
+                                       "note": "Command's newest order. Where it differs from earlier orders or the "
+                                               "mission's words, it is what holds now."}
     if getattr(core, "pursuit", None) is not None:   # live command: the vehicles Command named (2026-12-11)
         view = core.pursuit.view(core.id, xy, now, CAR_SPEEDS_MPS)
         if view is not None:

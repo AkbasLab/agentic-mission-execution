@@ -303,6 +303,32 @@ pursuing moving vehicles without that, [`docs/continuous-pursuit/design.md`](../
 the model sets the intent; a mode graph holds each drone's state; a fast loop flies short steps, each checked against
 the map and the team, and never stops a leg mid-flight; and live checks like P1 and P2 run before any demo. Not built.
 
+## Pursuit takes, 2026-12-12
+
+Eighteen takes in one day, each 900 s: two drones and Car1 after a car Command names, then Escort ("one of you on
+each side"), Show of force, and "Everyone return home and land now". From pursuit-6 on the orders came from
+`scripts/live_orders.py` at 60, 180, 300 and 460 s, with nobody at the top view. Each problem was found in a take,
+fixed, and flown again. Every fix gives the model a fact or keeps a move safe; the choices stay the model's.
+
+| Found in | What happened | What changed |
+|---|---|---|
+| pursuit-1 | the drones kept patrolling; Car1 stood on a tree for 294 s | the Pursue order says it replaces the patrol; `follow` works from any distance; the car backs off when stuck |
+| pursuit-2, -3 | return home ignored; 8 m/s drones lost a 7 m/s car | Command's newest order shown as the one that holds; freeze v29, 12 m/s |
+| pursuit-3 | Drone1 touched Drone2 coming home at 8 m/s, run on over its pad | the last 12 m home at 3 m/s, over the pad and straight down |
+| pursuit-4 | a side refused for buildings, asked again four times (130 s) | a refused follow is told which sides and distances are clear |
+| pursuit-5 | one follow leg failed 25 times in 16 s | after three failed legs in a row the follow ends and the model is asked |
+| pursuit-6 | crash on arriving at "T1 now" (the new name for a pursued car's point) | the point flown to is what the flight is judged against |
+| pursuit-9 | 38 m at 12 m/s ran on to 41.9 m, over the ceiling, held there 620 s | above 8 m/s a climb within 6 m of the ceiling is refused, with why |
+| pursuit-10 | Car1 pressed against a bus 88 s, the bus counted as traffic ahead | touching and standing still counts as stuck |
+| pursuit-13 | Drone1 at 39.2 m, above the planner's top height: every route refused 450 s | straight down 2 m first, then routed |
+
+Clean takes (no contact by any vehicle, every order carried out, both drones landed): pursuit-7, -11, -12, -14 and
+-17. In pursuit-14 the escort held Drone1 on the left and Drone2 on the right, both at 12 m/s, for 240 s, sides the
+drones settled between themselves. Not yet three clean takes in a row. Still open: after landing the drones take off
+again (only charge and take_off are offered on the pad while patrol time is left); a bus hits Car1 parked at its
+depot (pursuit-13, -16, -18); pursuit-16 froze for about four minutes, most likely in the simulator; pedestrians stand
+still. The reports and records: `results/nav-team-airsim-20261212-*-pursuit-*`.
+
 ## How to fly it
 
 All three tabs in the `carlaAir` environment (the base Python has no `ollama`, `airsim` or `carla`):
@@ -310,10 +336,11 @@ All three tabs in the `carlaAir` environment (the base Python has no `ollama`, `
 2. The top view: `python scripts/top_view.py`, at http://127.0.0.1:8765.
 3. The flight:
    ```
-   python scripts/nav_team.py --sim airsim --drones 2 --cars 1 --car-view none --command --policy ollama --ollama-host <one server per drone, from tools/vega.py hosts> --llm nav16k --think-s 0.5 --parallel --start-seed 2 --layers --layer-clear-first --book-flown-only --show-blocked --blocked-at answer --refusal-options --mission agentic_nav/missions/team_command.toml --stop-at-s 900 --block demo-command-1
+   python scripts/nav_team.py --sim airsim --drones 2 --cars 1 --car-view none --command --policy ollama --ollama-host <one server per drone, from tools/vega.py hosts> --llm nav16k --think-s 0.5 --parallel --start-seed 2 --layers --layer-clear-first --book-flown-only --show-blocked --blocked-at answer --refusal-options --ahead-s 15 --speed-table --mission agentic_nav/missions/team_command.toml --stop-at-s 900 --block demo-command-1
    ```
-4. Click a moving car, press **Pursue**, and send orders. As built, send "This replaces the patrol until Command says
-   otherwise: every vehicle, drones and car, works on the pursuit now." right after the pick.
+4. Click a moving car, press **Pursue**, and send orders. The Pursue order itself now says it replaces the patrol.
+   Unattended, `python scripts/live_orders.py --block <the flight's block> --pursue-at 60 --order 180 "<words>" ...`
+   picks a moving car and sends the orders on a timetable, through the same command file.
 
 The record keeps every command (`live.command.commands`) and the pursuit: picks, first sightings, eyes on, losses,
 the seconds each vehicle had eyes on it, the camera reports, and its track (`live.command.pursuit`).

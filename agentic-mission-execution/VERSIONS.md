@@ -31,6 +31,7 @@ Almost every version fixes something a run found. The chapter column links to wh
 | **v26** | 2026-11-29 | The 3D planner's tables built once per grid, and compiled where Numba is installed: 18-39x quicker, the same routes | Live drones hovered 80-100 s after take-off while their routes were searched | `a59700b` | [9](chapters/09-live-teams-and-the-car.md) |
 | **v27** | 2026-11-29 | The live car keeps to its lane's direction (Town10HD's lanes exported) | Routes on the two-way road graph could run head-on into traffic | `d1df35f` | [9](chapters/09-live-teams-and-the-car.md) |
 | **v28** | 2026-12-07 | Two model manifests at temperature 0.3 and 0.7, each declaring its exception to the phases' temperature-0 rule; the frozen loader unchanged | The temperature study, planned before any run | `3bd7916` | [10](chapters/10-the-team-search.md) |
+| **v29** | 2026-12-12 | Speed cap 8 to 12 m/s; the run-on table measured to 14 m/s; places still reached at the 8 m/s run-on | A pursued car at 7 m/s outran 8 m/s drones; the speed test held 12 m/s within 1.64 m sideways (14 m/s: 2.11 m, over the 2 m clearance) | `d516dae` | [11](chapters/11-live-command-and-pursuit.md) |
 
-The commits are those of the study's own repository, where this work was done; this repository was brought to v28 on 2026-12-07.
+The commits are those of the study's own repository, where this work was done; this repository was brought to v28 on 2026-12-07 and to v29 on 2026-12-12.
 How the runs did on each version: the charts in the [account](README.md#progress-run-by-run).

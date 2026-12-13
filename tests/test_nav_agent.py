@@ -194,7 +194,7 @@ class RuleTests(Town):
         self.assertTrue(run.finished)
         self.assertEqual(run.reached, ("P02", "P06", "P09", "P11"))           # the pad at take-off, then nearest first
         self.assertEqual(run.book["visited"], ["P02", "P06", "P09", "P11"])
-        self.assertEqual([s for s, _ in run.skills], ["TAKE_OFF"] + ["FOLLOW_WAYPOINTS"] * 4 + ["LAND"])
+        self.assertEqual([s for s, _ in run.skills], ["TAKE_OFF"] + ["FOLLOW_WAYPOINTS"] * 5 + ["LAND"])   # home: two (12-12)
         self.assertTrue(all(how == "success" for _, how in run.skills))
         self.assertEqual(run.guardian["interventions"], [])
         self.assertEqual(run.contacts, ())
@@ -314,7 +314,7 @@ class PolicyTests(Town):
         self.assertEqual(second["parameters"]["target"], "P11")
         self.assertEqual(list(run.book["refused"]), ["[245, 0]"])              # in the book, with the reason
         self.assertIn("outside the geofence", run.book["refused"]["[245, 0]"])
-        self.assertEqual([s for s, _ in run.skills].count("FOLLOW_WAYPOINTS"), 4)    # the refused one never flew
+        self.assertEqual([s for s, _ in run.skills].count("FOLLOW_WAYPOINTS"), 5)    # the refused one never flew (home: two)
         self.assertEqual(run.reached, ("P02", "P11", "P09", "P06"))
 
     def test_the_model_is_only_asked_with_no_skill_flying_and_every_ask_is_timed(self):

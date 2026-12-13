@@ -39,4 +39,8 @@ min_leg_m = 3.0
 # A path is checked as running on this far past the end of each leg, at the speed it is flown; a speed above the
 # last row is refused. The clearance above is not reduced by it: that is for straying sideways, measured the same
 # day at 0.77, 1.10 and 1.36 m. And climb_mps above was borne out: 3.05 and 5.10 m/s straight up at 3 and 5 commanded.
-overrun = [[3.0, 1.5], [5.0, 2.6], [8.0, 5.8]]
+# v29 (2026-12-12, speed-test-airsim-20261212-140914-s-fast, 80 m line, the worst of the level and slanted legs,
+# rounded up to a tenth): 5.86 m at 10, 8.35 m at 12, 11.14 m at 14 commanded (cruise held: 9.6, 11.4, 13.1 m/s).
+# Sideways the same flight strayed at most 1.6, 1.6 and 2.1 m: 14 is over the 2 m clearance, so the guardian's
+# limit is 12 (configs/guardian/default.toml); the 14 m/s row is the measurement, kept. Single measurements, one flight.
+overrun = [[3.0, 1.5], [5.0, 2.6], [8.0, 5.8], [10.0, 5.9], [12.0, 8.4], [14.0, 11.2]]

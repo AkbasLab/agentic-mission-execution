@@ -249,5 +249,62 @@ class RecheckTests(unittest.TestCase):
         self.assertGreater(used["meta"]["recheck"]["latency_s"], 0.35)
 
 
+class FollowAheadTests(unittest.TestCase):
+    """Asking ahead while following (2026-12-12, pursuit-2): the answer for when a follow ends, asked before it does."""
+
+    def arrive(self, result="followed T1 for 30 s, as you chose; 7 legs flown, 0 steps held", word=None,
+               order=False, events=(), reply_target="T1"):
+        policy = _policy(True)
+        policy.ahead_news = "place"
+        core = SimpleNamespace(_at=None, last={"result": result, "target": "T1"}, heard=[], orders=[], tools=(),
+                               claimed=lambda: {}, check=lambda tool, params, belief: [],
+                               note=lambda belief, events: None)
+        policy.core = core
+        reply = json.dumps({"selected_tool": "follow", "parameters": {"target": reply_target}})
+
+        def ask(request):
+            return reply
+        policy._ahead = {"job": _Background(ask, {"messages": []}), "request": {"meta": {}}, "context": {},
+                         "messages": [], "target": "T1", "following": True, "until": 10.0, "asked_at": 0.0,
+                         "arrive_at": 10.0, "started": time.monotonic(), "news": policy._news(), "claimed": {},
+                         "heard": [], "orders_n": 0}
+        if order:
+            core.orders.append("Command: return home")
+        if word is not None:
+            core.heard.append({"at": 5.0, "from": "Car1", "to": "team", "text": word})
+        me = SimpleNamespace(updated_at=10.0)
+        parse = lambda r, *a, **k: (json.loads(r)["selected_tool"], json.loads(r)["parameters"], [])
+        with mock.patch.object(nav_policy, "parse_reply", parse):
+            used = policy._arrived(SimpleNamespace(self_=me), events)
+        return policy, used
+
+    def test_used_when_the_follow_ran_its_time(self):
+        _, used = self.arrive()
+        self.assertEqual(used["params"], {"target": "T1"})
+
+    def test_set_aside_when_the_vehicle_was_lost(self):
+        policy, used = self.arrive(result="T1 is no longer known to the team (lost, or no longer pursued)")
+        self.assertIsNone(used)
+        self.assertIn("did not run its time", policy.log[-1]["why"])
+
+    def test_an_order_sets_it_aside(self):
+        policy, used = self.arrive(order=True)
+        self.assertIsNone(used)
+        self.assertIn("order", policy.log[-1]["why"])
+
+    def test_a_teammate_on_the_same_vehicle_does_not(self):
+        _, used = self.arrive(word="Car1 is following T1 behind")
+        self.assertIsNotNone(used)
+
+    def test_a_word_naming_nothing_does(self):
+        policy, used = self.arrive(word="holding for 5 seconds")
+        self.assertIsNone(used)
+
+    def test_a_cut_leg_is_routine_in_a_follow(self):
+        from agentic_uav.core.events import Event, Trigger
+        _, used = self.arrive(events=(Event(Trigger.SKILL_ABORTED, 10.0, {}),))
+        self.assertIsNotNone(used)
+
+
 if __name__ == "__main__":
     unittest.main()

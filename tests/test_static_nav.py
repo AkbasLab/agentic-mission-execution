@@ -65,6 +65,7 @@ _spec.loader.exec_module(nav_script)
 
 OVERRUN = [[3.0, 1.5], [5.0, 2.6], [8.0, 8.0 - 2.2]]       # the committed manifest's own: 5.8 m at 8 m/s
 SPEED_TEST = os.path.join(ROOT, "agentic-mission-execution", "results", "speed-test-airsim-20261114-001416-s2.jsonl")
+SPEED_TEST_FAST = os.path.join(ROOT, "agentic-mission-execution", "results", "speed-test-airsim-20261212-140914-s-fast.jsonl")
 ZERO = (100.0, 50.0, MOCK_GROUND_Z)       # AirSim's zero in the made-up map's frame; its ground is at map z = 0
 MANIFEST = os.path.join(ROOT, "configs", "staticmap", "town10hd.toml")
 
@@ -511,7 +512,7 @@ class SpeedTests(Town):
 
     def test_the_committed_table_is_not_below_what_the_flight_it_cites_measured(self):
         cfg = parse_static_map(load_toml(MANIFEST), MANIFEST)
-        self.assertEqual([list(r) for r in cfg.overrun], OVERRUN[:2] + [[8.0, 5.8]])
+        self.assertEqual([list(r) for r in cfg.overrun][:3], OVERRUN[:2] + [[8.0, 5.8]])
         with open(SPEED_TEST, encoding="utf-8") as handle:
             header = json.loads(handle.readline())
         self.assertEqual(header["static_map"]["sha256"], cfg.sha256)       # flown over the same map
@@ -527,6 +528,27 @@ class SpeedTests(Town):
         self.assertGreater(worst[8.0], cfg.clearance_m)                    # why this exists: the clearance alone is not enough
         side = max(row["lateral_max_m"] for row in header["summary"].values())
         self.assertLess(side, cfg.clearance_m)                             # and what the clearance is for
+
+
+    def test_the_fast_rows_are_not_below_what_their_flight_measured(self):
+        # freeze v29 (2026-12-12): 10, 12 and 14 m/s, for the pursuit
+        cfg = parse_static_map(load_toml(MANIFEST), MANIFEST)
+        with open(SPEED_TEST_FAST, encoding="utf-8") as handle:
+            header = json.loads(handle.readline())
+        worst, side = {}, {}
+        for name, row in header["summary"].items():
+            kind, speed = name.split(" @ ")
+            if kind.startswith(("level", "slant")):
+                worst[float(speed)] = max(worst.get(float(speed), 0.0), row["overshoot_max_m"])
+                side[float(speed)] = max(side.get(float(speed), 0.0), row["lateral_max_m"])
+        self.assertEqual(sorted(worst), [10.0, 12.0, 14.0])
+        for speed, metres in worst.items():
+            self.assertGreaterEqual(cfg.overrun_m(speed), metres, speed)
+            self.assertLess(cfg.overrun_m(speed) - metres, 0.1 + 1e-9, speed)
+        guardian = load_toml(os.path.join(ROOT, "configs", "guardian", "default.toml"))["limits"]["max_speed_mps"]
+        for speed, metres in side.items():                               # the limit: no faster than strays within
+            self.assertEqual(metres < cfg.clearance_m, speed <= guardian, speed)   # the clearance (14: 2.1 m)
+        self.assertEqual(guardian, 12.0)
 
 
 class LiveContactTests(unittest.TestCase):

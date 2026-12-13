@@ -82,8 +82,10 @@ each vehicle is now and to the road ahead of it, at each speed, as for a place, 
 The tool follow is listed with your tools: follow(target: a vehicle's id, speed_mps, side: "behind", "ahead", "left", "right" or
 "over", distance_m: 8 to 40, max_s: 5 to 60, altitude_m: optional). It keeps you at distance_m from the vehicle on
 that side of it, re-aimed every few seconds, until max_s passes, the vehicle is lost, or Command gives a new order;
-then you are asked again. Use go_to to get near first; use follow to stay with it. How the team covers a vehicle --
-who follows, who goes ahead, from which sides, how high -- is for you to agree between you."""
+then you are asked again. follow works from any distance: from afar it flies toward where the vehicle will be
+when you get there, and keeps re-aiming as it moves. go_to flies to a fixed point: by the time you get there, a
+moving vehicle has gone on. How the team covers a vehicle -- who follows, who goes ahead, from which sides, how
+high -- is for you to agree between you."""
 
 CAR_PURSUIT_RULE = """
 - PURSUIT. Command may name vehicles in the town for the team to pursue: each is in "pursuit", with its id (T1, ...)
@@ -475,7 +477,12 @@ def apply_command(entry: dict[str, Any], pursuit: Pursuit, radio: Any, now: floa
             return {"ignored": f"no vehicle id: {actor!r}"}
         looks = str(entry.get("looks_like") or describe(str(entry.get("type", "vehicle")), entry.get("attributes")))
         qid = pursuit.pick(actor, looks)
-        text = (f"Pursue the {looks}: it is {qid} in \"pursuit\". Find it, keep eyes on it, and stay with it."
+        # 2026-12-12 (pursuit-1, -2): the order said nothing of the patrol, and the mission's "patrol ... until Command
+        # gives you other orders" left the drones patrolling on; the user then had to send "This replaces the patrol"
+        # every take. The pick says it now.
+        text = (f"Pursue the {looks}: it is {qid} in \"pursuit\". Find it, keep eyes on it, and stay with it. "
+                "This replaces the patrol until Command says otherwise: every vehicle, drones and car, works on the "
+                "pursuit."
                 + (f" {' '.join(str(entry['text']).split())}" if entry.get("text") else ""))
         radio.give(order(at_s, text))
         if entry.get("camera", True) and pursuit.camera is None:

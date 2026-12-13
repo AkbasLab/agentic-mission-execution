@@ -11,6 +11,7 @@ import os
 import sys
 import tempfile
 import unittest
+from agentic_nav.planner import NoRouteError
 from types import SimpleNamespace
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -252,6 +253,113 @@ class BookTests(ta.Town):
         self.assertIn("max_s must be 5 to 60", core.check("follow", {**follow, "max_s": 600}, self.belief())[0])
         self.assertIn("cannot be used on the ground", core.check("follow", follow, self.belief(airborne=False, alt=0.0))[0])
 
+    def test_a_refused_follow_is_told_which_sides_are_clear(self):
+        # 2026-12-12 (pursuit-4): "left at 20 m" refused four times, nothing said what was clear
+        from agentic_nav.nav_policy import refusal_note
+        core = NavCore(self.nav, COMMAND_PATROL, self.places)
+        core.refusal_options = True
+        core.join_pursuit(self.pursuit)
+        qid = self.pursuit.pick(42, "red truck")
+        self.pursuit.update(qid, 10.0, 60.0, 0.0, 0.0, 3.0)
+        self.pursuit.observe(10.0, {})
+        follow = {"target": qid, "speed_mps": 8.0, "side": "left", "distance_m": 20.0, "max_s": 30.0}
+        refused = ["following T1 left at 20 m: (60, -20) is outside the mapped town, or beside something too tall"]
+        calls = []
+        real = core._check_follow
+
+        def check(params, belief):
+            calls.append((params["side"], params["distance_m"]))
+            return refused if params["side"] == "left" else real(params, belief)
+        core._check_follow = check
+        note = refusal_note(core, "follow", follow, refused, self.belief())
+        self.assertTrue(note.startswith(f"Clear now for following {qid}: "))
+        self.assertNotIn("left", note)
+        self.assertIn("right at 10 m", note)
+        self.assertIsNone(refusal_note(core, "follow", follow, ["max_s must be 5 to 60"], self.belief()))
+
+    def test_a_drone_above_the_flyable_heights_routes_out_by_going_down(self):
+        # 2026-12-12 (pursuit-13): Drone1 at 39.2 m, over the planner's top height; every way home refused, 450 s
+        core = NavCore(self.nav, COMMAND_PATROL, self.places)
+        top = self.nav.cfg.ceiling_altitude_m - 0.3
+        b = self.belief(x=60.0, y=0.0, alt=top)
+        try:
+            self.nav.route((60.0, 0.0, top), (0.0, 0.0, self.nav.cfg.floor_altitude_m), 8.0)
+            self.skipTest("the test town plans from just under its ceiling")
+        except NoRouteError:
+            pass
+        self.assertEqual(core.check("return_home", {"speed_mps": 8.0}, b), [])
+
+    def test_a_fast_climb_near_the_ceiling_is_refused_with_why(self):
+        # 2026-12-12 (pursuit-9): 38 m at 12 m/s ran on to 41.9 m and was held over the ceiling for 620 s
+        from agentic_nav.nav_core import FAST_CLIMB_MARGIN_M
+        import agentic_nav.nav_core as nc
+        core = NavCore(self.nav, COMMAND_PATROL, self.places)
+        speeds = [8.0]                             # the test town's run-on table stops at 8: the limit put under it
+        real, nc.FAST_CLIMB_MPS = nc.FAST_CLIMB_MPS, 5.0
+        self.addCleanup(setattr, nc, "FAST_CLIMB_MPS", real)
+        top = self.nav.cfg.ceiling_altitude_m
+        me = self.belief().self_
+        problems = core.check("go_to", {"target": [60.0, 0.0], "speed_mps": speeds[0], "altitude_m": top - 2.0}, self.belief())
+        self.assertTrue(any("runs on past" in p for p in problems), problems)
+        ok = core.check("go_to", {"target": [60.0, 0.0], "speed_mps": speeds[0],
+                                  "altitude_m": top - FAST_CLIMB_MARGIN_M}, self.belief())
+        self.assertFalse(any("runs on past" in p for p in ok), ok)
+
+    def test_a_go_to_to_a_pursued_row_ends_without_raising(self):
+        # 2026-12-12 (pursuit-6): both drones flew go_to "T1 now"; on arriving, _xy("T1 now") raised
+        core = NavCore(self.nav, COMMAND_PATROL, self.places)
+        core.join_pursuit(self.pursuit)
+        qid = self.pursuit.pick(42, "red truck")
+        self.pursuit.update(qid, 10.0, 60.0, 0.0, 0.0, 0.0)
+        self.pursuit.observe(10.0, {})
+        label, goal, problems = core._goal(f"{qid} now", None, self.belief().self_)
+        self.assertEqual(problems, [])
+        self.assertEqual(core._xy(label, self.belief().self_), goal[:2])
+
+    def test_a_point_written_as_text_is_read(self):
+        # 2026-12-12 (pursuit-5): target "[143.3, -141.1]", a string, was refused
+        core = NavCore(self.nav, COMMAND_PATROL, self.places)
+        label, goal, problems = core._goal("[60.0, -5]", None, self.belief().self_)
+        self.assertEqual(problems, [])
+        self.assertEqual(goal[:2], (60.0, -5.0))
+
+    def test_a_follow_whose_legs_keep_failing_ends_and_asks_the_model(self):
+        # 2026-12-12 (pursuit-5): one leg flown and failed 25 times in 16 s
+        from agentic_nav.nav_core import FOLLOW_FAILS_MAX, _following
+        core = NavCore(self.nav, COMMAND_PATROL, self.places)
+        core.join_pursuit(self.pursuit)
+        qid = self.pursuit.pick(42, "red truck")
+        self.pursuit.update(qid, 10.0, 60.0, 0.0, 0.0, 0.0)
+        self.pursuit.observe(10.0, {})
+        b = self.belief()
+        core.execute("follow", {"target": qid, "speed_mps": 8.0, "side": "behind", "distance_m": 12.0,
+                                "max_s": 60.0}, b)
+        results = []
+        for i in range(FOLLOW_FAILS_MAX + 1):
+            core.last = {"skill": "FOLLOW_WAYPOINTS", "result": "failed", "target": "[48, 0]", "why": "blocked"}
+            results.append(_following(core, self.belief(t=11.0 + i)))
+            if core.following is None:
+                break
+        self.assertIsNone(core.following)
+        self.assertIsNone(results[-1])
+        self.assertIn(f"failed {FOLLOW_FAILS_MAX} times in a row", core.last["result"])
+        self.assertEqual(len(results), FOLLOW_FAILS_MAX)
+
+    def test_go_to_takes_a_pursued_rows_name_for_its_point(self):
+        # 2026-12-12 (pursuit-3, -4): go_to "T1 now" was refused, and the drone waited 30-39 s for a second answer
+        core = NavCore(self.nav, COMMAND_PATROL, self.places)
+        core.join_pursuit(self.pursuit)
+        qid = self.pursuit.pick(42, "red truck")
+        self.pursuit.update(qid, 10.0, 60.0, 0.0, 0.0, 3.0)
+        self.pursuit.observe(10.0, {})
+        label, goal, problems = core._goal(f"{qid} now", None, self.belief().self_)
+        self.assertEqual(problems, [])
+        self.assertAlmostEqual(goal[0], 60.0, delta=1.0)
+        self.assertAlmostEqual(goal[1], 0.0, delta=1.0)
+        _, ahead, _ = core._goal(f"{qid} ahead 100 m", None, self.belief().self_)
+        self.assertGreater(ahead[0], 100.0)
+        self.assertIn("not a place id", core._goal("T9 now", None, self.belief().self_)[2][0])
+
     def test_a_pursued_vehicle_is_in_routes_like_a_place(self):
         core = NavCore(self.nav, COMMAND_PATROL, self.places)
         self.assertEqual(core.pursuit_routes(self.belief()), {})
@@ -367,6 +475,9 @@ class CommandFlightTests(ta.Town):
         def ask(request):
             context = json.loads(request["messages"][1]["content"])
             cls.asked.append(context)
+            return answer(context, request)
+
+        def answer(context, request):
             me = context["you"].get("id")
             pursued = (context.get("pursuit") or {}).get("vehicles") or {}
             if pursued and "follow" in context["tools_now"]:
@@ -377,6 +488,7 @@ class CommandFlightTests(ta.Town):
                 return reply_for("follow", {"target": qid, "speed_mps": 8.0, "side": side, "distance_m": 15.0,
                                             "max_s": 30.0, "altitude_m": 28.0}, "PURSUE")
             return request["meta"]["rule_reply"]
+        cls.flight_ask = staticmethod(lambda request: answer(json.loads(request["messages"][1]["content"]), request))
         script = [{"at_s": 120.0, "kind": "pursue", "actor": 42, "looks_like": "red Carlamotors Firetruck"},
                   {"at_s": 200.0, "kind": "order", "text": "Show of force: close in from opposite directions."}]
         path = [(-40.0, 60.0), (180.0, 60.0), (180.0, -100.0)]          # along the roads, at 3 m/s
@@ -386,6 +498,26 @@ class CommandFlightTests(ta.Town):
 
     def tools(self, vehicle):
         return [e.get("tool") for e in self.flight.each[vehicle]["decisions"]["log"] if e.get("tool")]
+
+    def test_asked_ahead_while_following_the_next_follow_needs_no_wait(self):
+        # 2026-12-12 (pursuit-2): after each follow a drone waited 11-21 s for its next answer, and lost the vehicle
+        script = [{"at_s": 120.0, "kind": "pursue", "actor": 42, "looks_like": "red Carlamotors Firetruck"}]
+        path = [(-40.0, 60.0), (180.0, 60.0), (180.0, -100.0)]
+        ask = self.flight_ask
+        run = fly_nav_team_on_mock(self.nav, COMMAND_PATROL, 2, "llm", ask, places=self.places, cars=1, max_s=330.0,
+                                   command_script=script, quarry_paths={42: (path, 3.0)}, think_s=2.0, ahead_s=8.0)
+        for d in ("Drone1", "Drone2"):
+            log = run.each[d]["decisions"]["log"]
+            used = [x for x in log if x.get("tool") == "follow" and "ahead" in x]
+            self.assertTrue(used, d)                                  # follows chosen while the last one flew
+            self.assertTrue(all(x["thought_s"] < 2.0 for x in used), d)
+            asked = [x for x in log if x.get("context", {}).get("asked_ahead", {}).get("following")]
+            self.assertTrue(asked, d)
+
+    def test_the_newest_order_is_shown_on_its_own(self):
+        late = [c for c in self.asked if c.get("orders") and c["you"].get("kind") != "car"][-1]
+        self.assertEqual(late["latest_order"]["text"], late["orders"][-1]["text"])
+        self.assertIn("what holds now", late["latest_order"]["note"])
 
     def test_the_pick_and_the_order_reached_the_team(self):
         done = [c["done"] for c in self.command["commands"]]

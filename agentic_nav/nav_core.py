@@ -63,6 +63,7 @@ joined nothing is exactly the single drone's.
 from __future__ import annotations
 
 import math
+import re
 from typing import Any
 
 from agentic_uav.agents.belief_state import BeliefState
@@ -98,6 +99,10 @@ PARAMS: dict[str, dict[str, str]] = {
 }
 OPTIONAL = {"go_to": {"altitude_m"}, "follow": {"altitude_m"}}
 FOLLOW_TOOL = "follow"
+FAST_CLIMB_MPS = 8.0              # above this a climb runs on: the top FAST_CLIMB_MARGIN_M under the ceiling is kept
+FAST_CLIMB_MARGIN_M = 6.0         # clear (pursuit-9, 12-12: 38 m at 12 m/s reached 41.9 m)
+OUT_OF_STEP_M = 2.0               # a drone with no route out of where it is tries lower, this far apart (12-12)
+FOLLOW_FAILS_MAX = 3             # a follow whose legs fail this many times in a row ends; the model is asked (12-12)
 FOLLOW_REAIM_M = 5.0             # a follow's leg is re-aimed only when its point has moved at least this far
 WAIT_TOOL = "wait_for"
 WAIT_STEP_S = 2.0                # a wait for a route: held this long at a time, the route checked after each
@@ -105,6 +110,11 @@ WAIT_MIN_S, WAIT_MAX_S = 5.0, 120.0
 LAYERS_M = (28.0, 38.0)          # with --layers: the cruising heights offered, 10 m apart (CLEAR_M) under the 40 m ceiling
 AGREE_WAIT_S = 120.0             # the opening round: the longest a drone waits for the claims due before its own
 HOME = "home"
+# THE LAST STRETCH HOME (2026-12-12, pursuit-3): flown home at 8 m/s, Drone1 ran on 5.8 m past its pad, over the next
+# pad 4 m away where Drone2 had landed, and came down past it: CarlaAir counted a contact, 14 m up. A trip home
+# faster than HOME_FINAL_MPS is flown at its speed to HOME_FINAL_M short of the pad, then over the pad and straight
+# down at HOME_FINAL_MPS (run-on 1.5 m at 3 m/s).
+HOME_FINAL_M, HOME_FINAL_MPS = 12.0, 3.0
 ARRIVED_M = 2.5                 # a flight to a place ended this close to it, on the ground plane: visited
 OVER_HOME_M = 3.0               # within the guardian's landing radius (5 m), with room
 HOLD_MAX_S = 30.0
@@ -245,6 +255,8 @@ class NavCore:
         self.sighted: dict[str, float] | None = None    # where and when this drone saw what the search is for
         self.pursuit: Any = None                # live command: the vehicles Command named (2026-12-11, pursuit.py)
         self.following: dict[str, Any] | None = None    # a follow under way: the model's choice, carried out
+        self._home_final: list | None = None             # the last stretch home, flown slowly once the rest is (12-12)
+        self._final_leg: list | None = None
         self.new_order = False                  # Command has given an order not yet put to the model
 
     # ------------------------------------------------------------------ the team
@@ -515,6 +527,11 @@ class NavCore:
             return
         if skill != "FOLLOW_WAYPOINTS" or target is None:
             return
+        final, self._home_final = getattr(self, "_home_final", None), None
+        if final is not None and target == HOME and home:
+            if ok and math.hypot(me.x - final[0][0], me.y - final[0][1]) <= 3.0 * ARRIVED_M:
+                self.stage, self.going_home, self._final_leg = FLYING, True, final    # the procedure flies it now
+                return
         tx, ty = self._xy(target, me)
         near = math.hypot(me.x - tx, me.y - ty)
         if near <= ARRIVED_M:
@@ -561,6 +578,20 @@ class NavCore:
         elif isinstance(target, str) and target in self.places:
             p = self.places[target]
             label, x, y, least = p.id, p.x, p.y, p.altitude_m
+        elif isinstance(target, str) and _xy_text(target) is not None:
+            # 2026-12-12 (pursuit-5): the model wrote the point as text, "[143.3, -141.1]"; refused, it was asked again
+            return self._goal(list(_xy_text(target)), altitude, me)
+        elif isinstance(target, str) and self._pursued_row(target, me) is not None:
+            # 2026-12-12 (pursuit-3, -4): answering `go_to "T1 now"`, the model named a row of "to_pursued_vehicles"
+            # rather than its [x, y]; refused, the answer was asked again and the drone waited 30-39 s. The row's
+            # own name is taken for its point, where the vehicle is when the answer is acted on.
+            x, y = self._pursued_row(target, me)
+            # labelled by its point, not the row's name: the row moves on, and the flight's end is judged against the
+            # point flown to (pursuit-6 crashed at 78 s, _xy given "T1 now")
+            label, least = f"[{x:g}, {y:g}]", hover_altitude(self.nav, x, y)
+            if least is None:
+                return label, None, [f"{target} ({x:g}, {y:g}) is outside the mapped town, or beside something too "
+                                     f"tall to arrive at under the {c.ceiling_altitude_m:g} m ceiling"]
         elif isinstance(target, (list, tuple)) and len(target) == 2 and all(_number(v) for v in target):
             x, y = float(target[0]), float(target[1])
             label, least = f"[{x:g}, {y:g}]", hover_altitude(self.nav, x, y)
@@ -631,11 +662,30 @@ class NavCore:
             try:
                 self._routes[key] = thin(self.nav, self.nav.route(start, goal, speed), speed)
             except NoRouteError as exc:
-                self._routes[key] = exc
+                self._routes[key] = self._out_of(start, goal, speed, exc)
         found = self._routes[key]
         if isinstance(found, NoRouteError):
             raise found
         return found
+
+    def _out_of(self, start: tuple[float, float, float], goal: tuple[float, float, float], speed: float,
+                exc: NoRouteError) -> list[tuple[float, float, float]] | NoRouteError:
+        """A drone where the map has nothing flyable over its start (2026-12-12, pursuit-13: Drone1 at 37.6 m beside
+        a tall building, every way home refused for 450 s): straight down its own column to the first height a route
+        leaves from, if that column is clear; else the planner's refusal, as before."""
+        if "over the start" not in str(exc):
+            return exc
+        c = self.nav.cfg
+        h = start[2] - OUT_OF_STEP_M
+        while h >= c.floor_altitude_m - 1e-9:
+            down = (start[0], start[1], round(h, 1))
+            if not self.nav.problems([start, down], speed):
+                try:
+                    return [start] + list(thin(self.nav, self.nav.route(down, goal, speed), speed))
+                except NoRouteError:
+                    pass
+            h -= OUT_OF_STEP_M
+        return exc
 
     def _layered(self, me: Any, goal: tuple[float, float, float], speed: float) -> list[tuple[float, float, float]]:
         """A flight at a cruising layer (`--layers`, 2026-11-26): straight up (or down) to the layer where the drone
@@ -774,6 +824,8 @@ class NavCore:
                 route = self._route(me, goal, speed)
             except NoRouteError as exc:
                 out[target] = {"reachable": False, "why": str(exc)}
+                if self.speed_table:            # not at the quoted speed; perhaps slower (2026-12-12, quoted at 12)
+                    out[target]["at_speed_mps"] = self._at_speeds(me, goal)
                 continue
             legs = list(zip([(me.x, me.y, me.altitude_m)] + route[1:], route[1:]))
             length = sum(math.dist(a, b) for a, b in legs)
@@ -884,6 +936,18 @@ class NavCore:
                 out[label] = row
         return out
 
+    def _pursued_row(self, name: str, me: Any) -> tuple[float, float] | None:
+        """The point of a "to_pursued_vehicles" row by its name ("T1 now", "T1 ahead 100 m"), now; else None."""
+        from .pursuit import AHEAD_M, follow_point
+        if self.pursuit is None:
+            return None
+        for qid in self.pursuit.active():
+            for label, side, dist in ((f"{qid} now", "over", 0.0), (f"{qid} ahead {AHEAD_M:g} m", "ahead", AHEAD_M)):
+                if name.strip().lower() == label.lower():
+                    state = self.pursuit.known(qid, me.updated_at)
+                    return None if state is None else follow_point(state, side, dist, 0.0)
+        return None
+
     def follow_goal(self, params: dict[str, Any], me: Any) -> tuple[list[float] | None, list[str]]:
         """Where a follow flies to now: [x, y] near the vehicle, on its side, aimed at where it will be on arrival.
         (None, problems) when it cannot be followed."""
@@ -978,6 +1042,14 @@ class NavCore:
             route = self._route(me, goal, float(speed))
         except NoRouteError as exc:
             return [f"no clear route to {label} at {speed:g} m/s: {exc}"]
+        top = max([goal[2]] + [p[2] for p in route if len(p) > 2])
+        ceiling = self.nav.cfg.ceiling_altitude_m
+        if float(speed) > FAST_CLIMB_MPS and top > ceiling - FAST_CLIMB_MARGIN_M + 1e-9:
+            # 2026-12-12 (pursuit-9): go_to at 38 m and 12 m/s ran on to 41.9 m, over the 40 m ceiling; beside a tall
+            # building the guardian could not bring it down, and held it there for the last 620 s of the take
+            return [f"at {speed:g} m/s a climb to {top:g} m runs on past the {ceiling:g} m ceiling: above "
+                    f"{FAST_CLIMB_MPS:g} m/s keep to {ceiling - FAST_CLIMB_MARGIN_M:g} m or lower (altitude_m), or "
+                    f"fly {label} at {FAST_CLIMB_MPS:g} m/s or slower"]
         if self.team is not None:                     # and clear of every teammate in the air, along its own route
             near = self.team.conflict(route, float(speed), me.updated_at, home=tool == "return_home")
             if near is not None:
@@ -1030,6 +1102,11 @@ class NavCore:
         home = tool == "return_home"
         label, goal, _ = self._goal(HOME if home else params["target"], params.get("altitude_m"), me)
         route = self._route(me, goal, float(params["speed_mps"]))
+        self._home_final = None
+        if home and float(params["speed_mps"]) > HOME_FINAL_MPS:
+            first, final = _home_split(route, HOME_FINAL_M)
+            if final is not None and not self.nav.problems(final, HOME_FINAL_MPS):
+                route, self._home_final = first, final
         target = params.get("target")             # straight up or down where it is: still at the same place
         stay = (self._at if isinstance(target, list) and len(target) == 2
                 and math.hypot(target[0] - me.x, target[1] - me.y) <= ARRIVED_M else None)
@@ -1082,9 +1159,21 @@ def procedure(core: NavCore, belief: BeliefState, events: tuple[Event, ...]) -> 
         # a follow, a wait, a charge -- so that what the user asks shows in the flying within one answer.
         core.new_order = False
         core.waiting = core.following = None
+        core._final_leg = core._home_final = None
         core.charging_until = None
         core.last = {"result": "Command has given a new order (see \"orders\"): choose what to do now"}
         return None
+    final = getattr(core, "_final_leg", None)
+    if final is not None:                            # the last stretch home, slowly (HOME_FINAL_MPS)
+        core._final_leg = None
+        if me.airborne and core.going_home:
+            here = (me.x, me.y, me.altitude_m)
+            core._flying = {"route": [here] + [tuple(p) for p in final[1:]], "speed_mps": HOME_FINAL_MPS,
+                            "at": me.updated_at, "home": True}
+            core.stage, core.target = FLYING, HOME
+            return Decision.start(FollowWaypointsCommand(tuple(Waypoint(*p) for p in final[1:]),
+                                                         speed_mps=HOME_FINAL_MPS),
+                                  "reach home", "procedure: the last stretch home, slowly")
     if core.waiting is not None:
         decision = _waiting(core, belief)
         if decision is not None:
@@ -1171,6 +1260,36 @@ def procedure(core: NavCore, belief: BeliefState, events: tuple[Event, ...]) -> 
     return None
 
 
+_XY_TEXT = re.compile(r"^\s*\[\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\]\s*$")
+
+
+def _xy_text(text: str) -> tuple[float, float] | None:
+    """A point written as text, "[x, y]": (x, y); else None."""
+    m = _XY_TEXT.match(text)
+    return (float(m.group(1)), float(m.group(2))) if m else None
+
+
+def _home_split(route: list[tuple[float, float, float]], short_m: float):
+    """A route home [start, ..., over the pad, down] cut `short_m` before the point over the pad: (the route to
+    the cut, [cut, over, down]); (route, None) when the level way in is shorter than that."""
+    if len(route) < 3:
+        return route, None
+    over, down = route[-2], route[-1]
+    if math.hypot(over[0] - down[0], over[1] - down[1]) > 0.5:      # not over the pad and down: leave it
+        return route, None
+    left, i = short_m, len(route) - 2
+    while i > 0:
+        a, b = route[i - 1], route[i]
+        seg = math.dist(a, b)
+        if seg >= left:
+            f = 1.0 - left / seg
+            cut = tuple(round(a[k] + (b[k] - a[k]) * f, 2) for k in range(3))
+            return list(route[:i]) + [cut], [cut, over, down]
+        left -= seg
+        i -= 1
+    return route, None
+
+
 def _following(core: NavCore, belief: BeliefState) -> Decision | None:
     """A follow under way (live command, 2026-12-11): while its leg flies, carry on; every FOLLOW_STEP_S, aim again at
     where the vehicle will be; when max_s is up, or the vehicle is no longer known, the model is asked (None), told how
@@ -1197,6 +1316,21 @@ def _following(core: NavCore, belief: BeliefState) -> Decision | None:
     if (core.stage in BUSY and me.current_skill is not None and f["aimed"] is not None
             and now - f["aimed"] < FOLLOW_STEP_S - 1e-9):
         return Decision.carry_on(reason=f"procedure: following {f['target']}")
+    # 2026-12-12 (pursuit-5): the vehicle stopped, and one leg to the same point was flown and failed 25 times in
+    # 16 s, each tried again at the next tick. After FOLLOW_FAILS_MAX failed legs in a row the follow ends and the
+    # model is asked, told so.
+    if core.last.get("skill") == "FOLLOW_WAYPOINTS" and core.last.get("result") not in ("succeeded", "aborted") \
+            and f.get("_seen_last") is not core.last:
+        f["failed_in_row"] = f.get("failed_in_row", 0) + 1
+    elif core.last.get("result") == "succeeded":
+        f["failed_in_row"] = 0
+    f["_seen_last"] = core.last
+    if f.get("failed_in_row", 0) >= FOLLOW_FAILS_MAX:
+        core.following = None
+        core.last = {"result": f"following {f['target']}: the leg to {f.get('aimed_at')} failed "
+                               f"{f['failed_in_row']} times in a row ({core.last.get('why') or core.last.get('result')}); "
+                               f"followed {round(now - f['since'])} s", "target": f["target"], **eyes}
+        return None
     return _follow_step(core, belief, f"following {f['target']}")
 
 

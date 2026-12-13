@@ -67,9 +67,19 @@ class Place:
                 "note": self.note}
 
 
+PLACES_SPEED_MPS = 8.0      # the places were laid out by the run-on at this speed (2026-11-14 to 12-12)
+
+
 def _reach(nav: Any) -> float:
+    """The run-on the places are kept clear by: at PLACES_SPEED_MPS, not the fastest row. Freeze v29 (2026-12-12)
+    measured 10, 12 and 14 m/s; by the fastest row the places moved, and P09 and P11 were gone. The places stay where
+    every mission and record has them; a route flown faster is checked at its own speed, and refused if it does not
+    fit."""
     rows = nav.cfg.overrun
-    return float(rows[-1][1]) if rows else 0.0
+    if not rows:
+        return 0.0
+    at = nav.cfg.overrun_m(PLACES_SPEED_MPS)
+    return float(at if at is not None else rows[-1][1])
 
 
 def _grown(nav: Any) -> np.ndarray:

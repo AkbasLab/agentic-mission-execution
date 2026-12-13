@@ -113,8 +113,10 @@ class ThinkingTests(TeamTown):
         (legs_before, m_before), (legs_after, m_after) = flown(self.flown), flown(self.paid)
         self.assertLess(legs_after, legs_before)
         self.assertLess(m_after, m_before)
+        # visits: within one. Since the slow last stretch home (2026-12-12) the paid run made 52 to the free run's 51;
+        # the legs and metres above are what the wait costs
         self.assertLessEqual(sum(v["visits"] for v in self.paid.visits.values()),
-                             sum(v["visits"] for v in self.flown.visits.values()))
+                             sum(v["visits"] for v in self.flown.visits.values()) + 1)
 
     def test_a_drone_waiting_for_its_answer_is_still_heard(self):
         for d in self.paid.drones:

@@ -14,7 +14,9 @@ fence_margin_m = 20.0       # the geofence: sectors, start line and base, and th
 fence_clamp_m = 20.0        # a point at most this far outside is moved onto the fence; further is refused
 min_altitude_m = 5.0        # the band a command may fly in (take-off and landing pass below it)
 max_altitude_m = 40.0
-max_speed_mps = 8.0
+max_speed_mps = 12.0      # v29 (2026-12-12): 8 -> 12 for the pursuit, measured in speed-test-airsim-20261212-140914-s-fast;
+                          # not 14: there a slanted leg strayed 2.1 m sideways, over the routes' 2 m clearance (the user's
+                          # choice, "cap at 12 now"). Each route is checked against the run-on at its speed (town10hd.toml)
 command_timeout_s = 2.0     # a decision on news older than this is stale: four agent ticks
 landing_radius_m = 5.0      # LAND only this close to home or the base
 

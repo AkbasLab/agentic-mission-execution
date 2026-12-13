@@ -22,8 +22,9 @@ visit by one of you. Each drone's battery charges only on its own pad at home, s
 to, and go on. When the time is up, come home, land, and report.
 """
 targets = ["P01", "P02", "P05", "P07", "P09", "P10", "P12", "P13"]
-speeds_mps = [3.0, 5.0, 8.0]
-speed_mps = 8.0
+speeds_mps = [3.0, 5.0, 8.0, 12.0]   # 12 from freeze v29 (2026-12-12), for the pursuit (the guardian's limit)
+speed_mps = 12.0            # the speed routes are quoted at (2026-12-12): at 8, in pursuit-3 every choice was 8 m/s
+                            # though 12 was allowed and shown as faster; with --speed-table each speed is shown too
 patrol_s = 1800.0
 deadline_s = 2700.0
 place_spacing_m = 60.0

@@ -142,7 +142,8 @@ BID = "bid"                     # with --bid: the opening bids, a number per pla
 FOLLOW_WAYPOINTS = "FOLLOW_WAYPOINTS"  # the skill a flight to a place is flown with (control.skills)
 PLAN_SHOWN = 3                  # with shared plans: the first places of a drone's plan shown to its teammates
 ARRIVAL_SLACK_S = 2.0           # an answer asked ahead is for an arrival within this of the one foreseen
-PLACE_WORD = re.compile(r"\bP\d+\b")   # a place named in words ("Drone2 is going to P07")
+PLACE_WORD = re.compile(r"\bP\d+\b")
+VEHICLE_WORD = re.compile(r"\bT\d+\b")     # a pursued vehicle's id (pursuit.py)   # a place named in words ("Drone2 is going to P07")
 LIVE_ARRIVAL_SLACK_S = 20.0     # ... live (2026-12-12): drones arrive 8-9 s off their route time (weekly item 52)
 
 SYSTEM = """You are the navigator of one drone flying over a town. You are given a mission in words and you
@@ -410,6 +411,8 @@ def refusal_note(core: Any, tool: str | None, params: dict[str, Any], problems: 
                  belief: BeliefState) -> str | None:
     """--refusal-options (2026-11-28): a go_to or return_home refused for a teammate -- what is clear for the same
     place when the next answer is acted on, at each speed and height. Facts only: the choice stays the model's."""
+    if getattr(core, "refusal_options", False) and tool == "follow":
+        return _follow_note(core, params, problems, belief)
     if not getattr(core, "refusal_options", False) or tool not in ("go_to", "return_home"):
         return None
     if not any("cannot be flown to now" in str(p) for p in problems):
@@ -431,6 +434,35 @@ def refusal_note(core: Any, tool: str | None, params: dict[str, Any], problems: 
         parts.append(f"at {speed} m/s: " + (" and ".join(words) if len(words) < 3
                                             else ", ".join(words[:-1]) + " and " + words[-1]))
     return f"Clear to {name} when your next answer is acted on -- " + "; ".join(parts) + "."
+
+
+FOLLOW_NOTE_DISTANCES_M = (10.0, 20.0, 30.0)
+
+
+def _follow_note(core: Any, params: dict[str, Any], problems: list[str], belief: BeliefState) -> str | None:
+    """A follow refused for where it would put the drone (2026-12-12, pursuit-4): Drone1 asked to follow T1 "left
+    at 20 m" four times, each point among tall buildings, and lost 130 s; nothing told it which sides were clear. The
+    sides and distances that are clear now, at the speed it chose. Facts only: the choice stays the model's."""
+    from .pursuit import SIDES
+    if not any(str(p).startswith("following ") for p in problems):
+        return None
+    clear = []
+    for side in SIDES:
+        for dist in FOLLOW_NOTE_DISTANCES_M:
+            if side == params.get("side") and dist == params.get("distance_m"):
+                continue
+            trial = {**params, "side": side, "distance_m": dist}
+            try:
+                if not core._check_follow(trial, belief):
+                    clear.append(f"{side} at {dist:g} m")
+                    break                                   # the nearest clear distance on each side
+            except (KeyError, TypeError, ValueError):
+                continue
+    target = params.get("target")
+    if not clear:
+        return (f"Following {target} is not clear on any side at {', '.join(f'{d:g}' for d in FOLLOW_NOTE_DISTANCES_M)}"
+                " m now: go_to a point near it, or hold a few seconds.")
+    return f"Clear now for following {target}: " + "; ".join(clear) + "."
 
 
 def _costed(mission: Any, v: dict[str, Any]) -> dict[str, Any]:
@@ -625,9 +657,15 @@ def build_context(core: NavCore, belief: BeliefState, events: tuple[Event, ...],
                     ("must_be_landed_within_s" if core.patrol else "time_left_s"):
                         round(belief.mission.deadline_at - me.updated_at),
                     "elapsed_s": round(me.updated_at - started_at)},
+        # 2026-12-12 (pursuit-1): the note said "as Command's orders have it ... this holds", and after Command's
+        # words "This replaces the patrol ... works on the pursuit now" the drones read the watch list as still in
+        # force and patrolled on, while the car, which has no such block, followed. Only the places and the end are
+        # here, as orders that change them have it; whether the patrol is flown at all is in Command's words.
         **({"mission_in_force": {"watch_list": list(mission.targets), "patrol_ends_at_s": mission.patrol_s,
-                                 "note": "as Command's orders have it; where they change the mission's words, "
-                                         "this holds"}} if mission.orders else {}),
+                                 "note": "the patrol's places and end, as Command's orders have changed them. "
+                                         "Whether the patrol is to be flown at all, or has given way to other "
+                                         "work, Command's orders in words say (\"orders\")"}}
+           if mission.orders else {}),
         "you": {"x": round(me.x, 1), "y": round(me.y, 1), "altitude_m": round(me.altitude_m, 1),
                 "airborne": me.airborne, "skill_flying": me.current_skill, "battery_percent": round(me.battery, 1),
                 "battery_reserve_percent": belief.mission.reserve, "home": [round(v, 1) for v in me.home]},
@@ -703,6 +741,12 @@ def build_context(core: NavCore, belief: BeliefState, events: tuple[Event, ...],
                                   **({"priority": {"places": o["about"], "every_s": o["revisit_s"]}}
                                      if o.get("revisit_s") else {})}
                                  for o in core.orders]
+            if core.orders:                     # 2026-12-12 (pursuit-2): "Everyone return home and land now", the
+                o = core.orders[-1]             # newest of six, 0 s old, and three answers in a row patrolled on
+                context["latest_order"] = {
+                    "from": "Command", "age_s": round(now_s - o["heard_at"]), "text": o["text"],
+                    "note": "Command's newest order. Where it differs from earlier orders or the mission's words, "
+                            "it is what holds now."}
         context["messages"] = [{"from": m["from"], "to": m["to"], "age_s": round(now_s - m["at"]), "text": m["text"]}
                                for m in core.heard]
         if core.patrol:
@@ -1301,6 +1345,9 @@ class NavPolicy:
         periodic check is never looked at in flight (the first four-drone run, 2026-11-22: 78 arrivals had no
         ask ahead)."""
         core, me = self.core, belief.self_
+        if self.ahead_s is not None and self._ahead is None and getattr(core, "following", None) is not None:
+            self._ask_ahead_following(belief)
+            return
         flying = core._flying
         if (self.ahead_s is None or self._ahead is not None or core.stage != FLYING or core.going_home
                 or core.target not in core.places or (me.current_skill is None and not starting)
@@ -1328,6 +1375,37 @@ class NavPolicy:
                        "messages": messages, "target": core.target, "asked_at": me.updated_at,
                        "arrive_at": me.updated_at + left_s, "started": self._clock(), "news": self._news(),
                        "claimed": core.claimed(), "heard": list(core.heard), "orders_n": len(core.orders)}
+
+    def _ask_ahead_following(self, belief: BeliefState) -> None:
+        """ASKING AHEAD WHILE FOLLOWING (2026-12-12, pursuit-2). A follow ends when its max_s is up, and the model is
+        asked then: live, the drone waited 11-21 s for each answer after a follow, while the vehicle drove on 80-150
+        m, and the team lost it. Within `ahead_s` of the follow's end the model is asked now, with the context as it
+        is now and told the follow ends in so many seconds; when it ends, the answer is used as an answer asked ahead
+        is (`_arrived`). Nothing is worked out for "as it will be": a follow's end is not a place, and the vehicle's
+        moves cannot be known."""
+        core, me = self.core, belief.self_
+        f = core.following
+        if core.ended or core.pursuit is None or (core.patrol and self.silent >= SILENT_N):
+            return
+        left_s = f["until"] - me.updated_at
+        if not 0.0 < left_s <= self.ahead_s:
+            return
+        rule_choice = self._rule_choice(belief)
+        context = build_context(core, belief, (), self.memory, self._started_at)
+        context["asked_ahead"] = {
+            "following": f["target"], "follow_ends_in_s": round(left_s, 1),
+            "note": f"You are following {f['target']} ({f['side']}, {f['distance_m']:g} m); this follow ends in "
+                    f"{left_s:.0f} s. Everything here is as it is now. Choose what to do when the follow ends."}
+        messages = self._render(context)
+        request = {"messages": messages, "schema": reply_schema(core.tools, self.team, getattr(core, "agree", False),
+                                                                _claims_layer(core), _bids_anytime(core),
+                                                                _bid_due(core, context)),
+                   "meta": {"rule_reply": reply_for(*rule_choice), "drone": me.vehicle_id}}
+        self._ahead = {"job": _Background(self.ask, request), "request": request, "context": context,
+                       "messages": messages, "target": f["target"], "following": True, "until": f["until"],
+                       "asked_at": me.updated_at, "arrive_at": f["until"], "started": self._clock(),
+                       "news": self._news(), "claimed": core.claimed(), "heard": list(core.heard),
+                       "orders_n": len(core.orders)}
 
     def _rule_choice(self, belief: BeliefState) -> tuple[str, dict[str, Any]]:
         """The rule's choice, the fallback while the model is asked. With `--book-flown-only` (2026-11-28) it is worked
@@ -1394,6 +1472,10 @@ class NavPolicy:
         for w in self._new_words(a):
             text = str(w.get("text", "")) if isinstance(w, dict) else str(w)
             named = set(PLACE_WORD.findall(text))
+            if a.get("following"):    # in a pursuit, words name the vehicle followed: it is a thing named
+                named |= set(VEHICLE_WORD.findall(text))
+                if chose is not None and chose in named and chose == a["target"] and not PLACE_WORD.findall(text):
+                    continue          # a teammate on the same vehicle: the team's check on the follow decides
             if not named:
                 return f"a word came that names no place: {text[:80]!r}"
             if chose is not None and chose in named:
@@ -1443,10 +1525,17 @@ class NavPolicy:
         if a is None:
             return None
         core, me = self.core, belief.self_
-        other = sorted({e.trigger.value for e in events} - {Trigger.SKILL_SUCCEEDED.value, Trigger.PERIODIC.value})
+        routine = {Trigger.SKILL_SUCCEEDED.value, Trigger.PERIODIC.value}
+        if a.get("following"):                # a follow's legs are cut and re-aimed: their ends are routine too
+            routine |= {Trigger.SKILL_ABORTED.value}
+        other = sorted({e.trigger.value for e in events} - routine)
         why = None
         if other:
             why = "something else happened: " + ", ".join(other)
+        elif a.get("following"):
+            result = str(core.last.get("result", ""))
+            if not (result.startswith("followed ") and core.last.get("target") == a["target"]):
+                why = f"the follow of {a['target']} did not run its time: {result[:80]}"
         elif core._at != a["target"] or core.last.get("result") != "succeeded":
             why = f"it did not arrive at {a['target']}"
         elif abs(me.updated_at - a["arrive_at"]) > (LIVE_ARRIVAL_SLACK_S if getattr(self, "live_wait", False)
@@ -1471,7 +1560,7 @@ class NavPolicy:
             _bid_due(core, a["context"]),
             a["context"].get("bid_times_s") if _bid_due(core, a["context"]) else None)
         if why is None and not problems and getattr(self, "ahead_news", "any") == "place":
-            why = self._news_for(a, params.get("target") if tool == "go_to" else None)
+            why = self._news_for(a, params.get("target") if tool in ("go_to", "follow") else None)
         recheck = None
         if why is None and not problems and getattr(self, "ahead_news", "any") == "recheck":
             if len(core.orders) != a["orders_n"]:          # orders: command and control first, never rechecked

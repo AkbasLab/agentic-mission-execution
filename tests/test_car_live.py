@@ -11,7 +11,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from agentic_nav.car_live import (CarState, Driver, KinematicCar, pursue, target_speed,  # noqa: E402
+from agentic_nav.car_live import (CarState, Driver, KinematicCar, outline, pursue, target_speed,  # noqa: E402
                                   traffic_ahead)
 
 DT = 1.0 / 20.0
@@ -77,6 +77,83 @@ class ReflexTests(unittest.TestCase):
         self.assertIsNone(traffic_ahead(s, [(15, 4.0)]))         # the next lane
         self.assertIsNone(traffic_ahead(s, [(-10, 0.0)]))        # behind
         self.assertIsNone(traffic_ahead(s, [(80, 0.0)]))         # far ahead
+
+    # 2026-12-12: Car1 touched traffic in 11 of 13 live runs; 7 of the 13 touches were a fire truck, ambulance or bus
+    def test_a_big_vehicle_counts_by_its_body_not_its_centre(self):
+        s = CarState(0, 0, 0, 5.0)
+        truck = outline(15.0, 3.2, 0.0, 5.0, 1.6)          # its centre a lane over, its side in the car's lane
+        self.assertIsNone(traffic_ahead(s, [(15.0, 3.2)]))
+        self.assertIsNotNone(traffic_ahead(s, truck))
+        self.assertLess(traffic_ahead(s, outline(16.0, 0.0, 0.0, 5.0, 1.2)), 11.5)   # its back, not its centre
+
+    def test_the_lane_watched_follows_the_turn_ahead(self):
+        path = [(float(x), 0.0) for x in range(0, 12, 2)] + [(10.0, float(y)) for y in range(2, 30, 2)]
+        s = CarState(0, 0, 0, 8.0)                          # watching 18 m ahead
+        around = [(10.0, 6.0)]                              # round the corner, on the road it is about to take
+        self.assertIsNone(traffic_ahead(s, around))
+        self.assertIsNotNone(traffic_ahead(s, around, path, 0))
+        self.assertIsNone(traffic_ahead(s, [(10.0, -6.0)], path, 0))     # the other way at the corner
+
+    def test_a_vehicle_crossing_in_front_is_seen_before_it_is_there(self):
+        s = CarState(0, 0, 0, 5.0)
+        crossing = outline(12.0, -9.0, math.pi / 2, 2.3, 1.0, 0.0, 8.0, s)   # 9 m off, coming across at 8 m/s
+        self.assertIsNone(traffic_ahead(s, outline(12.0, -9.0, math.pi / 2, 2.3, 1.0)))
+        self.assertIsNotNone(traffic_ahead(s, crossing))
+
+    def test_a_vehicle_behind_is_not_carried_forward(self):
+        s = CarState(0, 0, 0, 5.0)
+        self.assertIsNone(traffic_ahead(s, outline(-6.0, 0.0, 0.0, 2.3, 1.0, 9.0, 0.0, s)))
+
+    def test_it_waits_for_a_car_crossing_its_road_and_never_touches_it(self):
+        path = [(float(x), 0.0) for x in range(0, 122, 2)]
+
+        def crosser(t, s):                       # crosses x=60 from y=-70 at 8 m/s: there as the car is (the
+            y = -70.0 + 8.0 * t                  # old reflex, centre only and no prediction, touched it at 8.5 s)
+            return outline(60.0, y, math.pi / 2, 2.3, 1.0, 0.0, 8.0, s)
+        driver, trace = drive(path, 8.0, KinematicCar(0, 0, 0), others=crosser)
+        for t, st, _ in trace:
+            y = -70.0 + 8.0 * t
+            self.assertFalse(abs(st.x - 60.0) < 2.3 + 2.3 and abs(y) < 1.0 + 1.0, f"touched at {t:.1f} s")
+        self.assertTrue(driver.arrived)
+
+    def test_stuck_it_backs_off_then_drives_on(self):
+        # 2026-12-12 (pursuit-1): Car1 stood against a tree for 294 s, "slow, no cause"
+        path = [(float(x), 0.0) for x in range(0, 60, 2)]
+        driver = Driver(path, 8.0)
+        stuck, controls = CarState(10.0, 0.0, 0.0, 0.0), []
+        for i in range(int(9.0 / DT)):
+            controls.append(driver.step(stuck, DT))
+        backs = [i for i, c in enumerate(controls) if c.reverse]
+        self.assertTrue(backs)
+        self.assertAlmostEqual(backs[0] * DT, 3.0, delta=0.1)              # after 3 s standing still
+        self.assertAlmostEqual(len([c for c in controls[backs[0]:backs[0] + int(2.5 / DT)] if c.reverse]) * DT,
+                               2.0, delta=0.1)                              # backs off for 2 s
+        self.assertFalse(controls[backs[0] + int(2.2 / DT)].reverse)        # then drives on
+        self.assertEqual(driver.backed, 2)                                  # and, still stuck, tries again
+
+    def test_stuck_it_does_not_back_into_what_is_behind(self):
+        path = [(float(x), 0.0) for x in range(0, 60, 2)]
+        driver = Driver(path, 8.0)
+        stuck = CarState(10.0, 0.0, 0.0, 0.0)
+        controls = [driver.step(stuck, DT, [(5.0, 0.0)]) for _ in range(int(6.0 / DT))]
+        self.assertFalse(any(c.reverse for c in controls))
+
+    def test_waiting_for_traffic_or_a_light_is_not_stuck(self):
+        path = [(float(x), 0.0) for x in range(0, 60, 2)]
+        driver = Driver(path, 8.0)
+        here = CarState(10.0, 0.0, 0.0, 0.0)
+        self.assertFalse(any(driver.step(here, DT, [(18.0, 0.0)]).reverse for _ in range(int(6.0 / DT))))
+        self.assertFalse(any(driver.step(here, DT, red_light=True).reverse for _ in range(int(6.0 / DT))))
+
+    def test_touching_what_holds_it_up_it_backs_off(self):
+        # 2026-12-12 (pursuit-10): pressed against a bus for 88 s, held as "traffic ahead" by the bus itself
+        path = [(float(x), 0.0) for x in range(0, 60, 2)]
+        driver = Driver(path, 8.0)
+        here = CarState(10.0, 0.0, 0.0, 0.0)
+        controls = [driver.step(here, DT, [(13.0, 0.0)], touching=True) for _ in range(int(4.0 / DT))]
+        backs = [i for i, c in enumerate(controls) if c.reverse]
+        self.assertTrue(backs)
+        self.assertAlmostEqual(backs[0] * DT, 3.0, delta=0.1)
 
     def test_it_stops_short_of_a_stopped_car_and_goes_on_when_it_moves_off(self):
         path = [(float(x), 0.0) for x in range(0, 202, 2)]

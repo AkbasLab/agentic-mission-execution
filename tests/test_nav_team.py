@@ -419,6 +419,27 @@ class TeamTown(ta.Town):
         return [(x["tool"], json.dumps(x["parameters"], sort_keys=True)) for x in run.each[drone]["decisions"]["log"]
                 if x.get("tool")]
 
+    def test_the_last_stretch_home_is_flown_slowly_then_it_lands(self):
+        # 2026-12-12 (pursuit-3): home at 8 m/s, Drone1 ran on 5.8 m over the next pad and touched Drone2 there
+        from agentic_nav.nav_core import HOME_FINAL_MPS
+        for d in self.flown.drones:
+            log = self.flown.each[d]["decisions"]["log"]
+            last = [i for i, x in enumerate(log) if "last stretch home" in str((x.get("decision") or {}).get("reason"))]
+            self.assertTrue(last, d)
+            for i in last:
+                self.assertEqual(log[i]["decision"]["command"]["speed_mps"], HOME_FINAL_MPS)
+                after = [x.get("decision", {}).get("skill") for x in log[i + 1:] if x.get("decision", {}).get("skill")]
+                self.assertEqual(after[:1], ["LAND"], d)                      # and the landing follows at once
+            self.assertNotIn("home", self.flown.each[d].get("book", {}).get("failures", {}))
+
+    def test_a_route_home_is_cut_short_of_the_pad(self):
+        from agentic_nav.nav_core import _home_split
+        route = [(0.0, -60.0, 20.0), (0.0, -30.0, 20.0), (0.0, 0.0, 20.0), (0.0, 0.0, 5.0)]
+        first, final = _home_split(route, 12.0)
+        self.assertEqual(first[-1], (0.0, -12.0, 20.0))
+        self.assertEqual(final, [(0.0, -12.0, 20.0), (0.0, 0.0, 20.0), (0.0, 0.0, 5.0)])
+        self.assertIsNone(_home_split([(0.0, -5.0, 20.0), (0.0, 0.0, 20.0), (0.0, 0.0, 5.0)], 12.0)[1])
+
 
 class RuleTeamTests(TeamTown):
     """Two rule navigators on one patrol."""

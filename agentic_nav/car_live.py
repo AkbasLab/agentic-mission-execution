@@ -31,7 +31,8 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-__all__ = ["place_truck", "TRUCK_BLUEPRINTS", "CarState", "Control", "pursue", "target_speed", "traffic_ahead", "KinematicCar", "Driver", "LiveCarBody",
+__all__ = ["place_truck", "TRUCK_BLUEPRINTS", "CarState", "Control", "pursue", "target_speed", "traffic_ahead",
+           "outline", "route_ahead", "KinematicCar", "Driver", "LiveCarBody",
            "LaneGraph", "HeadingRoads", "load_lanes", "CONTROL_HZ"]
 
 CONTROL_HZ = 20.0
@@ -43,6 +44,12 @@ REFLEX_DECEL_MPS2 = 4.0               # the stopping distance the reflex allows 
 REFLEX_MARGIN_M = 6.0                 # ... and this much more
 LANE_HALF_M = 1.8                     # the corridor ahead the reflex watches: a lane wide
 KP_THROTTLE, KI_THROTTLE, KP_BRAKE = 0.35, 0.05, 0.5
+# STUCK (2026-12-12, pursuit-1; item 85): wanting to drive, standing still with no red light and no traffic ahead,
+# for STUCK_S -- pressed against a kerb, a tree or a car -- and the car backs off straight for BACK_S, then drives on.
+# In pursuit-1 Car1 stood against a tree for 294 s, its record "slow, no cause", until the run was stopped.
+STUCK_S, BACK_S, BACK_THROTTLE = 3.0, 2.0, 0.5
+TOUCH_RECENT_S = 0.5              # touching now: a contact sensed within this (2026-12-12, pursuit-10)
+BEHIND_CLEAR_M = 8.0                  # not while anything is this near behind it, in its lane
 MAX_THROTTLE = 0.75
 
 
@@ -60,6 +67,7 @@ class Control:
     throttle: float
     steer: float                      # -1 (full left) to 1 (full right): toward +y is right, as CARLA's
     brake: float
+    reverse: bool = False             # backing off, when stuck (2026-12-12)
 
 
 def _local(state: CarState, p: tuple[float, float]) -> tuple[float, float]:
@@ -146,15 +154,72 @@ def target_speed(cruise: float, curvature: float, left_m: float, blocked_m: floa
     return v
 
 
-def traffic_ahead(state: CarState, others: list[tuple[float, float]]) -> float | None:
-    """The distance to the nearest vehicle or walker in the lane ahead within stopping distance and the margin."""
+def _along(corridor: list[tuple[float, float]], p: tuple[float, float]) -> tuple[float, float]:
+    """A point against a polyline: (how far along it the point's nearest place is, how far off it the point is)."""
+    best, at, run = float("inf"), 0.0, 0.0
+    for a, b in zip(corridor, corridor[1:]):
+        seg = math.dist(a, b)
+        if seg < 1e-9:
+            continue
+        f = max(0.0, min(1.0, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / (seg * seg)))
+        q = (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
+        d = math.dist(p, q)
+        if d < best:
+            best, at = d, run + f * seg
+        run += seg
+    return at, best
+
+
+def route_ahead(state: CarState, path: list[tuple[float, float]], near: int, length_m: float) -> list[tuple[float, float]]:
+    """The route from where the car is, `length_m` of it: the road it is about to take, bends and turns included."""
+    out, left = [(state.x, state.y)], length_m
+    for i in range(min(near + 1, len(path) - 1), len(path)):
+        seg = math.dist(out[-1], path[i])
+        if seg >= left:
+            f = left / max(seg, 1e-9)
+            out.append((out[-1][0] + (path[i][0] - out[-1][0]) * f, out[-1][1] + (path[i][1] - out[-1][1]) * f))
+            return out
+        out.append(path[i])
+        left -= seg
+    return out
+
+
+def traffic_ahead(state: CarState, others: list[tuple[float, float]], path: list[tuple[float, float]] | None = None,
+                  near: int = 0) -> float | None:
+    """The distance to the nearest vehicle or walker in the lane ahead within stopping distance and the margin.
+
+    `others` are points: since 2026-12-12 each vehicle's OUTLINE (its corners and centre) and where they will be in
+    the next 1.5 s, not one centre point (`LiveCarBody._others`). With the route (`path`, the car's place on it
+    `near`), the lane watched follows the road the car is about to take, through bends and turns; the strip
+    straight ahead is watched too. Why: of Car1's 13 touches on 12-12, 7 were a fire truck, ambulance or bus,
+    whose centre lies metres from its body, and the straight strip looked past every turn."""
     reach = state.speed ** 2 / (2.0 * REFLEX_DECEL_MPS2) + REFLEX_MARGIN_M + 4.0
-    near = None
+    corridor = route_ahead(state, path, near, reach) if path is not None and len(path) >= 2 else None
+    found = None
     for p in others:
         ahead, right = _local(state, p)
         if 0.5 < ahead <= reach and abs(right) <= LANE_HALF_M:
-            near = ahead if near is None else min(near, ahead)
-    return near
+            found = ahead if found is None else min(found, ahead)
+        elif corridor is not None and len(corridor) >= 2 and ahead > 0.5:
+            at, off = _along(corridor, p)
+            if 0.5 < at <= reach and off <= LANE_HALF_M:
+                found = at if found is None else min(found, at)
+    return found
+
+
+PREDICT_S = (0.5, 1.0, 1.5)           # where each vehicle will be, at its speed now: crossing traffic seen in time
+
+
+def outline(x: float, y: float, yaw: float, half_len: float, half_wid: float, vx: float = 0.0, vy: float = 0.0,
+            car: CarState | None = None) -> list[tuple[float, float]]:
+    """A vehicle as points: its four corners and centre now and, if it is moving, at each of PREDICT_S. With `car`,
+    a vehicle behind the car is not carried forward (it would seem to come up ahead of a car that also moves)."""
+    c, s = math.cos(yaw), math.sin(yaw)
+    shape = [(0.0, 0.0)] + [(sx * half_len, sy * half_wid) for sx in (-1, 1) for sy in (-1, 1)]
+    times = (0.0,)
+    if math.hypot(vx, vy) > 0.5 and (car is None or _local(car, (x, y))[0] > -1.0):
+        times = (0.0,) + PREDICT_S
+    return [(x + vx * t + dx * c - dy * s, y + vy * t + dx * s + dy * c) for t in times for dx, dy in shape]
 
 
 class Driver:
@@ -168,17 +233,37 @@ class Driver:
         self.wheelbase, self.max_steer = wheelbase_m, max_steer_rad
         self.near, self._integral, self.arrived = 0, 0.0, False
         self.blocked_m: float | None = None
+        self._stuck, self._backing, self.backed = 0.0, 0.0, 0
 
-    def step(self, state: CarState, dt: float, others: list[tuple[float, float]] = (), red_light: bool = False) -> Control:
+    def step(self, state: CarState, dt: float, others: list[tuple[float, float]] = (), red_light: bool = False,
+             touching: bool = False) -> Control:
         steer, curvature, self.near = pursue(state, self.path, self.near, self.wheelbase, self.max_steer)
         left = remaining_m(self.path, self.near, (state.x, state.y))
-        self.blocked_m = traffic_ahead(state, list(others))
+        self.blocked_m = traffic_ahead(state, list(others), self.path, self.near)
         cruise = bend_limit(self.cruise, state.speed, self.path, self.near)
         want = 0.0 if red_light else target_speed(cruise, curvature, left, self.blocked_m)
         if left <= ARRIVED_M and state.speed < 0.5:
             self.arrived = True
         if self.arrived:
             return Control(0.0, 0.0, 1.0)
+        others = list(others)
+        clear_behind = not any(-BEHIND_CLEAR_M <= a <= -0.5 and abs(r) <= LANE_HALF_M
+                               for a, r in (_local(state, p) for p in others))
+        if self._backing > 0.0:
+            self._backing -= dt
+            if clear_behind:
+                return Control(BACK_THROTTLE, 0.0, 0.0, True)
+            self._backing = 0.0
+        # touching: standing still against something, held as "traffic ahead" by what it touches -- pursuit-10
+        # (2026-12-12): pressed against a bus for 88 s, never backing off, the bus being the traffic ahead
+        if state.speed < 0.3 and not red_light and (touching or (want > 1.0 and self.blocked_m is None)):
+            self._stuck += dt
+            if self._stuck >= STUCK_S and clear_behind:
+                self._stuck, self._backing, self._integral = 0.0, BACK_S - dt, 0.0
+                self.backed += 1
+                return Control(BACK_THROTTLE, 0.0, 0.0, True)
+        else:
+            self._stuck = 0.0
         error = want - state.speed
         if error >= 0:
             self._integral = max(0.0, min(5.0, self._integral + error * dt))
@@ -372,7 +457,8 @@ class LiveCarBody:
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._loop, name="car-driver", daemon=True)
         self._ends = 0.0
-        self.held: dict[str, float] = {"red light": 0.0, "traffic ahead": 0.0, "slow, no cause": 0.0, "moving": 0.0}
+        self.held: dict[str, float] = {"red light": 0.0, "traffic ahead": 0.0, "slow, no cause": 0.0, "moving": 0.0,
+                                  "backing off, stuck": 0.0}
         self.contacts: dict[str, dict[str, Any]] = {}          # what it touched: CARLA's collision sensor, by object
         self._sensor = None
         try:
@@ -513,14 +599,28 @@ class LiveCarBody:
 
     # ---- the control loop
     def _others(self, here: Any) -> list[tuple[float, float]]:
-        out = []
+        """Every vehicle and walker within 60 m, as its outline now and where it will be (`outline`, 2026-12-12)."""
+        out: list[tuple[float, float]] = []
+        car = None
+        try:
+            car = self.state()
+        except RuntimeError:
+            pass
+        sizes = self.__dict__.setdefault("_sizes", {})
         for a in self.world.get_actors():
             if a.id == self.vehicle.id or not (a.type_id.startswith("vehicle.") or a.type_id.startswith("walker.")):
                 continue
-            loc = a.get_location()
-            if abs(loc.x - here.x) < 60 and abs(loc.y - here.y) < 60:
-                x, y, _ = self.nav.to_mission(loc.x, loc.y, 0.0)
-                out.append((x, y))
+            t = a.get_transform()
+            loc = t.location
+            if abs(loc.x - here.x) >= 60 or abs(loc.y - here.y) >= 60:
+                continue
+            if a.id not in sizes:
+                e = a.bounding_box.extent
+                sizes[a.id] = (max(float(e.x), 0.3), max(float(e.y), 0.3))
+            half_len, half_wid = sizes[a.id]
+            v = a.get_velocity()
+            x, y, _ = self.nav.to_mission(loc.x, loc.y, 0.0)
+            out += outline(x, y, math.radians(t.rotation.yaw), half_len, half_wid, float(v.x), float(v.y), car)
         return out
 
     def _loop(self) -> None:
@@ -541,10 +641,13 @@ class LiveCarBody:
                 s = self.state()
                 red = self.vehicle.is_at_traffic_light() and \
                     self.vehicle.get_traffic_light_state() == self._carla.TrafficLightState.Red
-                c = driver.step(s, dt, self._others(self.vehicle.get_location()), red)
-                self.vehicle.apply_control(self._carla.VehicleControl(throttle=c.throttle, steer=c.steer, brake=c.brake))
+                touching = any(v["last_at_s"] is not None and self.clock.now() - v["last_at_s"] <= TOUCH_RECENT_S
+                               for v in list(self.contacts.values()))
+                c = driver.step(s, dt, self._others(self.vehicle.get_location()), red, touching)
+                self.vehicle.apply_control(self._carla.VehicleControl(throttle=c.throttle, steer=c.steer, brake=c.brake,
+                                                                      reverse=c.reverse))
                 if not driver.arrived:                         # what held it back, second by second
-                    why = ("moving" if s.speed > 1.0 else "red light" if red else
+                    why = ("backing off, stuck" if c.reverse else "moving" if s.speed > 1.0 else "red light" if red else
                            "traffic ahead" if driver.blocked_m is not None else "slow, no cause")
                     self.held[why] += dt
                 if not self.knots or math.dist(self.knots[-1][1:], (s.x, s.y)) > 0.5:

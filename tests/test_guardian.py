@@ -109,7 +109,7 @@ def go(x, y, alt=12.0, speed=5.0):
 
 class ManifestTests(unittest.TestCase):
     def test_the_default_manifest_holds_the_planned_limits(self):
-        self.assertEqual(LIMITS, g.GuardianLimits(20.0, 20.0, 5.0, 40.0, 8.0, 2.0, 5.0, 10.0, 2.0))
+        self.assertEqual(LIMITS, g.GuardianLimits(20.0, 20.0, 5.0, 40.0, 12.0, 2.0, 5.0, 10.0, 2.0))  # 12 m/s from v29
 
     def test_read_strictly(self):
         good = load_toml(os.path.join(ROOT, "configs", "guardian", "default.toml"))
@@ -243,9 +243,9 @@ class ModifyTests(unittest.TestCase):
 
     def test_the_band_and_the_speed_limit_are_exact(self):
         self.check(go(80, -40, alt=40.5), belief(), "altitude", "waypoint", nav.Waypoint(80, -40, 40.0))
-        self.check(go(80, -40, speed=8.5), belief(), "speed", "speed_mps", 8.0)
+        self.check(go(80, -40, speed=12.5), belief(), "speed", "speed_mps", 12.0)
         gd, _, _ = guardian()
-        for d in (go(80, -40, alt=40.0, speed=8.0), go(80, -40, alt=5.0)):
+        for d in (go(80, -40, alt=40.0, speed=12.0), go(80, -40, alt=5.0)):
             self.assertEqual(gd.review(d, belief()).outcome, None)
         self.assertEqual(gd.log, [])
 
@@ -254,9 +254,9 @@ class ModifyTests(unittest.TestCase):
                    "altitude_m", 5.0)
 
     def test_too_fast_is_slowed_to_the_limit(self):
-        self.check(go(80, -40, speed=15.0), belief(), "speed", "speed_mps", 8.0)
-        self.check(Decision.start(TakeOffCommand(altitude_m=12.0, speed_mps=12.0), "t"),
-                   belief(alt=0, airborne=False), "speed", "speed_mps", 8.0)
+        self.check(go(80, -40, speed=15.0), belief(), "speed", "speed_mps", 12.0)
+        self.check(Decision.start(TakeOffCommand(altitude_m=12.0, speed_mps=14.0), "t"),
+                   belief(alt=0, airborne=False), "speed", "speed_mps", 12.0)
 
     def test_just_outside_the_fence_is_moved_onto_it(self):
         self.check(go(230, -40), belief(x=190.0), "geofence", "waypoint", nav.Waypoint(220.0, -40.0, 12.0))
@@ -271,8 +271,8 @@ class ModifyTests(unittest.TestCase):
 
     def test_several_changes_at_once_are_all_logged(self):
         gd, _, _ = guardian()
-        v = gd.review(go(230, -40, alt=60.0, speed=12.0), belief(x=190.0))
-        self.assertEqual(v.replacement.command, GoToWaypointCommand(nav.Waypoint(220, -40, 40), speed_mps=8.0))
+        v = gd.review(go(230, -40, alt=60.0, speed=14.0), belief(x=190.0))
+        self.assertEqual(v.replacement.command, GoToWaypointCommand(nav.Waypoint(220, -40, 40), speed_mps=12.0))
         self.assertEqual(gd.log[0]["checks"], ["altitude", "geofence", "speed"])
 
     def test_the_modified_command_must_pass_every_other_check(self):
