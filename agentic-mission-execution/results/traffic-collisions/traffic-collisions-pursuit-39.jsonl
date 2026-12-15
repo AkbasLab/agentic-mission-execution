@@ -1,0 +1,4 @@
+{"at_s": 0.05, "removed": {"id": 26, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 0.11, "removed": {"id": 28, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 0.21, "removed": {"id": 31, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 0.32, "removed": {"id": 34, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}

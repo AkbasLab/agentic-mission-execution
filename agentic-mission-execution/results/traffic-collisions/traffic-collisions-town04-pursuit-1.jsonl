@@ -1,0 +1,6 @@
+{"at_s": 0.18, "removed": {"id": 154, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 0.3, "removed": {"id": 158, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 0.62, "removed": {"id": 168, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 0.93, "removed": {"id": 178, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 181.47, "last_s": 181.75, "count": 13, "vehicle": {"id": 149, "type": "vehicle.carlamotors.carlacola", "role": "autopilot"}, "hit": {"id": 0, "type": "static.guardrail", "role": ""}, "at": [320.1, -117.0, 0.0], "impulse": 22420.3}
+{"at_s": 415.24, "last_s": 415.59, "count": 15, "vehicle": {"id": 149, "type": "vehicle.carlamotors.carlacola", "role": "autopilot"}, "hit": {"id": 0, "type": "static.guardrail", "role": ""}, "at": [320.1, -117.1, 0.0], "impulse": 24429.4}

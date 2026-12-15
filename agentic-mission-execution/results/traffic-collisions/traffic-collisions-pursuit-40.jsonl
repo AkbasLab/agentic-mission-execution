@@ -1,0 +1,9 @@
+{"at_s": 0.03, "removed": {"id": 25, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 0.39, "removed": {"id": 32, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 0.86, "removed": {"id": 41, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 106.5, "last_s": 106.57, "count": 4, "vehicle": {"id": 47, "type": "vehicle.dodge.charger_2020", "role": "autopilot"}, "hit": {"id": 54, "type": "vehicle.mitsubishi.fusorosa", "role": "autopilot"}, "at": [-81.8, 24.5, 0.0], "impulse": 766.8}
+{"at_s": 112.39, "last_s": 117.32, "count": 211, "vehicle": {"id": 180, "type": "vehicle.tesla.model3", "role": "auv_Car1"}, "hit": {"id": 0, "type": "static.trafficsign", "role": ""}, "at": [34.7, -54.5, 0.0], "impulse": 42518.9}
+{"at_s": 283.08, "last_s": 283.15, "count": 3, "vehicle": {"id": 49, "type": "vehicle.volkswagen.t2", "role": "autopilot"}, "hit": {"id": 48, "type": "vehicle.mitsubishi.fusorosa", "role": "autopilot"}, "at": [-107.2, 37.9, 0.0], "impulse": 1162.0}
+{"at_s": 304.71, "removed": {"id": 51, "type": "vehicle.ford.crown", "role": "autopilot"}, "why": "stuck 16 s against vehicle.mitsubishi.fusorosa"}
+{"at_s": 288.87, "last_s": 304.7, "count": 805, "vehicle": {"id": 51, "type": "vehicle.ford.crown", "role": "autopilot"}, "hit": {"id": 48, "type": "vehicle.mitsubishi.fusorosa", "role": "autopilot"}, "at": [-81.4, 24.5, 0.0], "impulse": 10363.1}
+{"at_s": 387.07, "last_s": 387.15, "count": 3, "vehicle": {"id": 47, "type": "vehicle.dodge.charger_2020", "role": "autopilot"}, "hit": {"id": 48, "type": "vehicle.mitsubishi.fusorosa", "role": "autopilot"}, "at": [-61.0, 24.2, 0.0], "impulse": 426.1}

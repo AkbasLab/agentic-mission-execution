@@ -70,6 +70,21 @@ class FollowPointTests(unittest.TestCase):
         self.assertAlmostEqual(bx, 0.0, places=6)
         self.assertAlmostEqual(by, -10.0)
 
+    # 2026-12-14 (pursuit-19): in Escort the drones chose the same side 3 times in 4; each one's side shown as a fact
+    def test_each_teammates_side_of_the_vehicle_is_the_side_follow_point_names(self):
+        from agentic_nav.pursuit import side_of, teammates_with
+        for side in ("behind", "ahead", "left", "right"):
+            x, y = follow_point(self.STATE, side, 15.0)
+            self.assertEqual(side_of(100.0, 50.0, 0.0, x, y), side)
+        mates = {"Drone1": {"x": 100.0, "y": 70.0, "doing": "following T1 (left, 20 m)"},
+                 "Car1": {"x": 85.0, "y": 50.0, "doing": "following T1 (behind, 15 m)"},
+                 "Drone3": {"x": None, "y": None, "doing": "on its pad"}}
+        got = teammates_with("T1", 100.0, 50.0, 0.0, mates)
+        self.assertEqual(got["Drone1"], {"following_on_its": "left", "now_on_its": "left", "distance_m": 20.0})
+        self.assertEqual(got["Car1"]["following_on_its"], "behind")
+        self.assertNotIn("Drone3", got)
+        self.assertIsNone(teammates_with("T2", 100.0, 50.0, 0.0, mates)["Drone1"]["following_on_its"])
+
 
 class PursuitTests(unittest.TestCase):
     def setUp(self):
@@ -474,6 +489,24 @@ class BookTests(ta.Town):
         self.assertEqual((decision["kind"], decision["objective"]), ("start", "follow T1 (behind)"))
         self.assertTrue(body.driving())
         self.assertEqual(car._doing(), "following T1 (behind) by road")
+
+    def test_under_command_the_car_at_its_depot_may_end_its_mission(self):
+        # Pursuit-32 (2026-12-14): after "return home" both drones landed and ended; Car1 held at its depot for
+        # 460 s, never offered finish_mission before the patrol's clock ran out, and the take ran to its stop.
+        roads = RoadGraph.of(self.nav)
+        car = CarCore(COMMAND_PATROL, self.places, roads, roads.points[roads.nearest((0.0, 0.0))], "Car1")
+        depot, away = car.depot, (car.depot[0] + 40.0, car.depot[1])
+        self.assertNotIn("finish_mission", car.available(depot))                # no command: the patrol's clock
+        car.join_pursuit(self.pursuit)
+        self.assertNotIn("finish_mission", car.available(depot))                # no order heard yet
+        car.orders.append({"heard_at": 0.0, "text": "Everyone return home and land now."})
+        self.assertNotIn("finish_mission", car.available(depot))                # not driven home yet: at the start
+        car.going_home = True                                                   # driven home, and arrived
+        self.assertIn("finish_mission", car.available(depot))
+        self.assertIn("hold", car.available(depot))                             # the model decides
+        self.assertNotIn("finish_mission", car.available(away))                 # only at the depot
+        self.assertEqual(car.check("finish_mission", {"report": "home"}, depot), [])
+        self.assertIn("Command's orders say the work is done", car_system(car))
 
 
 class CommandFlightTests(ta.Town):

@@ -1,0 +1,10 @@
+{"at_s": 0.48, "removed": {"id": 34, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that sticks against parked cars"}
+{"at_s": 0.97, "removed": {"id": 44, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that sticks against parked cars"}
+{"at_s": 1.1, "removed": {"id": 47, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that sticks against parked cars"}
+{"at_s": 1.42, "removed": {"id": 54, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that sticks against parked cars"}
+{"at_s": 218.59, "last_s": 219.83, "count": 30, "vehicle": {"id": 179, "type": "vehicle.tesla.model3", "role": "auv_Car1"}, "hit": {"id": 0, "type": "static.vegetation", "role": ""}, "at": [-100.8, -67.8, 0.2], "impulse": 10855.5}
+{"at_s": 222.62, "last_s": 225.71, "count": 81, "vehicle": {"id": 179, "type": "vehicle.tesla.model3", "role": "auv_Car1"}, "hit": {"id": 0, "type": "static.vegetation", "role": ""}, "at": [-100.9, -68.1, 0.2], "impulse": 30.5}
+{"at_s": 227.59, "last_s": 231.67, "count": 88, "vehicle": {"id": 179, "type": "vehicle.tesla.model3", "role": "auv_Car1"}, "hit": {"id": 0, "type": "static.vegetation", "role": ""}, "at": [-97.9, -68.1, 0.2], "impulse": 5480.1}
+{"at_s": 233.48, "last_s": 233.74, "count": 7, "vehicle": {"id": 179, "type": "vehicle.tesla.model3", "role": "auv_Car1"}, "hit": {"id": 0, "type": "static.vegetation", "role": ""}, "at": [-97.8, -67.8, 0.2], "impulse": 6497.6}
+{"at_s": 235.28, "last_s": 238.61, "count": 87, "vehicle": {"id": 179, "type": "vehicle.tesla.model3", "role": "auv_Car1"}, "hit": {"id": 0, "type": "static.vegetation", "role": ""}, "at": [-101.4, -64.8, 0.2], "impulse": 8575.6}
+{"at_s": 502.73, "last_s": 505.81, "count": 130, "vehicle": {"id": 179, "type": "vehicle.tesla.model3", "role": "auv_Car1"}, "hit": {"id": 0, "type": "static.vegetation", "role": ""}, "at": [-115.4, 111.8, 0.2], "impulse": 10463.5}

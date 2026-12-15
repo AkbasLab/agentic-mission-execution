@@ -1,0 +1,4 @@
+{"at_s": 95.26, "last_s": 185.39, "count": 3062, "vehicle": {"id": 33, "type": "vehicle.mercedes.coupe", "role": "autopilot"}, "hit": {"id": 0, "type": "static.vegetation", "role": ""}, "at": [-24.0, -53.5, 0.2], "impulse": 13310.3}
+{"at_s": 172.89, "last_s": 263.08, "count": 4003, "vehicle": {"id": 50, "type": "vehicle.micro.microlino", "role": "autopilot"}, "hit": {"id": 0, "type": "static.static", "role": ""}, "at": [-3.3, 23.1, 0.1], "impulse": 3669.7}
+{"at_s": 319.24, "last_s": 419.39, "count": 1576, "vehicle": {"id": 49, "type": "vehicle.ford.mustang", "role": "autopilot"}, "hit": {"id": 183, "type": "vehicle.tesla.model3", "role": "auv_Car1"}, "at": [101.3, 112.6, -0.0], "impulse": 3408.6}
+{"at_s": 319.24, "last_s": 419.39, "count": 1576, "vehicle": {"id": 183, "type": "vehicle.tesla.model3", "role": "auv_Car1"}, "hit": {"id": 49, "type": "vehicle.ford.mustang", "role": "autopilot"}, "at": [104.0, 111.4, 0.0], "impulse": 3408.6}

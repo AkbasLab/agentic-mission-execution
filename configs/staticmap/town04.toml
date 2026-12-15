@@ -22,7 +22,7 @@ clearance_m = 2.0               # sideways: the policies' own clearance from a z
 vertical_clearance_m = 2.0      # above an obstacle's top
 
 floor_altitude_m = 5.0          # routes cruise between the guardian's own limits (configs/guardian/default.toml)
-ceiling_altitude_m = 40.0
+ceiling_altitude_m = 120.0       # v31 (2026-12-14): 40 -> 120 with the guardian's max_altitude_m (the user's decision); the floor unchanged
 level_step_m = 2.0              # heights a route may choose between are this far apart
 climb_mps = 5.0                 # NOT YET MEASURED: how fast the drone gains height. As the flying speed until it is
 greed = 1.2                     # the any-height search's; 1 is exact and takes seconds on the whole town

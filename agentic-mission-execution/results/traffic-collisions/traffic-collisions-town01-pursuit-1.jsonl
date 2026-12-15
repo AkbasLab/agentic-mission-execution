@@ -1,0 +1,7 @@
+{"at_s": 69.8, "removed": {"id": 219, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "why": "stuck 16 s against static.guardrail"}
+{"at_s": 53.87, "last_s": 69.79, "count": 955, "vehicle": {"id": 219, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "hit": {"id": 0, "type": "static.guardrail", "role": ""}, "at": [101.2, -2.4, -0.0], "impulse": 18615.3}
+{"at_s": 576.77, "removed": {"id": 220, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "why": "stuck 15 s against static.guardrail"}
+{"at_s": 574.29, "last_s": 574.39, "count": 6, "vehicle": {"id": 225, "type": "vehicle.nissan.patrol", "role": "autopilot"}, "hit": {"id": 220, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "at": [391.8, 322.1, -0.0], "impulse": 1306.1}
+{"at_s": 574.29, "last_s": 574.39, "count": 6, "vehicle": {"id": 220, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "hit": {"id": 225, "type": "vehicle.nissan.patrol", "role": "autopilot"}, "at": [395.2, 323.3, -0.0], "impulse": 1306.1}
+{"at_s": 561.35, "last_s": 576.77, "count": 920, "vehicle": {"id": 220, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "hit": {"id": 0, "type": "static.guardrail", "role": ""}, "at": [395.5, 324.0, -0.0], "impulse": 5248.4}
+{"at_s": 536.6, "last_s": 626.62, "count": 5396, "vehicle": {"id": 202, "type": "vehicle.tesla.cybertruck", "role": "autopilot"}, "hit": {"id": 73, "type": "traffic.speed_limit.30", "role": ""}, "at": [93.9, 118.5, 0.1], "impulse": 9953.8}

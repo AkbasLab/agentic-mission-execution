@@ -1,0 +1,6 @@
+{"at_s": 0.22, "removed": {"id": 29, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 0.34, "removed": {"id": 32, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 1.17, "removed": {"id": 50, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 1.24, "removed": {"id": 52, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 55.08, "last_s": 55.16, "count": 5, "vehicle": {"id": 42, "type": "vehicle.volkswagen.t2_2021", "role": "autopilot"}, "hit": {"id": 40, "type": "vehicle.mitsubishi.fusorosa", "role": "autopilot"}, "at": [-45.2, -48.3, 0.0], "impulse": 30.8}
+{"at_s": 497.75, "last_s": 498.41, "count": 8, "vehicle": {"id": 179, "type": "vehicle.tesla.model3", "role": "auv_Car1"}, "hit": {"id": 0, "type": "static.pole", "role": ""}, "at": [106.7, -46.5, 0.0], "impulse": 19743.4}

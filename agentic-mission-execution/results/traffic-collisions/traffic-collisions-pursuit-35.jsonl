@@ -1,0 +1,2 @@
+{"at_s": 47.16, "last_s": 54.29, "count": 423, "vehicle": {"id": 183, "type": "vehicle.tesla.model3", "role": "auv_Car1"}, "hit": {"id": 49, "type": "vehicle.mercedes.coupe", "role": "autopilot"}, "at": [-97.3, 123.4, 0.0], "impulse": 2512.7}
+{"at_s": 47.16, "last_s": 54.29, "count": 423, "vehicle": {"id": 49, "type": "vehicle.mercedes.coupe", "role": "autopilot"}, "hit": {"id": 183, "type": "vehicle.tesla.model3", "role": "auv_Car1"}, "at": [-96.1, 120.8, 0.1], "impulse": 2512.7}

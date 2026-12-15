@@ -1,0 +1,1 @@
+{"at_s": 0.71, "removed": {"id": 39, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}

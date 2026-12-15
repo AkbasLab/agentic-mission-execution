@@ -1,0 +1,1 @@
+{"at_s": 264.23, "last_s": 354.38, "count": 5155, "vehicle": {"id": 26, "type": "vehicle.micro.microlino", "role": "autopilot"}, "hit": {"id": 0, "type": "static.static", "role": ""}, "at": [26.6, 23.2, 0.0], "impulse": 3366.7}

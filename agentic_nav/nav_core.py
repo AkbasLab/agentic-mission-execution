@@ -289,7 +289,8 @@ class NavCore:
                tuple(self.plan) if self.share_plans else (),
                tuple(self.claim) if self.agree and self.claim is not None else None, self.layer,
                tuple(sorted(self.bid.items())) if self.bid_round and self.bid is not None else None, self.bid_at,
-               self.sighted is not None, self.planned)
+               self.sighted is not None, self.planned,
+               None if self.following is None else (self.following['target'], self.following['side']))
         if key == self._posted:
             return
         self._posted = key
@@ -1290,6 +1291,10 @@ def procedure(core: NavCore, belief: BeliefState, events: tuple[Event, ...]) -> 
             return None
         core.takeoffs += 1
         core.flights += 1
+        # 2026-12-14 (town04-pursuit-1): the guardian refused Drone2's take-off (a street light by its pad); with no
+        # state to go back to, it stayed "taking off" -- offered only finish_mission, and on the board in the air over
+        # the pads, so Drone1 could not come home for 450 s. A refused procedural take-off goes back like a chosen one.
+        core._before = (core.stage, core.target, core.going_home, core._at)
         core.stage = TAKING_OFF
         return Decision.start(TakeOffCommand(altitude_m=core.nav.cfg.floor_altitude_m, speed_mps=core.nav.cfg.climb_mps),
                               "take off", "procedure: the mission was given")
@@ -1345,7 +1350,8 @@ def _following(core: NavCore, belief: BeliefState) -> Decision | None:
     if now >= f["until"] - 1e-9:
         core.following = None
         core.last = {"result": f"followed {f['target']} for {round(now - f['since'])} s, as you chose; "
-                               f"{f['legs']} legs flown, {f['held']} steps held", "target": f["target"], **eyes}
+                               f"{f['legs']} legs flown, {f['held']} steps held", "target": f["target"], **eyes,
+                     **({"last_held_because": f["held_why"]} if f.get("held_why") else {})}
         return None
     if core.pursuit.known(f["target"], now) is None:
         core.following = None
@@ -1379,22 +1385,68 @@ def _follow_step(core: NavCore, belief: BeliefState, reason: str) -> Decision:
     from .pursuit import FOLLOW_STEP_S
     me, f = belief.self_, core.following
     params = {"target": f["target"], "speed_mps": f["speed_mps"], "side": f["side"], "distance_m": f["distance_m"]}
-    goal, _ = core.follow_goal(params, me)
+    goal, problems = core.follow_goal(params, me)
     f["aimed"] = me.updated_at
+    why = "; ".join(problems) if problems else "its place is not known"
     if goal is not None:
         on_its_way = core.stage == FLYING and me.current_skill is not None
-        if on_its_way and f["aimed_at"] is not None and math.dist(goal, f["aimed_at"]) < FOLLOW_REAIM_M:
-            return Decision.carry_on(reason=f"procedure: {reason}: on its way")
         go = {"target": goal, "speed_mps": f["speed_mps"],
               **({"altitude_m": f["altitude_m"]} if f["altitude_m"] is not None else {})}
-        if math.hypot(goal[0] - me.x, goal[1] - me.y) > ARRIVED_M and not core.check("go_to", go, belief):
-            decision = core.execute("go_to", go, belief, reason)
-            core.flown.pop()                          # a leg of the follow, not a choice of its own
-            core.following = f                        # execute's go_to does not end the follow it is a leg of
-            f["aimed_at"], f["legs"] = goal, f["legs"] + 1
+        if on_its_way and f["aimed_at"] is not None and math.dist(goal, f["aimed_at"]) < FOLLOW_REAIM_M:
+            # 2026-12-14 (pursuit-26): a leg checked clear when it began is checked again on the way, against where the
+            # teammates are now. Drone1's leg at 12 m/s, 33 m down to 14 m, ran 8 m past its end to directly under
+            # Drone2, which had stopped there meanwhile at 26.5 m; CarlaAir snapped them together for the rest of the take.
+            mates = tuple(core.team.mates()) if core.team is not None else ()
+            refused = core.check("go_to", {**go, "target": list(f["aimed_at"])}, belief)
+            if not any(m in p for p in refused for m in mates):
+                return Decision.carry_on(reason=f"procedure: {reason}: on its way")
+            why = "on the way, a teammate came near the leg: " + "; ".join(refused)
+            f["refused_in_row"] = f.get("refused_in_row", 0) + 1
+            f["held"] += 1
+            f["held_why"] = why
+            decision = core.execute("hold", {"duration_s": FOLLOW_STEP_S}, belief,
+                                    f"{reason}: stopped on the way ({why[:160]})")
+            core.flown.pop()
+            core.following = f
             return decision
+        if math.hypot(goal[0] - me.x, goal[1] - me.y) <= ARRIVED_M:
+            why = "already at the point beside it"
+        else:
+            refused = core.check("go_to", go, belief)
+            if not refused:
+                decision = core.execute("go_to", go, belief, reason)
+                core.flown.pop()                          # a leg of the follow, not a choice of its own
+                core.following = f                        # execute's go_to does not end the follow it is a leg of
+                f["aimed_at"], f["legs"] = goal, f["legs"] + 1
+                f["refused_in_row"] = 0
+                return decision
+            why = "; ".join(refused) if isinstance(refused, (list, tuple)) else str(refused)
+            # 2026-12-14 (pursuit-21): 11 legs in a row refused, each "at 12 m/s a climb to 37 m runs on past the 40 m
+            # ceiling", the drone holding 4-s steps all the while. After FOLLOW_FAILS_MAX refused legs in a row the
+            # follow ends and the model is asked, told why and at which of its speeds the leg is clear now.
+            f["refused_in_row"] = f.get("refused_in_row", 0) + 1
+            if f["refused_in_row"] >= FOLLOW_FAILS_MAX:
+                clear = [sp for sp in core.mission.speeds_mps
+                         if not core.check("go_to", {**go, "speed_mps": sp}, belief)]
+                # 2026-12-14 (pursuit-28): Drone1's "left, 20 m" lay in a building's clearance; told only that it was
+                # refused, it chose left again twice. Which sides of the vehicle are clear now, at its speed: facts.
+                sides_clear = []
+                for side in ("left", "right", "behind", "ahead"):
+                    for dist in sorted({float(f["distance_m"]), 10.0}):
+                        g, probs = core.follow_goal({**params, "side": side, "distance_m": dist}, me)
+                        if g is not None and not probs and not core.check("go_to", {**go, "target": g}, belief):
+                            sides_clear.append({"side": side, "distance_m": dist})
+                core.following = None
+                core.last = {"result": f"following {f['target']} stopped: {f['refused_in_row']} legs in a row "
+                                       f"refused by the check ({why}); followed {round(me.updated_at - f['since'])} s",
+                             "target": f["target"], "leg_clear_now_at_speeds_mps": clear,
+                             "sides_clear_now_at_your_speed": sides_clear}
+                return None
+    # Why it held (2026-12-14, pursuit-20: Drone1 held 4-s steps from 118 to 240 s, 128 m from T1, the log saying only
+    # "holding a step"): the reason is kept, for the record and for the model when the follow ends.
     f["held"] += 1
-    decision = core.execute("hold", {"duration_s": FOLLOW_STEP_S}, belief, f"{reason}: holding a step")
+    f["held_why"] = why
+    decision = core.execute("hold", {"duration_s": FOLLOW_STEP_S}, belief, f"{reason}: holding a step ({why[:160]})")
     core.flown.pop()
     core.following = f
     return decision

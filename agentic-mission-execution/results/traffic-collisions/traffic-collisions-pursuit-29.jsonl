@@ -1,0 +1,2 @@
+{"at_s": 25.89, "removed": {"id": 31, "type": "vehicle.chevrolet.impala", "role": "autopilot"}, "why": "stuck 15 s against vehicle.mitsubishi.fusorosa"}
+{"at_s": 10.48, "last_s": 25.89, "count": 650, "vehicle": {"id": 31, "type": "vehicle.chevrolet.impala", "role": "autopilot"}, "hit": {"id": 28, "type": "vehicle.mitsubishi.fusorosa", "role": "autopilot"}, "at": [40.5, 53.3, -0.0], "impulse": 10581.9}

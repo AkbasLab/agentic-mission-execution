@@ -463,6 +463,12 @@ def find_route_3d(grid: HeightGrid, start: Point3, goal: Point3, floor_z: float,
             raise NoRouteError(f"the {name} {p} is within the clearances of an obstacle reaching "
                                f"{space.need[ix][iy] - vertical_clearance_m:.1f} m")
         k = max(space.lowest(ix, iy), int(math.ceil((p[2] - floor_z) / level_step_m - 1e-9)), 0)
+        if k == space.nk and space.lowest(ix, iy) < space.nk:
+            # Above the top level but under the ceiling, and the top level is flyable here: the route goes straight
+            # down to it (or up from it, for the goal) in this column, which is clear from the top level up. Rounding
+            # up refused every route from there (pursuit-31, 2026-12-14: a follow leg left Drone1 at 39.4 m, between
+            # Town10HD's top level of 39 m and its 40 m ceiling, and it could not come home for the last 230 s).
+            k = space.nk - 1
         if k >= space.nk:
             raise NoRouteError(f"nothing between the floor and the ceiling is flyable over the {name} {p}")
         ends[name] = (ix, iy, k)

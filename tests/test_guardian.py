@@ -16,6 +16,7 @@ fallback table for the action it picks. Phase 5's two rules must keep Phase
 5's words, so a reason a reader learnt there still means the same.
 """
 
+import dataclasses
 import math
 import os
 import sys
@@ -49,6 +50,10 @@ from agentic_uav.safety import guardian as g  # noqa: E402
 
 BRIEF = load_scenario("search_relay_001").brief()
 LIMITS = g.parse_limits(load_toml(os.path.join(ROOT, "configs", "guardian", "default.toml")))
+# The guardian's behaviour is tested on a 40 m band: from v31 (2026-12-14) the manifest's band reaches 120 m, the
+# skills' own limit, above which no command can even be made -- so bringing one down to the band, or falling back
+# from above it, is only seen under a band set lower. The manifest itself is checked as it is.
+BAND = dataclasses.replace(LIMITS, max_altitude_m=40.0)
 
 
 class Clock:
@@ -100,7 +105,7 @@ def hear_all(b, at=100.0, where=None):
 def guardian(clock=None, layer=12.0):
     clock = clock or Clock()
     h = Handle(clock)
-    return g.Guardian(BRIEF, "Drone1", LIMITS, h.skill_handle(), layer), h, clock
+    return g.Guardian(BRIEF, "Drone1", BAND, h.skill_handle(), layer), h, clock
 
 
 def go(x, y, alt=12.0, speed=5.0):
@@ -109,7 +114,7 @@ def go(x, y, alt=12.0, speed=5.0):
 
 class ManifestTests(unittest.TestCase):
     def test_the_default_manifest_holds_the_planned_limits(self):
-        self.assertEqual(LIMITS, g.GuardianLimits(20.0, 20.0, 5.0, 40.0, 12.0, 2.0, 5.0, 10.0, 2.0))  # 12 m/s from v29
+        self.assertEqual(LIMITS, g.GuardianLimits(20.0, 20.0, 5.0, 120.0, 12.0, 2.0, 5.0, 10.0, 2.0))  # 12 m/s from v29; 120 m from v31
 
     def test_read_strictly(self):
         good = load_toml(os.path.join(ROOT, "configs", "guardian", "default.toml"))
@@ -125,7 +130,7 @@ class ManifestTests(unittest.TestCase):
             self.assertIn(word, str(e.exception))
 
     def test_limits_must_make_sense(self):
-        base = LIMITS.as_json()
+        base = BAND.as_json()
         for change in ({"min_altitude_m": 1.0}, {"max_altitude_m": 200.0}, {"min_altitude_m": 50.0},
                        {"max_speed_mps": 25.0}, {"command_timeout_s": 0.0}, {"fence_clamp_m": -1.0},
                        {"hazard_factor": 0.5}):

@@ -385,6 +385,62 @@ Still open: in every Town02 take Drone2 brushes the free camera, which stands ab
 not judged: the camera is a simulator artifact); in take 7 Drone2 took off again 3 s after landing; the drones
 mostly chose 5 m/s, and none chose 12. Reports: `results/towns-pursuit/`.
 
+## Pursuit takes 2026-12-13 to 12-14: Town10HD, Town01, Town05, Town04
+
+The same timetable (pursue at 60 s, escort at 180 s, show of force at 300 s, home at 460 s), unattended, with the
+model (llama3.3:70b). From the night of 12-13 each vehicle had its own server on Vega, Car1 included (three on one
+node). Every take's collisions are recorded, the autopilot traffic's too (`results/traffic-collisions/`): a stuck
+autopilot vehicle is removed after 15 s against something, and the Microlino and the fire truck are not spawned.
+
+A clean take here: no contact by any of our vehicles, both drones landed on their pads, Car1 back at its depot.
+Whether each order was carried out is measured separately (below).
+
+| Town | Takes | Clean | Three or more in a row |
+|---|---|---|---|
+| Town10HD | 19-43 | 19, 22-24, 27-30, 32-34, 36-37, 39, 42-43 | 22-24, 27-30, 32-34 |
+| Town01 (pads moved to 32, 68) | 1-3 | 1, 2, 3 | yes (1-3) |
+| Town05 (pads at -19, -23) | 1-3 | 1, 2, 3 | yes (1-3) |
+| Town04 | 1-2 | none | stopped: its hills are not in the frozen map |
+
+What the takes found, and what was done:
+
+| Take | What happened | Fix |
+|---|---|---|
+| pursuit-20, -21 | Car1 touched a bus, then a Mustang coming up behind as it moved off | a vehicle's edges as points 1.5 m apart; Car1 yields before moving off (`fe97597`, `7240edb`) |
+| pursuit-22 | Drone2 chose Drone1's side of a pursued car known only by the camera | each teammate's side shown then too (`e2d4c34`) |
+| pursuit-25 | Car1 brushed roadside vegetation, cornering wide | **open**: a kinematic replay of the route stayed within 0.51 m, so it is CARLA's handling |
+| pursuit-26 | Drone1's 12 m/s leg ran 8 m past its end, directly under Drone2, and CarlaAir pulled them together | a follow leg is checked again on the way against where the teammates are now (`50cceec`) |
+| pursuit-28 | Drone1 chose, again and again, a side inside a building's clearance | the model is told which sides are clear now (`78142b4`) |
+| town04-1 | a street light by Drone2's pad refused its take-off; it stayed "taking off" and Drone1 could not come home | a refused take-off goes back to the state before it; new pads (`f20a37c`) |
+| town04-2 | Drone2 flew into a hillside at 18.7 m (not in the map); Car1 backed off 80 times into one guardrail | Car1 stops after 3 back-offs and tells its model why (`0c87fda`); the terrain: **open** |
+| pursuit-31 | Drone1, left at 39.4 m between the top height and the ceiling, was refused every route home | v30 (`2c477b7`) |
+| pursuit-32 | both drones landed and ended; Car1 held at its depot 460 s, until the 900 s stop | at its depot under command, Car1 may end its mission (`d292379`); takes now end when all are home |
+| pursuit-34 | Drone2 held 30 follow steps (~120 s): a 12 m/s climb to 35-37 m ran past the 40 m ceiling | v31: the ceiling to 120 m, the floor kept (`2cea68f`) |
+| pursuit-35 | Car1 moved off turning across a coupe passing on its left, 3.2 m off where it stood | the yield measured against its route for the next 8 m too (`129a680`) |
+| pursuit-38 | side by side through a bend, a new route swung Car1 into a Cybertruck in the next lane; pressed 75 s | Car1 brakes rather than swing across a vehicle beside it (`a7e7024`) |
+| pursuit-40 | both drones coming home at once to pads 4 m apart; Drone2 passed 0.9 m across and 13 m over Drone1, CarlaAir snapped them, and Drone1 never flew again | **open**: the across check compares planned times; 10 s of slack refused the ordinary last stretch home and was undone |
+| pursuit-40, -41 | Car1 brushed a traffic sign (5 s) and a pole | **open** |
+
+**Faster than 12 m/s, measured and refused.** The speed test of 12-14 (`results/speed-test-airsim-20261214-200622-s-fast2.md`),
+on the same 80 m line as 12-12's:
+
+| Commanded m/s | Run past the end m | Sideways, level and slanted legs m | Sideways, straight climb m |
+|---|---|---|---|
+| 12 (12-12) | 8.4 | 1.6 | 2.1 |
+| 14 | 11.1 | 2.1 | 6.6 |
+| 16 | 14.0 | 3.0 | 9.8 |
+
+Routes keep 2 m from everything sideways; every kind of leg strays past that above 12 m/s, and the straight climbs
+by 6-10 m. 18 and 20 m/s were not flown: at 16 the run past the end, 14 m, nearly used the line's 15 m to spare.
+
+**The orders.** Measured each take (`aftertake`): Pursue was met by at least one vehicle in most takes; Escort (both
+drones alongside the pursued car on opposite sides) was rarely held, at best 30% of its window (pursuit-39), and the
+Show of force (both within 25 m from directions 120 deg or more apart) at best 18% (Town05). Return home was carried
+out in every take but pursuit-26, pursuit-31, pursuit-40 and town04-1, each in the table above.
+
+**Waiting for the model.** Each answer took about 15 s for a drone and 10 s for Car1, in every town. A drone that was
+not asked ahead hovers meanwhile: in pursuit-34 Drone1 waited 139 s and Drone2 258 s of the 443 s before the home order.
+
 ## How to fly it
 
 All three tabs in the `carlaAir` environment (the base Python has no `ollama`, `airsim` or `carla`):

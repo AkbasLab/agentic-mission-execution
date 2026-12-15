@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import os
 import threading
 import time
@@ -176,6 +177,37 @@ def follow_point(state: tuple[float, float, float, float, float], side: str, dis
     # Left is the quarry's own left: a quarter turn anticlockwise from its heading, in the mission frame.
     return (x + distance_m * (along * math.cos(h) - across * math.sin(h)),
             y + distance_m * (along * math.sin(h) + across * math.cos(h)))
+
+
+FOLLOWING_WORDS = re.compile(r"following (T\d+) \((behind|ahead|left|right|over)\b")
+
+
+def side_of(x: float, y: float, yaw_deg: float, px: float, py: float) -> str:
+    """Which side of a vehicle at (x, y) heading `yaw_deg` the point (px, py) is on: the side `follow_point` names
+    (left: a quarter turn anticlockwise from its heading), by the larger of along and across."""
+    h = math.radians(yaw_deg)
+    dx, dy = px - x, py - y
+    along, across = dx * math.cos(h) + dy * math.sin(h), -dx * math.sin(h) + dy * math.cos(h)
+    if abs(along) >= abs(across):
+        return "ahead" if along > 0 else "behind"
+    return "left" if across > 0 else "right"
+
+
+def teammates_with(qid: str, x: float, y: float, yaw_deg: float, mates: dict) -> dict:
+    """Pursuit-19 (2026-12-14): for a pursued vehicle seen at (x, y, yaw), each teammate's follow of it (its own
+    words on the board, "following T1 (right, 20 m)") and the side of it the teammate is on now, with how far.
+    Facts for the model, which chooses its own side."""
+    out = {}
+    for mate, s in sorted(mates.items()):
+        if s.get("x") is None or s.get("y") is None:
+            continue
+        m = FOLLOWING_WORDS.search(str(s.get("doing") or ""))
+        following = m.group(2) if m and m.group(1) == qid else None
+        d = math.hypot(s["x"] - x, s["y"] - y)
+        out[mate] = {"following_on_its": following,
+                     "now_on_its": side_of(x, y, yaw_deg, s["x"], s["y"]) if d > 2.0 else "over it",
+                     "distance_m": round(d, 1)}
+    return out
 
 
 def project(x: float, y: float, yaw_deg: float, speed: float, age_s: float) -> tuple[float, float]:

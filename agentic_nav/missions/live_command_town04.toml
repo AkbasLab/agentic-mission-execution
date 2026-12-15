@@ -1,0 +1,33 @@
+# LIVE COMMAND in Town04 (2026-12-14): team_command.toml, its pads and places from live_patrol_town04.toml (pads 12+ m
+# from any road, columns clear to 30 m). Fly it with scripts/nav_team.py --sim airsim --command
+# --map configs/staticmap/town04.toml. CARLA's real ground at the pads and places to be checked before the first take
+# (Town01's study pads were in a dip 8-9 m below the map's one ground height).
+
+[mission]
+name = "live_command_town04"
+pads_at = [142, -50]   # 2026-12-14: [-170, 0] ground ran 0-6 m; [144, -42] had a street light 3.8 m from Drone2 (take-off refused); [142, -50] level 0.18-0.22, nearest solid 6.6 m, roads 10+ m
+kind = "patrol"
+text = """
+You are a team: drones and a car. Patrol the town together until Command gives you other orders. The places to watch
+are P12, P14, P27, P39, P68, P81, P97 and P98: between you, keep visiting them, so that no place goes long without a
+visit by one of you. Each drone's battery charges only on its own pad at home, so come home to charge when you need
+to, and go on. When the time is up, come home, land, and report.
+"""
+targets = ["P12", "P14", "P27", "P39", "P68", "P81", "P97", "P98"]
+speeds_mps = [3.0, 5.0, 8.0, 12.0]   # 12 from freeze v29 (2026-12-12), for the pursuit (the guardian's limit)
+speed_mps = 12.0            # the speed routes are quoted at (2026-12-12): at 8, in pursuit-3 every choice was 8 m/s
+                            # though 12 was allowed and shown as faster; with --speed-table each speed is shown too
+patrol_s = 1800.0
+deadline_s = 2700.0
+place_spacing_m = 60.0
+
+[[orders]]
+at_s = 1.0
+text = """Command is watching the town live. Orders will come while you fly, in words, and may name vehicles in the town
+for the team to pursue. Until then, patrol."""
+
+[battery]
+hover_drain_per_s = 0.03
+move_drain_per_m = 0.004
+reserve = 20.0
+charge_per_s = 0.5

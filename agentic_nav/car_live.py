@@ -48,7 +48,16 @@ KP_THROTTLE, KI_THROTTLE, KP_BRAKE = 0.35, 0.05, 0.5
 # for STUCK_S -- pressed against a kerb, a tree or a car -- and the car backs off straight for BACK_S, then drives on.
 # In pursuit-1 Car1 stood against a tree for 294 s, its record "slow, no cause", until the run was stopped.
 STUCK_S, BACK_S, BACK_THROTTLE = 3.0, 2.0, 0.5
+# BACK_MAX (2026-12-14, town04-pursuit-2): backed off and driven on into the same guardrail 80 times in 10 minutes.
+# After BACK_MAX back-offs on one drive the car stops and the drive ends as not arrived, the reason told to its model.
+BACK_MAX = 3
 TOUCH_RECENT_S = 0.5              # touching now: a contact sensed within this (2026-12-12, pursuit-10)
+YIELD_S = 4.0                         # moving off: no moving vehicle may pass this near within this long (2026-12-14)
+YIELD_M = 3.0                         # (a car in the next lane passes 3.5 m off: not yielded to)
+YIELD_FROM_MPS = 1.0                  # ...when the car is slower than this
+YIELD_AHEAD_M = 8.0                   # ...nor this near any point of its own route this far on (2026-12-14, pursuit-35)
+SIDE_M = 2.8                          # driving: no vehicle in another lane may come this near (centre to centre)...
+SIDE_S = (0.5, 1.0, 1.5)              # ...of where its route takes the car at each of these (2026-12-14, pursuit-38)
 BEHIND_CLEAR_M = 8.0                  # not while anything is this near behind it, in its lane
 MAX_THROTTLE = 0.75
 
@@ -218,18 +227,87 @@ def traffic_ahead(state: CarState, others: list[tuple[float, float]], path: list
 
 
 PREDICT_S = (0.5, 1.0, 1.5)           # where each vehicle will be, at its speed now: crossing traffic seen in time
+OUTLINE_STEP_M = 1.5                  # (under the lane's 3.6 m width) a vehicle's edges as points this far apart at most (2026-12-14, pursuit-20)
 
 
 def outline(x: float, y: float, yaw: float, half_len: float, half_wid: float, vx: float = 0.0, vy: float = 0.0,
             car: CarState | None = None) -> list[tuple[float, float]]:
-    """A vehicle as points: its four corners and centre now and, if it is moving, at each of PREDICT_S. With `car`,
-    a vehicle behind the car is not carried forward (it would seem to come up ahead of a car that also moves)."""
+    """A vehicle as points: its centre and its edges, now and, if it is moving, at each of PREDICT_S. With `car`,
+    a vehicle behind the car is not carried forward (it would seem to come up ahead of a car that also moves).
+
+    EDGES (2026-12-14, pursuit-20): the four corners, and points at most OUTLINE_STEP_M apart along every edge. With
+    the corners alone, a bus 3.94 m wide standing square in Car1's lane had both rear corners 1.9-2.1 m off its line,
+    outside the lane watched (LANE_HALF_M 1.8): only its centre counted, 5.6 m beyond its back, and Car1 ran into it."""
     c, s = math.cos(yaw), math.sin(yaw)
-    shape = [(0.0, 0.0)] + [(sx * half_len, sy * half_wid) for sx in (-1, 1) for sy in (-1, 1)]
+    shape = [(0.0, 0.0)]
+    for sx in (-1, 1):                                    # the back and the front, across
+        n = max(1, math.ceil(2 * half_wid / OUTLINE_STEP_M))
+        shape += [(sx * half_len, -half_wid + 2 * half_wid * i / n) for i in range(n + 1)]
+    for sy in (-1, 1):                                    # the sides, along (corners already in)
+        n = max(1, math.ceil(2 * half_len / OUTLINE_STEP_M))
+        shape += [(-half_len + 2 * half_len * i / n, sy * half_wid) for i in range(1, n)]
     times = (0.0,)
     if math.hypot(vx, vy) > 0.5 and (car is None or _local(car, (x, y))[0] > -1.0):
         times = (0.0,) + PREDICT_S
     return [(x + vx * t + dx * c - dy * s, y + vy * t + dx * s + dy * c) for t in times for dx, dy in shape]
+
+
+def must_yield(state: CarState, movers: list[tuple[float, float, float, float]],
+               ahead: list[tuple[float, float]] = ()) -> bool:
+    """Moving off, or crawling (slower than YIELD_FROM_MPS): True while a moving vehicle -- (x, y, vx, vy), from any
+    side -- will pass within YIELD_M of the car, or of any point of `ahead` (its route for the next YIELD_AHEAD_M), in
+    the next YIELD_S. Why: in pursuit-21 (2026-12-14) Car1, standing, turned out across the lane a Mustang was coming
+    up at 7 m/s, 14 m behind; the lane ahead it watches never held the Mustang, and the Mustang hit it. ROUTE AHEAD:
+    in pursuit-35 (2026-12-14) a coupe coming up on Car1's left at 6-7 m/s was to pass 3.2 m from where Car1 stood,
+    just outside YIELD_M; Car1 moved off turning left, across the coupe's way, and they met side by side."""
+    if state.speed >= YIELD_FROM_MPS:
+        return False
+    spots = [(state.x, state.y)] + list(ahead)
+    for x, y, vx, vy in movers:
+        v2 = vx * vx + vy * vy
+        if v2 < 1.0:                                    # under 1 m/s: standing traffic is the lane ahead's business
+            continue
+        for px, py in spots:
+            dx, dy = px - x, py - y
+            t = max(0.0, min(YIELD_S, (dx * vx + dy * vy) / v2))      # when it comes nearest that spot
+            if t > 0.0 and math.hypot(dx - vx * t, dy - vy * t) <= YIELD_M:
+                return True
+    return False
+
+
+def side_conflict(state: CarState, movers: list[tuple[float, float, float, float]],
+                  ahead: list[tuple[float, float]]) -> bool:
+    """Driving: True when a moving vehicle in ANOTHER lane, beside the car or coming up behind it, will be within
+    SIDE_M (centre to centre) of where the car's own route takes it, at its speed now, at any of SIDE_S. Why: in
+    pursuit-38 (2026-12-14) Car1 and a Cybertruck went side by side through a long bend, 3.5 m apart, the truck in
+    the next lane and a little behind; at its end Car1's route swung across into that lane and they met, and Car1 was
+    pressed against it 75 s. The lane ahead it watches never held the truck, and the yield is only for moving off.
+    A vehicle ahead in the car's own lane is the lane ahead's business; one behind in it, its own."""
+    if len(ahead) < 2:
+        return False
+    v = max(state.speed, 2.0)
+
+    def along(d: float) -> tuple[float, float]:
+        left = d
+        for a, b in zip(ahead, ahead[1:]):
+            seg = math.dist(a, b)
+            if seg >= left:
+                f = left / max(seg, 1e-9)
+                return a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
+            left -= seg
+        return ahead[-1]
+
+    for x, y, vx, vy in movers:
+        if vx * vx + vy * vy < 1.0:
+            continue                                    # standing: the lane ahead's business
+        fwd, right = _local(state, (x, y))
+        if abs(right) <= LANE_HALF_M or not -8.0 <= fwd <= 4.0:
+            continue                                    # in its own lane, or not beside it
+        for t in SIDE_S:
+            px, py = along(v * t)
+            if math.hypot(x + vx * t - px, y + vy * t - py) < SIDE_M:
+                return True
+    return False
 
 
 class Driver:
@@ -243,18 +321,29 @@ class Driver:
         self.wheelbase, self.max_steer = wheelbase_m, max_steer_rad
         self.near, self._integral, self.arrived = 0, 0.0, False
         self.blocked_m: float | None = None
+        self.yielding = False
+        self.giving_way = False
         self._stuck, self._backing, self.backed = 0.0, 0.0, 0
+        self.gave_up: str | None = None
 
     def step(self, state: CarState, dt: float, others: list[tuple[float, float]] = (), red_light: bool = False,
-             touching: bool = False, walkers: list[tuple[float, float]] = ()) -> Control:
+             touching: bool = False, walkers: list[tuple[float, float]] = (),
+             movers: list[tuple[float, float, float, float]] = ()) -> Control:
         steer, curvature, self.near = pursue(state, self.path, self.near, self.wheelbase, self.max_steer)
         left = remaining_m(self.path, self.near, (state.x, state.y))
         self.blocked_m = traffic_ahead(state, list(others), self.path, self.near, list(walkers))
         cruise = bend_limit(self.cruise, state.speed, self.path, self.near)
         want = 0.0 if red_light else target_speed(cruise, curvature, left, self.blocked_m)
+        self.yielding = must_yield(state, list(movers), route_ahead(state, self.path, self.near, YIELD_AHEAD_M)[1:])
+        if self.yielding:
+            want = 0.0
+        self.giving_way = state.speed >= YIELD_FROM_MPS and side_conflict(
+            state, list(movers), route_ahead(state, self.path, self.near, max(state.speed, 2.0) * SIDE_S[-1] + 2.0))
+        if self.giving_way:
+            want = 0.0                                              # brake: let it go by before crossing its way
         if left <= ARRIVED_M and state.speed < 0.5:
             self.arrived = True
-        if self.arrived:
+        if self.arrived or self.gave_up is not None:
             return Control(0.0, 0.0, 1.0)
         others = list(others) + list(walkers)
         clear_behind = not any(-BEHIND_CLEAR_M <= a <= -0.5 and abs(r) <= LANE_HALF_M
@@ -266,8 +355,13 @@ class Driver:
             self._backing = 0.0
         # touching: standing still against something, held as "traffic ahead" by what it touches -- pursuit-10
         # (2026-12-12): pressed against a bus for 88 s, never backing off, the bus being the traffic ahead
-        if state.speed < 0.3 and not red_light and (touching or (want > 1.0 and self.blocked_m is None)):
+        if state.speed < 0.3 and not red_light and not self.yielding and (
+                touching or (want > 1.0 and self.blocked_m is None)):
             self._stuck += dt
+            if self._stuck >= STUCK_S and self.backed >= BACK_MAX:
+                self.gave_up = (f"stuck: backed off {self.backed} times and drove on into the same thing again"
+                                f"{' (touching it)' if touching else ''}; stopped where it is")
+                return Control(0.0, 0.0, 1.0)
             if self._stuck >= STUCK_S and clear_behind:
                 self._stuck, self._backing, self._integral = 0.0, BACK_S - dt, 0.0
                 self.backed += 1
@@ -526,7 +620,12 @@ class LiveCarBody:
 
     def driving(self, t: float | None = None) -> bool:
         with self._lock:
-            return self.driver is not None and not self.driver.arrived
+            return self.driver is not None and not self.driver.arrived and self.driver.gave_up is None
+
+    def stopped_why(self) -> str | None:
+        """Why the last drive ended short of its end (BACK_MAX), or None."""
+        with self._lock:
+            return None if self.driver is None else self.driver.gave_up
 
     def ends_at(self) -> float:
         return self._ends
@@ -618,11 +717,13 @@ class LiveCarBody:
                 pass
 
     # ---- the control loop
-    def _others(self, here: Any) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
+    def _others(self, here: Any) -> tuple[list[tuple[float, float]], list[tuple[float, float]],
+                                          list[tuple[float, float, float, float]]]:
         """Every vehicle and walker within 60 m, as its outline now and where it will be (`outline`, 2026-12-12):
         the vehicles' points, and the walkers' (2026-12-13, `traffic_ahead`)."""
         out: list[tuple[float, float]] = []
         walkers: list[tuple[float, float]] = []
+        movers: list[tuple[float, float, float, float]] = []      # each vehicle's centre and velocity (must_yield)
         car = None
         try:
             car = self.state()
@@ -642,9 +743,12 @@ class LiveCarBody:
             half_len, half_wid = sizes[a.id]
             v = a.get_velocity()
             x, y, _ = self.nav.to_mission(loc.x, loc.y, 0.0)
+            if a.type_id.startswith("vehicle."):
+                vx, vy, _ = self.nav.to_mission(loc.x + float(v.x), loc.y + float(v.y), 0.0)
+                movers.append((x, y, vx - x, vy - y))
             (walkers if a.type_id.startswith("walker.") else out).extend(
                 outline(x, y, math.radians(t.rotation.yaw), half_len, half_wid, float(v.x), float(v.y), car))
-        return out, walkers
+        return out, walkers, movers
 
     def _loop(self) -> None:
         period, last = 1.0 / CONTROL_HZ, time.perf_counter()
@@ -666,8 +770,8 @@ class LiveCarBody:
                     self.vehicle.get_traffic_light_state() == self._carla.TrafficLightState.Red
                 touching = any(v["last_at_s"] is not None and self.clock.now() - v["last_at_s"] <= TOUCH_RECENT_S
                                for v in list(self.contacts.values()))
-                vehicles, walkers = self._others(self.vehicle.get_location())
-                c = driver.step(s, dt, vehicles, red, touching, walkers)
+                vehicles, walkers, movers = self._others(self.vehicle.get_location())
+                c = driver.step(s, dt, vehicles, red, touching, walkers, movers)
                 self.vehicle.apply_control(self._carla.VehicleControl(throttle=c.throttle, steer=c.steer, brake=c.brake,
                                                                       reverse=c.reverse))
                 if not driver.arrived:                         # what held it back, second by second

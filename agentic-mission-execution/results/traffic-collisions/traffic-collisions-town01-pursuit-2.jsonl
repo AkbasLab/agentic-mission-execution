@@ -1,0 +1,4 @@
+{"at_s": 0.12, "removed": {"id": 202, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that sticks against parked cars"}
+{"at_s": 0.23, "removed": {"id": 206, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that sticks against parked cars"}
+{"at_s": 27.25, "removed": {"id": 225, "type": "vehicle.carlamotors.carlacola", "role": "autopilot"}, "why": "stuck 15 s against static.guardrail"}
+{"at_s": 11.87, "last_s": 27.24, "count": 907, "vehicle": {"id": 225, "type": "vehicle.carlamotors.carlacola", "role": "autopilot"}, "hit": {"id": 0, "type": "static.guardrail", "role": ""}, "at": [165.8, -2.7, -0.0], "impulse": 7726.5}

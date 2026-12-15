@@ -1,0 +1,11 @@
+{"at_s": 0.09, "removed": {"id": 26, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that sticks against parked cars"}
+{"at_s": 0.4, "removed": {"id": 32, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that sticks against parked cars"}
+{"at_s": 0.71, "removed": {"id": 38, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that sticks against parked cars"}
+{"at_s": 0.79, "removed": {"id": 40, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that sticks against parked cars"}
+{"at_s": 1.45, "removed": {"id": 52, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that sticks against parked cars"}
+{"at_s": 324.08, "last_s": 324.69, "count": 36, "vehicle": {"id": 53, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "hit": {"id": 29, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "at": [-64.9, 24.5, -0.0], "impulse": 5384.7}
+{"at_s": 324.08, "last_s": 324.69, "count": 36, "vehicle": {"id": 29, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "hit": {"id": 53, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "at": [-64.5, 27.7, -0.0], "impulse": 5384.7}
+{"at_s": 958.31, "last_s": 958.31, "count": 1, "vehicle": {"id": 29, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "hit": {"id": 45, "type": "vehicle.ford.ambulance", "role": "autopilot"}, "at": [-28.3, -60.9, -0.0], "impulse": 54680.7}
+{"at_s": 967.48, "last_s": 969.61, "count": 129, "vehicle": {"id": 29, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "hit": {"id": 45, "type": "vehicle.ford.ambulance", "role": "autopilot"}, "at": [-28.2, -60.9, -0.0], "impulse": 12601.7}
+{"at_s": 972.91, "last_s": 973.1, "count": 2, "vehicle": {"id": 29, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "hit": {"id": 27, "type": "vehicle.ford.mustang", "role": "autopilot"}, "at": [-23.4, -61.6, -0.0], "impulse": 16184.1}
+{"at_s": 972.92, "last_s": 973.1, "count": 2, "vehicle": {"id": 27, "type": "vehicle.ford.mustang", "role": "autopilot"}, "hit": {"id": 29, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "at": [-17.9, -64.7, -0.0], "impulse": 16184.1}

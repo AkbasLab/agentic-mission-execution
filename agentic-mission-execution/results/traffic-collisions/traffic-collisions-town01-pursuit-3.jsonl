@@ -1,0 +1,8 @@
+{"at_s": 0.58, "removed": {"id": 216, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that sticks against parked cars"}
+{"at_s": 0.87, "removed": {"id": 225, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that sticks against parked cars"}
+{"at_s": 6.87, "last_s": 6.87, "count": 1, "vehicle": {"id": 209, "type": "vehicle.dodge.charger_police_2020", "role": "autopilot"}, "hit": {"id": 0, "type": "static.sidewalk", "role": ""}, "at": [-3.0, 5.0, -0.0], "impulse": 45.4}
+{"at_s": 0.39, "last_s": 10.38, "count": 501, "vehicle": {"id": 209, "type": "vehicle.dodge.charger_police_2020", "role": "autopilot"}, "hit": {"id": 217, "type": "vehicle.mitsubishi.fusorosa", "role": "autopilot"}, "at": [-1.1, 3.5, -0.0], "impulse": 269.7}
+{"at_s": 9.64, "last_s": 11.24, "count": 96, "vehicle": {"id": 218, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "hit": {"id": 0, "type": "static.guardrail", "role": ""}, "at": [78.6, 331.0, -0.0], "impulse": 714.4}
+{"at_s": 640.17, "last_s": 640.29, "count": 8, "vehicle": {"id": 218, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "hit": {"id": 0, "type": "static.pole", "role": ""}, "at": [150.5, 60.4, 0.0], "impulse": 512.5}
+{"at_s": 700.97, "removed": {"id": 218, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "why": "stuck 17 s against static.guardrail"}
+{"at_s": 684.23, "last_s": 700.96, "count": 1004, "vehicle": {"id": 218, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "hit": {"id": 0, "type": "static.guardrail", "role": ""}, "at": [101.0, -2.4, -0.0], "impulse": 19369.4}

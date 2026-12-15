@@ -1,0 +1,5 @@
+{"at_s": 0.15, "removed": {"id": 28, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 0.21, "removed": {"id": 30, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 10.32, "last_s": 22.69, "count": 596, "vehicle": {"id": 49, "type": "vehicle.ford.ambulance", "role": "autopilot"}, "hit": {"id": 27, "type": "vehicle.bmw.grandtourer", "role": "autopilot"}, "at": [-7.5, -64.6, -0.0], "impulse": 0.0}
+{"at_s": 10.32, "last_s": 22.69, "count": 596, "vehicle": {"id": 27, "type": "vehicle.bmw.grandtourer", "role": "autopilot"}, "hit": {"id": 49, "type": "vehicle.ford.ambulance", "role": "autopilot"}, "at": [-12.4, -66.1, 0.1], "impulse": 0.0}
+{"at_s": 25.0, "last_s": 26.18, "count": 65, "vehicle": {"id": 32, "type": "vehicle.nissan.micra", "role": "autopilot"}, "hit": {"id": 53, "type": "vehicle.mitsubishi.fusorosa", "role": "autopilot"}, "at": [-37.1, -68.4, -0.0], "impulse": 1162.7}

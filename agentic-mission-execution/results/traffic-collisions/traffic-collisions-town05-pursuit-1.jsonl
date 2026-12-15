@@ -1,0 +1,12 @@
+{"at_s": 0.02, "removed": {"id": 140, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 0.2, "removed": {"id": 146, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 0.45, "removed": {"id": 154, "type": "vehicle.carlamotors.firetruck", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 0.7, "removed": {"id": 162, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 42.69, "last_s": 43.12, "count": 27, "vehicle": {"id": 145, "type": "vehicle.mercedes.coupe_2020", "role": "autopilot"}, "hit": {"id": 163, "type": "vehicle.mitsubishi.fusorosa", "role": "autopilot"}, "at": [-111.6, 147.7, 0.1], "impulse": 483.6}
+{"at_s": 120.5, "removed": {"id": 153, "type": "vehicle.seat.leon", "role": "autopilot"}, "why": "stuck 16 s against static.guardrail"}
+{"at_s": 104.36, "last_s": 120.49, "count": 926, "vehicle": {"id": 153, "type": "vehicle.seat.leon", "role": "autopilot"}, "hit": {"id": 0, "type": "static.guardrail", "role": ""}, "at": [-85.7, 195.7, 7.4], "impulse": 14132.2}
+{"at_s": 515.54, "last_s": 529.59, "count": 798, "vehicle": {"id": 156, "type": "vehicle.bmw.grandtourer", "role": "autopilot"}, "hit": {"id": 0, "type": "static.guardrail", "role": ""}, "at": [-66.4, -199.0, 7.9], "impulse": 13944.2}
+{"at_s": 608.72, "last_s": 608.72, "count": 1, "vehicle": {"id": 164, "type": "vehicle.ford.ambulance", "role": "autopilot"}, "hit": {"id": 0, "type": "static.guardrail", "role": ""}, "at": [-136.1, 195.4, 8.5], "impulse": 0.0}
+{"at_s": 610.53, "last_s": 610.53, "count": 1, "vehicle": {"id": 164, "type": "vehicle.ford.ambulance", "role": "autopilot"}, "hit": {"id": 0, "type": "static.fence", "role": ""}, "at": [-147.0, 184.1, 8.6], "impulse": 4618.4}
+{"at_s": 629.63, "removed": {"id": 164, "type": "vehicle.ford.ambulance", "role": "autopilot"}, "why": "stuck 16 s against static.fence"}
+{"at_s": 613.77, "last_s": 629.63, "count": 928, "vehicle": {"id": 164, "type": "vehicle.ford.ambulance", "role": "autopilot"}, "hit": {"id": 0, "type": "static.fence", "role": ""}, "at": [-162.9, 181.7, 8.8], "impulse": 18510.0}

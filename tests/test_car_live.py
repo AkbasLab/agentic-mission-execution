@@ -86,6 +86,79 @@ class ReflexTests(unittest.TestCase):
         self.assertIsNotNone(traffic_ahead(s, truck))
         self.assertLess(traffic_ahead(s, outline(16.0, 0.0, 0.0, 5.0, 1.2)), 11.5)   # its back, not its centre
 
+    # 2026-12-14 (pursuit-20): a bus 3.94 m wide stood square in Car1's lane; its rear corners were 1.9-2.1 m off the
+    # car's line, outside the lane watched, and only its centre, 5.6 m beyond its back, counted: Car1 ran into it
+    def test_a_wide_vehicle_square_in_the_lane_counts_by_its_back(self):
+        s = CarState(0, 0, 0, 9.0)
+        bus = outline(13.4, 0.1, 0.0, 5.14, 1.97)               # pursuit-20, 2.3 s before the touch
+        self.assertAlmostEqual(traffic_ahead(s, bus), 13.4 - 5.14, places=1)
+
+    def test_the_edges_are_points_no_further_apart_than_the_step(self):
+        from agentic_nav.car_live import OUTLINE_STEP_M
+        pts = outline(0.0, 0.0, 0.0, 5.14, 1.97)
+        back = sorted(y for x, y in pts if abs(x + 5.14) < 1e-9)
+        side = sorted(x for x, y in pts if abs(y - 1.97) < 1e-9)
+        for edge in (back, side):
+            self.assertTrue(all(b - a <= OUTLINE_STEP_M + 1e-9 for a, b in zip(edge, edge[1:])))
+
+    # 2026-12-14 (pursuit-21): Car1, standing, turned out across a lane a Mustang was coming up at 7 m/s 14 m behind
+    def test_moving_off_it_waits_for_a_vehicle_coming_up_from_behind_across_its_way(self):
+        from agentic_nav.car_live import must_yield
+        s = CarState(104.0, 114.6, math.radians(-30), 0.0)
+        mustang = (91.4, 127.0, 7.0 * math.cos(math.radians(-43)), 7.0 * math.sin(math.radians(-43)))
+        self.assertTrue(must_yield(s, [mustang]))
+        self.assertFalse(must_yield(CarState(104.0, 114.6, math.radians(-30), 6.0), [mustang]))   # already going
+        alongside = (0.0, 3.5, 7.0, 0.0)                               # the next lane, passing
+        self.assertFalse(must_yield(CarState(10.0, 0.0, 0.0, 0.0), [alongside]))
+        gone = (20.0, 0.0, 7.0, 0.0)                                   # past it, going away
+        self.assertFalse(must_yield(CarState(10.0, 0.0, 0.0, 0.0), [gone]))
+        d = Driver([(0.0, 0.0), (30.0, 0.0)], 8.0)
+        c = d.step(CarState(0.0, 0.0, 0.0, 0.0), 0.05, movers=[(-12.0, 0.5, 7.0, 0.0)])
+        self.assertEqual(c.throttle, 0.0)
+        self.assertTrue(d.yielding)
+
+    # 2026-12-14 (pursuit-35): standing, Car1 moved off turning across a coupe coming up on its left at 6-7 m/s that
+    # was to pass 3.2 m from where it stood -- just outside YIELD_M -- and they met side by side. Positions from the
+    # take's track at 44.7 s; the route is where Car1 then drove.
+    def test_moving_off_it_waits_for_a_vehicle_that_will_cross_its_route_ahead(self):
+        from agentic_nav.car_live import YIELD_AHEAD_M, must_yield, route_ahead
+        s = CarState(-99.06, 122.78, math.radians(50.9), 0.0)
+        coupe = (-99.59, 115.91, 2.81, 4.52)
+        route = [(-99.06, 122.78), (-98.3, 123.2), (-97.1, 123.5), (-95.7, 123.7), (-93.9, 124.5), (-91.5, 125.9),
+                 (-88.5, 127.9), (-85.4, 130.0)]
+        self.assertFalse(must_yield(s, [coupe]))                        # the car's own spot alone: it went
+        self.assertTrue(must_yield(s, [coupe], route_ahead(s, route, 0, YIELD_AHEAD_M)[1:]))
+        d = Driver(route, 8.0)
+        c = d.step(s, 0.05, movers=[coupe])
+        self.assertEqual(c.throttle, 0.0)
+        self.assertTrue(d.yielding)
+        straight = [(0.0, 0.0), (30.0, 0.0)]                            # the next lane, passing: still not yielded to
+        d = Driver(straight, 8.0)
+        d.step(CarState(10.0, 0.0, 0.0, 0.0), 0.05, movers=[(0.0, 3.5, 7.0, 0.0)])
+        self.assertFalse(d.yielding)
+
+    # 2026-12-14 (pursuit-38): side by side through a bend with a Cybertruck in the next lane, Car1 was given a new
+    # route that swung across into that lane at once, and they met; pressed against it 75 s
+    def test_driving_it_brakes_rather_than_swing_across_a_vehicle_beside_it(self):
+        from agentic_nav.car_live import side_conflict, route_ahead
+        s = CarState(0.0, 0.0, 0.0, 5.0)
+        truck = (-2.0, 3.5, 5.0, 0.0)                                   # the next lane, a little behind, as fast
+        across = [(0.0, 0.0), (4.0, 1.5), (8.0, 3.5), (20.0, 3.5)]      # the route swings into its lane
+        along = [(0.0, 0.0), (20.0, 0.0)]                               # the route keeps to its own lane
+        self.assertTrue(side_conflict(s, [truck], route_ahead(s, across, 0, 10.0)))
+        self.assertFalse(side_conflict(s, [truck], route_ahead(s, along, 0, 10.0)))
+        self.assertFalse(side_conflict(s, [(6.0, 0.2, 5.0, 0.0)], route_ahead(s, along, 0, 10.0)))   # ahead in lane
+        self.assertFalse(side_conflict(s, [(-6.0, 0.0, 7.0, 0.0)], route_ahead(s, along, 0, 10.0)))  # behind in lane
+        self.assertFalse(side_conflict(s, [(-2.0, 3.5, 0.0, 0.0)], route_ahead(s, across, 0, 10.0)))  # standing
+        d = Driver(across, 8.0)
+        c = d.step(s, 0.05, movers=[truck])
+        self.assertTrue(d.giving_way)
+        self.assertEqual(c.throttle, 0.0)
+        self.assertGreater(c.brake, 0.0)
+        d = Driver(along, 8.0)
+        d.step(s, 0.05, movers=[truck])
+        self.assertFalse(d.giving_way)
+
     def test_the_lane_watched_follows_the_turn_ahead(self):
         path = [(float(x), 0.0) for x in range(0, 12, 2)] + [(10.0, float(y)) for y in range(2, 30, 2)]
         s = CarState(0, 0, 0, 8.0)                          # watching 18 m ahead
@@ -130,6 +203,17 @@ class ReflexTests(unittest.TestCase):
                                2.0, delta=0.1)                              # backs off for 2 s
         self.assertFalse(controls[backs[0] + int(2.2 / DT)].reverse)        # then drives on
         self.assertEqual(driver.backed, 2)                                  # and, still stuck, tries again
+
+    def test_stuck_again_and_again_it_stops_and_says_why(self):
+        # 2026-12-14 (town04-pursuit-2): 80 back-offs into the same guardrail in 10 minutes
+        path = [(float(x), 0.0) for x in range(0, 60, 2)]
+        driver = Driver(path, 8.0)
+        stuck = CarState(10.0, 0.0, 0.0, 0.0)
+        controls = [driver.step(stuck, DT) for _ in range(int(40.0 / DT))]
+        self.assertEqual(driver.backed, 3)
+        self.assertIn("backed off 3 times", driver.gave_up)
+        self.assertFalse(controls[-1].reverse)
+        self.assertEqual(controls[-1].brake, 1.0)
 
     def test_stuck_it_does_not_back_into_what_is_behind(self):
         path = [(float(x), 0.0) for x in range(0, 60, 2)]

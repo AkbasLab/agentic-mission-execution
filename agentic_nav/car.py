@@ -367,6 +367,15 @@ class CarCore:
     def available(self, xy: tuple[float, float]) -> list[str]:
         if self.patrol_left() <= 0 and math.dist(xy, self.depot) <= ARRIVED_M:
             return ["finish_mission"]
+        if (self.pursuit is not None and self.orders and self.going_home and not self.driving
+                and math.dist(xy, self.depot) <= ARRIVED_M):
+            # Live command: Command's orders, not the patrol's clock, say when the work is done -- as for a drone on
+            # its pad (nav_core.available). Without it Car1 held at its depot for 460 s after "return home" while
+            # both drones had landed and ended their missions, and the take ran to its 900 s stop (pursuit-32,
+            # 2026-12-14). Only once it has driven home (return_home), as a drone only once landed: a car that starts
+            # at its depot is not done. Its model decides whether the work is done.
+            return ["go_to", "hold", "return_home", "finish_mission"] + (
+                ["follow"] if self.pursuit.active() else [])
         return ["go_to", "hold", "return_home"] + (["follow"] if self.pursuit is not None and self.pursuit.active()
                                                    else [])
 
@@ -453,6 +462,9 @@ def car_system(core: "CarCore") -> str:
         return CAR_SYSTEM
     from .pursuit import CAR_PURSUIT_RULE
     system = CAR_SYSTEM.replace(
+        'finish_mission(report: words) -- only once "patrol_over" is true and you are at your depot',
+        'finish_mission(report: words) -- only at your depot: once "patrol_over" is true, or once Command\'s orders '
+        "say the work is done").replace(
         "Nobody gives you orders and you give none: you work it out between you.",
         "COMMAND gives the team its objectives: what is wanted, never which vehicle does what. No vehicle gives another "
         "orders: you work it out between you.").replace(
@@ -696,6 +708,10 @@ class CarAgent:
             xy, driving = self.body.where(now), self.body.driving(now)
             was_busy = self.core.driving or self.core.holding_until is not None
             self.core.note(now, xy, driving)
+            why = getattr(self.body, "stopped_why", lambda: None)()
+            if why and self.core.last.get("result") == "arrived":    # BACK_MAX (2026-12-14): it did not get there
+                self.core.last = {"result": f"did not arrive: {why}", "target": self.core.last.get("target"),
+                                  "at": [round(xy[0], 1), round(xy[1], 1)]}
             if was_busy and not (self.core.driving or self.core.holding_until is not None):
                 events.append("skill_succeeded")
             if self.core.new_order:                       # live command: an order is put to the model at once

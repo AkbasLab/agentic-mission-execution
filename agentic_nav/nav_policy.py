@@ -863,6 +863,16 @@ def build_context(core: NavCore, belief: BeliefState, events: tuple[Event, ...],
                                  me.updated_at, core.mission.speeds_mps)
         if view is not None:
             context["pursuit"] = view
+            if core.team is not None:          # which side of it each teammate holds (pursuit-19, 2026-12-14)
+                from .pursuit import teammates_with
+                mates = core.team.mates()
+                for qid, row in view["vehicles"].items():
+                    # where the team knows it: seen, or (pursuit-22, 2026-12-14: Drone2 chose Drone1's side while T1
+                    # was known only by the camera, so not shown) the camera's report carried on along its heading
+                    state = core.pursuit.known(qid, me.updated_at)
+                    if state is not None and mates:
+                        _, qx, qy, yaw, _ = state
+                        row["teammates_with_it"] = teammates_with(qid, qx, qy, yaw, mates)
             rows = core.pursuit_routes(belief)
             if rows and "routes" in context:
                 context["routes"]["to_pursued_vehicles"] = rows

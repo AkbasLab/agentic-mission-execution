@@ -178,6 +178,23 @@ class Route3Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             find_route_3d(grid, (10, 10, 0), (20, 20, 0), floor_z=10.0, ceiling_z=5.0)
 
+    def test_above_the_top_level_but_under_the_ceiling_is_a_place_to_start_and_end(self):
+        # Levels 5, 7, ... 39 under a 40 m ceiling. Pursuit-31 (2026-12-14): a follow leg left Drone1 at 39.4 m and
+        # every route from there was refused, as if nothing over it were flyable; it never came home.
+        boxes = [box(50, 50, 10, 10, top=20.0), box(80, 20, 4, 4, top=37.2)]
+        grid, kw = grid_of(boxes), dict(floor_z=5.0, ceiling_z=40.0)
+        r = find_route_3d(grid, (20, 20, 39.5), (90, 90, 6.0), **kw)
+        self.assertEqual((r.points[0], r.points[-1]), ((20.0, 20.0, 39.5), (90.0, 90.0, 6.0)))
+        self.assertTrue(all(p[2] <= 40.0 for p in r.points))
+        self.assertEqual(breaches(r, boxes), [])
+        back = find_route_3d(grid, (90, 90, 6.0), (20, 20, 39.8), **kw)
+        self.assertEqual(back.points[-1], (20.0, 20.0, 39.8))
+        self.assertEqual(breaches(back, boxes), [])
+        # Over a building whose clearance reaches above the top level there is still no level to fly at: refused.
+        with self.assertRaises(NoRouteError) as caught:
+            find_route_3d(grid, (80, 20, 39.6), (20, 20, 10.0), **kw)
+        self.assertIn("nothing between the floor and the ceiling", str(caught.exception))
+
     def test_start_and_goal_in_one_cell(self):
         r = find_route_3d(grid_of([]), (10.2, 10.2, 8.0), (10.8, 10.6, 8.0), floor_z=6.0, ceiling_z=40.0)
         self.assertEqual((r.points[0], r.points[-1]), ((10.2, 10.2, 8.0), (10.8, 10.6, 8.0)))

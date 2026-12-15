@@ -35,7 +35,7 @@ it, with a model server per drone on an HPC cluster (ERAU Vega).
 </tr>
 <tr>
 <td align="center"><h2>322 / 322</h2>usable replies, 4 h live<br><sub>one drone in CarlaAir, not one malformed</sub></td>
-<td align="center"><h2>v7 → v28</h2>frozen versions of the flying code<br><sub>almost every one a fix a run found</sub></td>
+<td align="center"><h2>v7 → v31</h2>frozen versions of the flying code<br><sub>almost every one a fix a run found</sub></td>
 <td align="center"><h2>22</h2>findings<br><sub>the surprising first, in <a href="agentic-mission-execution/FINDINGS.md">FINDINGS.md</a></sub></td>
 <td align="center"><h2>6 towns</h2>exported from CarlaAir<br><sub>Town01 to Town05 and Town10HD, 79,000 objects in Town10HD</sub></td>
 </tr>
@@ -47,7 +47,7 @@ it, with a model server per drone on an HPC cluster (ERAU Vega).
 |---|---|
 | See how it works | [How it works](#how-it-works) |
 | See the results so far | [Results so far](#results-so-far) · [the charts](#progress-run-by-run) |
-| See what changed, and why | [What changed](#what-changed) · [`VERSIONS.md`](agentic-mission-execution/VERSIONS.md): v7 to v28 |
+| See what changed, and why | [What changed](#what-changed) · [`VERSIONS.md`](agentic-mission-execution/VERSIONS.md): v7 to v31 |
 | Watch it fly | [The two videos](#watch-it-fly) |
 | See the operations dashboard | [The dashboard](#the-dashboard) |
 | Read what we found | [`FINDINGS.md`](agentic-mission-execution/FINDINGS.md): 22 findings |
@@ -191,7 +191,7 @@ The flying code is frozen; every change is a numbered version with its reason in
 | 8 | [Bids from the table and phantom bookings](agentic-mission-execution/chapters/08-bids-from-the-table-and-phantom-bookings.md) | Nov&nbsp;28–29 | The refusal note, a booking bug and its fix, short runs cut at 6,000 s: the best setting yet (85151) |
 | 9 | [Six towns, live teams and the car](agentic-mission-execution/chapters/09-live-teams-and-the-car.md) | Nov&nbsp;29–Dec&nbsp;4 | Every town, the team flown live, the traffic's room over the roads, a car on the lanes, the 3 m rule (**v22-v27**) |
 | 10 | [The team search](agentic-mission-execution/chapters/10-the-team-search.md) | Dec&nbsp;4–8 | A hidden truck found and confirmed in five ways of knowing, five more towns, the temperature study (**v28**), three changes to make confirming deliberate, one over MCP, and the search flown live *(partial)* |
-| 11 | [Live command and pursuit](agentic-mission-execution/chapters/11-live-command-and-pursuit.md) | Dec&nbsp;10–11 | Two drones and a car commanded live from the top view: pick any vehicle to pursue, orders in words, the camera locked on it; `follow`, rehearsals with the model; flown live twice, a stopped leg flown on into a building, narrowed by live probes to the model's flights; a design for continuous pursuit *(not yet a clean live take)* |
+| 11 | [Live command and pursuit](agentic-mission-execution/chapters/11-live-command-and-pursuit.md) | Dec&nbsp;10–14 | Two drones and a car commanded live from the top view: pick any vehicle to pursue, orders in words, the camera locked on it; `follow`, rehearsals with the model; flown live twice, a stopped leg flown on into a building, narrowed by live probes to the model's flights; a design for continuous pursuit *(not yet a clean live take)*; pursuit takes in five towns, three clean in a row in each of Town10HD, Town03, Town02, Town01 and Town05 (**v29-v31**) |
 
 Every version, what prompted it and its commit: [`VERSIONS.md`](agentic-mission-execution/VERSIONS.md).
 

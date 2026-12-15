@@ -1,0 +1,13 @@
+{"at_s": 0.68, "removed": {"id": 160, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that keeps getting stuck (Microlino: parked cars; fire truck: guardrails)"}
+{"at_s": 175.63, "removed": {"id": 167, "type": "vehicle.chevrolet.impala", "role": "autopilot"}, "why": "stuck 17 s against static.fence"}
+{"at_s": 158.86, "last_s": 175.61, "count": 980, "vehicle": {"id": 167, "type": "vehicle.chevrolet.impala", "role": "autopilot"}, "hit": {"id": 0, "type": "static.fence", "role": ""}, "at": [-164.9, 181.0, 8.8], "impulse": 2506.1}
+{"at_s": 214.32, "removed": {"id": 159, "type": "vehicle.citroen.c3", "role": "autopilot"}, "why": "stuck 15 s against static.fence"}
+{"at_s": 199.3, "last_s": 214.32, "count": 872, "vehicle": {"id": 159, "type": "vehicle.citroen.c3", "role": "autopilot"}, "hit": {"id": 0, "type": "static.fence", "role": ""}, "at": [-70.7, 183.6, 5.9], "impulse": 11156.7}
+{"at_s": 265.29, "removed": {"id": 144, "type": "vehicle.chevrolet.impala", "role": "autopilot"}, "why": "stuck 15 s against static.guardrail"}
+{"at_s": 249.94, "last_s": 265.29, "count": 875, "vehicle": {"id": 144, "type": "vehicle.chevrolet.impala", "role": "autopilot"}, "hit": {"id": 0, "type": "static.guardrail", "role": ""}, "at": [-52.7, -199.7, 6.1], "impulse": 17432.1}
+{"at_s": 359.06, "removed": {"id": 150, "type": "vehicle.ford.mustang", "role": "autopilot"}, "why": "stuck 17 s against static.guardrail"}
+{"at_s": 342.12, "last_s": 359.06, "count": 971, "vehicle": {"id": 150, "type": "vehicle.ford.mustang", "role": "autopilot"}, "hit": {"id": 0, "type": "static.guardrail", "role": ""}, "at": [-72.5, -199.2, 8.5], "impulse": 11486.2}
+{"at_s": 487.77, "last_s": 487.77, "count": 1, "vehicle": {"id": 157, "type": "vehicle.audi.tt", "role": "autopilot"}, "hit": {"id": 0, "type": "static.guardrail", "role": ""}, "at": [-97.1, -199.1, 10.0], "impulse": 20390.3}
+{"at_s": 505.72, "removed": {"id": 157, "type": "vehicle.audi.tt", "role": "autopilot"}, "why": "stuck 16 s against static.guardrail"}
+{"at_s": 489.79, "last_s": 505.7, "count": 952, "vehicle": {"id": 157, "type": "vehicle.audi.tt", "role": "autopilot"}, "hit": {"id": 0, "type": "static.guardrail", "role": ""}, "at": [-97.6, -199.5, 10.0], "impulse": 3583.7}
+{"at_s": 772.63, "last_s": 779.05, "count": 364, "vehicle": {"id": 163, "type": "vehicle.bmw.grandtourer", "role": "autopilot"}, "hit": {"id": 0, "type": "static.fence", "role": ""}, "at": [-92.7, 183.9, 7.9], "impulse": 11535.6}

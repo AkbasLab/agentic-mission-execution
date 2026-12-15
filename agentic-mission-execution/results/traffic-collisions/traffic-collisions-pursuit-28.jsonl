@@ -1,0 +1,3 @@
+{"at_s": 1.03, "removed": {"id": 43, "type": "vehicle.micro.microlino", "role": "autopilot"}, "why": "a traffic model that sticks against parked cars"}
+{"at_s": 517.04, "last_s": 565.07, "count": 2095, "vehicle": {"id": 30, "type": "vehicle.tesla.cybertruck", "role": "autopilot"}, "hit": {"id": 49, "type": "vehicle.ford.crown", "role": "autopilot"}, "at": [-80.3, 19.8, -0.0], "impulse": 9615.2}
+{"at_s": 517.04, "last_s": 565.07, "count": 2095, "vehicle": {"id": 49, "type": "vehicle.ford.crown", "role": "autopilot"}, "hit": {"id": 30, "type": "vehicle.tesla.cybertruck", "role": "autopilot"}, "at": [-76.0, 16.5, 0.0], "impulse": 9615.2}
