@@ -268,6 +268,22 @@ class BookTests(ta.Town):
         self.assertIn("max_s must be 5 to 60", core.check("follow", {**follow, "max_s": 600}, self.belief())[0])
         self.assertIn("cannot be used on the ground", core.check("follow", follow, self.belief(airborne=False, alt=0.0))[0])
 
+    def test_over_a_vehicle_is_one_drones_place(self):
+        # 2026-12-15 (pursuit-50): both drones followed T1 "over"; they met over it at 29 m and never landed
+        core = NavCore(self.nav, COMMAND_PATROL, self.places)
+        core.join_pursuit(self.pursuit)
+        qid = self.pursuit.pick(42, "red truck")
+        self.pursuit.update(qid, 10.0, 60.0, 0.0, 0.0, 3.0)
+        self.pursuit.observe(10.0, {})
+        board = {"Drone2": {"x": 55.0, "y": 0.0, "doing": f"following {qid} (over, 20 m)"}}
+        core.team = SimpleNamespace(drone="Drone1", mates=lambda: board)
+        over = {"target": qid, "speed_mps": 8.0, "side": "over", "distance_m": 20.0, "max_s": 30.0}
+        problems = core.check("follow", over, self.belief())
+        self.assertTrue(problems and "Drone2 is following" in problems[0] and "another side" in problems[0], problems)
+        self.assertEqual(core.check("follow", {**over, "side": "behind"}, self.belief()), [])
+        board["Drone2"]["x"] = -40.0                     # the teammate farther from it: this drone keeps "over"
+        self.assertEqual(core.check("follow", over, self.belief()), [])
+
     def test_a_refused_follow_is_told_which_sides_are_clear(self):
         # 2026-12-12 (pursuit-4): "left at 20 m" refused four times, nothing said what was clear
         from agentic_nav.nav_policy import refusal_note
@@ -655,4 +671,6 @@ class CameraTests(unittest.TestCase):
         from agentic_nav.pursuit import CAMERA_OVER_CEILING_M, camera_height
         nav = SimpleNamespace(cfg=SimpleNamespace(ceiling_altitude_m=40.0, ground_z=0.3),
                               to_map=lambda x, y, a: (x + 108.0, y + 307.0, 0.3 + a))
+        self.assertAlmostEqual(camera_height(nav, 5.0, 6.0), 0.3 + 40.0 + CAMERA_OVER_CEILING_M)
+        nav.cfg.ceiling_altitude_m = 120.0          # v31's ceiling: the view stays where it was (2026-12-15)
         self.assertAlmostEqual(camera_height(nav, 5.0, 6.0), 0.3 + 40.0 + CAMERA_OVER_CEILING_M)

@@ -84,7 +84,7 @@ class AskAheadLiveTests(unittest.TestCase):
 class ArrivedLiveTests(unittest.TestCase):
     """On arriving: the answer used if it is for this arrival and nothing has come since; awaited if it is slow."""
 
-    def arrive(self, live, late_s, answer_s=0.0, news_after=False, word=None, rule="any"):
+    def arrive(self, live, late_s, answer_s=0.0, news_after=False, word=None, rule="any", target="P07"):
         policy = _policy(live)
         policy.ahead_news = rule
         core = SimpleNamespace(_at="P05", last={"result": "succeeded"}, heard=[], orders=[], tools=(),
@@ -104,7 +104,7 @@ class ArrivedLiveTests(unittest.TestCase):
         if word is not None:
             core.heard.append({"at": 5.0, "from": "Drone2", "to": "team", "text": word})
         me = SimpleNamespace(updated_at=10.0 + late_s)
-        with mock.patch.object(nav_policy, "parse_reply", lambda *a, **k: ("go_to", {"target": "P07"}, [])):
+        with mock.patch.object(nav_policy, "parse_reply", lambda *a, **k: ("go_to", {"target": target}, [])):
             used = policy._arrived(SimpleNamespace(self_=me), ())
         return policy, used
 
@@ -148,6 +148,15 @@ class AheadNewsTests(ArrivedLiveTests):
 
     def test_place_a_word_naming_no_place_does(self):
         policy, used = self.arrive(True, 0.0, word="watch the north side", rule="place")
+        self.assertIsNone(used)
+        self.assertIn("names no place", policy.log[-1]["why"])
+
+    def test_place_a_target_given_as_coordinates_is_no_place_named(self):
+        # pursuit-45 (2026-12-15): Drone2's answer went to [x, y]; checking whether a word named it raised
+        # "unhashable type: 'list'", the drone's agent stopped at 160 s and the take wrote no record
+        _, used = self.arrive(True, 0.0, word="Drone2 is going to P10", rule="place", target=[130.4, -206.5])
+        self.assertIsNotNone(used)
+        policy, used = self.arrive(True, 0.0, word="watch the north side", rule="place", target=[130.4, -206.5])
         self.assertIsNone(used)
         self.assertIn("names no place", policy.log[-1]["why"])
 

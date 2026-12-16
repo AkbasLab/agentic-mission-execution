@@ -998,6 +998,20 @@ class NavCore:
                           f"pursued: {sorted(self.pursuit.active())}"]
         lead = math.hypot(state[1] - me.x, state[2] - me.y) / float(params["speed_mps"])
         x, y = follow_point(state, str(params["side"]), float(params["distance_m"]), lead)
+        if str(params["side"]) == "over" and self.team is not None:
+            # 2026-12-15 (pursuit-50): both drones followed T1 "over", one point for both: they met over it at 29 m
+            # and CarlaAir held them together until the take ended, neither landing. Over a vehicle is one drone's
+            # place: the teammate nearer the vehicle keeps it; the other is told, and chooses another side.
+            from .pursuit import FOLLOWING_WORDS
+            mine = math.hypot(state[1] - me.x, state[2] - me.y)
+            for mate, s in sorted(self.team.mates().items()):
+                m = FOLLOWING_WORDS.search(str(s.get("doing") or ""))
+                if not m or m.group(1) != str(params["target"]) or m.group(2) != "over" or s.get("x") is None:
+                    continue
+                theirs = math.hypot(state[1] - s["x"], state[2] - s["y"])
+                if theirs < mine or (theirs == mine and mate < self.team.drone):
+                    return None, [f"{mate} is following {params['target']} over it, {theirs:.0f} m from it (you are "
+                                  f"{mine:.0f} m): two drones over one vehicle meet there; choose another side"]
         return [round(x, 1), round(y, 1)], []
 
     def _check_follow(self, params: dict[str, Any], belief: BeliefState) -> list[str]:

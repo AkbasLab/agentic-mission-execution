@@ -74,9 +74,14 @@ CAMERA_OVER_CEILING_M = 15.0    # the simulator's view: this far over the drones
 #                                 was left where the pursuit ended and Drone2 climbed into it, pinned there 425 s
 
 
+CAMERA_VIEW_CEILING_M = 40.0    # the view is set over a ceiling of at most this (2026-12-15): v31 raised the drones'
+#                                 ceiling to 120 m and the view went with it, 160 m over the pads, too far to see the
+#                                 team; the user asked for the view as it was. Drones may now fly above it.
+
+
 def camera_height(nav: Any, x: float, y: float) -> float:
-    """The map height for the simulator's view over (x, y) (mission frame): above anything a drone may fly."""
-    return nav.to_map(x, y, nav.cfg.ceiling_altitude_m + CAMERA_OVER_CEILING_M)[2]
+    """The map height for the simulator's view over (x, y) (mission frame): over the drones' usual heights."""
+    return nav.to_map(x, y, min(nav.cfg.ceiling_altitude_m, CAMERA_VIEW_CEILING_M) + CAMERA_OVER_CEILING_M)[2]
 
 
 def park_camera(world: Any, nav: Any, at: tuple[float, float]) -> None:

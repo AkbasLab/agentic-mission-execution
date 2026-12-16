@@ -159,6 +159,19 @@ class ReflexTests(unittest.TestCase):
         d.step(s, 0.05, movers=[truck])
         self.assertFalse(d.giving_way)
 
+    # 2026-12-15 (pursuit-44): mid-corner, the route's own heading had turned part of the way and what remained looked
+    # small; Car1 sped up still pointing the old way, ran 7 m wide and into a pole
+    def test_mid_corner_it_stays_slow_until_it_points_the_new_way(self):
+        from agentic_nav.car_live import BEND_SPEEDS, bend_limit
+        corner = [(float(x), 0.0) for x in range(0, 10, 2)] + [(10.0 + 3 * math.sin(math.radians(a)), -3 + 3 * math.cos(math.radians(a)))
+                                                            for a in (30, 60)] + [(13.0, -3.0 - y) for y in range(0, 20, 2)]
+        near = 6                                            # its nearest point is already in the turn
+        still_old = bend_limit(8.0, 4.0, corner, near, 0.0)                 # pointing the way it came
+        turned = bend_limit(8.0, 4.0, corner, near, math.radians(-90.0))    # pointing the new way
+        self.assertLessEqual(still_old, BEND_SPEEDS[0][1])
+        self.assertEqual(turned, 8.0)
+        self.assertEqual(bend_limit(8.0, 4.0, corner, near), 8.0)           # the route's heading alone: it sped up
+
     def test_the_lane_watched_follows_the_turn_ahead(self):
         path = [(float(x), 0.0) for x in range(0, 12, 2)] + [(10.0, float(y)) for y in range(2, 30, 2)]
         s = CarState(0, 0, 0, 8.0)                          # watching 18 m ahead
@@ -285,6 +298,21 @@ class LaneGraphTests(unittest.TestCase):
                                - math.radians(g.lanes[i]["yaw"])) < 0]
         self.assertEqual(against, [])
 
+
+    def test_a_lane_change_goes_forward_twice_as_far_as_across(self):
+        # pursuit-46 (2026-12-15): a change 3 m ahead for 3.5 m across swung Car1 40 deg into a fixed object
+        from agentic_nav.car_live import CHANGE_COST_M, CHANGE_SLOPE
+        g, n = self.graph, 0
+        for i, es in enumerate(g.edges):
+            h = math.radians(g.lanes[i]["yaw"])
+            for j, w in es:
+                dx, dy = g.points[j][0] - g.points[i][0], g.points[j][1] - g.points[i][1]
+                if w - math.hypot(dx, dy) >= CHANGE_COST_M - 1e-9:          # a change of lane
+                    ahead = dx * math.cos(h) + dy * math.sin(h)
+                    across = abs(-dx * math.sin(h) + dy * math.cos(h))
+                    self.assertGreaterEqual(ahead + 1e-9, CHANGE_SLOPE * across, (i, j))
+                    n += 1
+        self.assertGreater(n, 100)                                           # and there are still plenty
     def test_no_link_along_a_lane_joins_a_lane_running_another_way(self):
         # town02-pursuit-3 (2026-12-13): junction lanes crossing each other were joined, and Car1 turned back onto a kerb
         from agentic_nav.car_live import AHEAD_DEG, CHANGE_COST_M

@@ -441,6 +441,56 @@ out in every take but pursuit-26, pursuit-31, pursuit-40 and town04-1, each in t
 **Waiting for the model.** Each answer took about 15 s for a drone and 10 s for Car1, in every town. A drone that was
 not asked ahead hovers meanwhile: in pursuit-34 Drone1 waited 139 s and Drone2 258 s of the 443 s before the home order.
 
+## The master run, 2026-12-15: live command from the dashboard
+
+**Video:** [AMES: Agentic Mission Execution System in CarlaAir | AI Drones and Car Team in a Live Pursuit](https://youtu.be/ZEElxZdM438)
+
+### Rehearsal, the night before (takes 44-62)
+
+Eight order plans flown in turn in Town10HD, unattended, one server per vehicle on Vega: split, relay, cutoff,
+high_low, discreet, report, patrol_first and standard. 19 takes; 8 clean (47, 49, 51, 52, 55, 56, 58, 59). Take 49
+(report) carried out every order, with the pursued vehicle in sight 87-88% of the time. The takes found five faults,
+each fixed with a test:
+
+| Take | What happened | Fix |
+|---|---|---|
+| pursuit-44 | Mid-corner, Car1 sped up still pointing the old way, ran 7 m wide and hit a pole | `ac6cc73`: the bend speed also counts the turn from where the car points |
+| pursuit-45 | Drone2's agent stopped at 160 s when its chosen target was [x, y]; the take wrote no record | `edb7a6d`: a target given as coordinates names no place when words since the ask are weighed |
+| pursuit-46 | A lane change 3 m ahead for 3.5 m across swung Car1 40 deg into a fixed object | `f4071e9`: lane changes go at least twice as far forward as across (27 deg at most), up to 12 m |
+| pursuit-50 | Both drones followed T1 "over"; they met over it at 29 m and never landed | `471fca6`: over a pursued vehicle is one drone's place; the nearer keeps it, the other is told and chooses another side |
+| (view) | With the v31 ceiling, the simulator's view sat 160 m over the pads | `4ca1ff9`: the view keeps its height under a 40 m ceiling |
+
+Not fixed: a second drone contact (pursuit-53, while one drone flew to a point 100 m ahead of T1) and Car1's
+touches at corners and close behind traffic (pursuit-48, 54, 57, 60-62).
+
+### The master run (master-live-2)
+
+No timetable: the team took off on the standing order to patrol until Command spoke, and every order after that was
+given live from the top view's Command panel. Town10HD, CarlaAir quality High, 30 autopilot cars and 50 pedestrians,
+llama3.3:70b with one server per vehicle on Vega (`live_serve.pbs`, three on one node), freeze v31.
+
+| Mission time | Order (from the dashboard) | T1 in sight | What the team did |
+|---|---|---|---|
+| 0-188 s | (standing order: patrol) | - | Drones flew the patrol points, Car1 its own route |
+| 188 s | Pursue the orange Carla Cola truck (T1) | 49% | Car1 closed in first (within 50 m 36%); Drone2 headed straight for it |
+| 209 s | Follow, keep eyes on it at all times | 77% | Drone1 behind it at 20 m (within 50 m 68%), Drone2 on its right |
+| 441 s | Escort, one on each side | 60% | All three chose its left side: escorted on one side only |
+| 544 s | Surround, from every side | 57% | Drone1 right then over, Drone2 over then behind, Car1 ahead |
+| 714 s | Follow, keep eyes on it at all times | 81% | Drone2 took the close follow from its right, 42 m median |
+| 910 s | Surround, from every side | 69% | Four sides covered; all three at their closest in the run |
+| 1106 s | Everyone return home and land now | - | Drone1 landed 74 s after, Drone2 80 s after, both 0.0 m from their pads; Car1 home |
+
+No drone touched anything. Car1 scraped a pole and a building at 1078-1085 s, near the end of the last surround.
+"In sight" is the share of the window with at least one vehicle having eyes on T1, from the record's pursuit track.
+
+Record: [`master-run/nav-team-airsim-20261215-191238-master-live-2.md`](../results/master-run/nav-team-airsim-20261215-191238-master-live-2.md)
+(raw: the `.jsonl.gz` beside it); every vehicle's collisions:
+[`traffic-collisions/traffic-collisions-master-live-2.jsonl`](../results/traffic-collisions/traffic-collisions-master-live-2.jsonl).
+
+A first try (master-live-1) was stopped at 217 s: the laptop's NVIDIA card was full with CarlaAir, the recording
+and the top view together, and the autopilot traffic crashed in the lag. For the second, the recording (OBS) and the
+browser ran on the laptop's Intel graphics, and the top view read the simulator once a second (`--period 1.0`).
+
 ## How to fly it
 
 All three tabs in the `carlaAir` environment (the base Python has no `ollama`, `airsim` or `carla`):

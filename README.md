@@ -48,7 +48,7 @@ it, with a model server per drone on an HPC cluster (ERAU Vega).
 | See how it works | [How it works](#how-it-works) |
 | See the results so far | [Results so far](#results-so-far) · [the charts](#progress-run-by-run) |
 | See what changed, and why | [What changed](#what-changed) · [`VERSIONS.md`](agentic-mission-execution/VERSIONS.md): v7 to v31 |
-| Watch it fly | [The two videos](#watch-it-fly) |
+| Watch it fly | [The three videos](#watch-it-fly) |
 | See the operations dashboard | [The dashboard](#the-dashboard) |
 | Read what we found | [`FINDINGS.md`](agentic-mission-execution/FINDINGS.md): 22 findings |
 | Read the full story | [Ten chapters](agentic-mission-execution/README.md#the-story-chapter-by-chapter), in the order it happened |
@@ -191,7 +191,7 @@ The flying code is frozen; every change is a numbered version with its reason in
 | 8 | [Bids from the table and phantom bookings](agentic-mission-execution/chapters/08-bids-from-the-table-and-phantom-bookings.md) | Nov&nbsp;28–29 | The refusal note, a booking bug and its fix, short runs cut at 6,000 s: the best setting yet (85151) |
 | 9 | [Six towns, live teams and the car](agentic-mission-execution/chapters/09-live-teams-and-the-car.md) | Nov&nbsp;29–Dec&nbsp;4 | Every town, the team flown live, the traffic's room over the roads, a car on the lanes, the 3 m rule (**v22-v27**) |
 | 10 | [The team search](agentic-mission-execution/chapters/10-the-team-search.md) | Dec&nbsp;4–8 | A hidden truck found and confirmed in five ways of knowing, five more towns, the temperature study (**v28**), three changes to make confirming deliberate, one over MCP, and the search flown live *(partial)* |
-| 11 | [Live command and pursuit](agentic-mission-execution/chapters/11-live-command-and-pursuit.md) | Dec&nbsp;10–14 | Two drones and a car commanded live from the top view: pick any vehicle to pursue, orders in words, the camera locked on it; `follow`, rehearsals with the model; flown live twice, a stopped leg flown on into a building, narrowed by live probes to the model's flights; a design for continuous pursuit *(not yet a clean live take)*; pursuit takes in five towns, three clean in a row in each of Town10HD, Town03, Town02, Town01 and Town05 (**v29-v31**) |
+| 11 | [Live command and pursuit](agentic-mission-execution/chapters/11-live-command-and-pursuit.md) | Dec&nbsp;10–15 | Two drones and a car commanded live from the top view: pick any vehicle to pursue, orders in words, the camera locked on it; `follow`, rehearsals with the model; flown live twice, a stopped leg flown on into a building, narrowed by live probes to the model's flights; a design for continuous pursuit *(not yet a clean live take)*; pursuit takes in five towns, three clean in a row in each of Town10HD, Town03, Town02, Town01 and Town05 (**v29-v31**); the master run, every order live from the dashboard ([video](https://youtu.be/ZEElxZdM438)) |
 
 Every version, what prompted it and its commit: [`VERSIONS.md`](agentic-mission-execution/VERSIONS.md).
 
@@ -204,6 +204,13 @@ Every version, what prompted it and its commit: [`VERSIONS.md`](agentic-mission-
 Screen recordings of the live runs in CarlaAir, with the model served on ERAU Vega.
 
 <table>
+<tr>
+<td colspan="2" valign="top">
+<a href="https://youtu.be/ZEElxZdM438"><img src="https://i.ytimg.com/vi/ZEElxZdM438/hqdefault.jpg" alt="AMES: Agentic Mission Execution System in CarlaAir, AI drones and car team in a live pursuit" width="60%"></a>
+<br><b><a href="https://youtu.be/ZEElxZdM438">AMES: Agentic Mission Execution System in CarlaAir | AI Drones and Car Team in a Live Pursuit</a></b> &nbsp;<code>freeze v31</code>
+<br>The master run (2026-12-15, code <code>471fca6</code>): two drones and a car, each with its own Llama 3.3 70B, every order given live from the dashboard -- pursue, follow, escort, surround, home -- for 20 minutes in Town10HD traffic. The pursued truck in sight up to 81% of an order's window; no drone contact, both drones landed on their pads. Record: <a href="agentic-mission-execution/results/master-run/nav-team-airsim-20261215-191238-master-live-2.md"><code>master-live-2</code></a>; <a href="agentic-mission-execution/chapters/11-live-command-and-pursuit.md#the-master-run-2026-12-15-live-command-from-the-dashboard">chapter 11</a>.
+</td>
+</tr>
 <tr>
 <td width="50%" valign="top">
 <a href="https://youtu.be/cc_Ncc9l3QU"><img src="https://i.ytimg.com/vi/cc_Ncc9l3QU/hqdefault.jpg" alt="LLM-piloted drone: 4-hour autonomous patrol in CarlaAir" width="100%"></a>

@@ -1571,7 +1571,9 @@ class NavPolicy:
             _bid_due(core, a["context"]),
             a["context"].get("bid_times_s") if _bid_due(core, a["context"]) else None)
         if why is None and not problems and getattr(self, "ahead_news", "any") == "place":
-            why = self._news_for(a, params.get("target") if tool in ("go_to", "follow") else None)
+            chose = params.get("target") if tool in ("go_to", "follow") else None
+            # a target given as [x, y] names no place (pursuit-45: a list here raised, and stopped the drone's agent)
+            why = self._news_for(a, chose if isinstance(chose, str) else None)
         recheck = None
         if why is None and not problems and getattr(self, "ahead_news", "any") == "recheck":
             if len(core.orders) != a["orders_n"]:          # orders: command and control first, never rechecked

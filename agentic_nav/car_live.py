@@ -127,25 +127,33 @@ BEND_SPEEDS = ((60.0, 3.5), (30.0, 5.5))   # a turn of more than this many degre
 PREVIEW_M = 10.0                          # bends are looked for this far beyond the stopping distance
 
 
-def bend_ahead_deg(path: list[tuple[float, float]], near: int, within_m: float) -> float:
-    """The largest turn of the route (degrees) between its heading here and its heading up to `within_m` ahead."""
+def bend_ahead_deg(path: list[tuple[float, float]], near: int, within_m: float, yaw: float | None = None) -> float:
+    """The largest turn of the route (degrees) between its heading here and its heading up to `within_m` ahead.
+
+    With `yaw`, the car's own heading (radians), the turn is also measured from where the car POINTS (2026-12-15,
+    pursuit-44): mid-corner its nearest route point is already in the turn, the route's heading there has turned
+    part of the way, and what remains looked small: Car1 sped up from 3.8 to 7.8 m/s still pointing -42 deg while its
+    road went to -128, ran 7 m wide onto the sidewalk and into a pole. The larger of the two counts."""
     def heading(i: int) -> float:
         return math.atan2(path[i + 1][1] - path[i][1], path[i + 1][0] - path[i][0])
     if near >= len(path) - 1:
         return 0.0
-    h0, run, worst = heading(near), 0.0, 0.0
+    starts = [heading(near)] + ([yaw] if yaw is not None else [])
+    run, worst = 0.0, 0.0
     for i in range(near, len(path) - 1):
         run += math.dist(path[i], path[i + 1])
         if run > within_m:
             break
-        turn = abs((heading(i) - h0 + math.pi) % (2 * math.pi) - math.pi)
-        worst = max(worst, math.degrees(turn))
+        for h0 in starts:
+            turn = abs((heading(i) - h0 + math.pi) % (2 * math.pi) - math.pi)
+            worst = max(worst, math.degrees(turn))
     return worst
 
 
-def bend_limit(cruise: float, speed: float, path: list[tuple[float, float]], near: int) -> float:
+def bend_limit(cruise: float, speed: float, path: list[tuple[float, float]], near: int,
+               yaw: float | None = None) -> float:
     """The cruise, capped for a sharp bend coming within stopping distance and PREVIEW_M (so the car is slow by then)."""
-    turn = bend_ahead_deg(path, near, speed ** 2 / (2.0 * STOP_DECEL_MPS2) + PREVIEW_M)
+    turn = bend_ahead_deg(path, near, speed ** 2 / (2.0 * STOP_DECEL_MPS2) + PREVIEW_M, yaw)
     for degrees, cap in BEND_SPEEDS:
         if turn > degrees:
             return min(cruise, cap)
@@ -332,7 +340,7 @@ class Driver:
         steer, curvature, self.near = pursue(state, self.path, self.near, self.wheelbase, self.max_steer)
         left = remaining_m(self.path, self.near, (state.x, state.y))
         self.blocked_m = traffic_ahead(state, list(others), self.path, self.near, list(walkers))
-        cruise = bend_limit(self.cruise, state.speed, self.path, self.near)
+        cruise = bend_limit(self.cruise, state.speed, self.path, self.near, state.yaw)
         want = 0.0 if red_light else target_speed(cruise, curvature, left, self.blocked_m)
         self.yielding = must_yield(state, list(movers), route_ahead(state, self.path, self.near, YIELD_AHEAD_M)[1:])
         if self.yielding:
@@ -402,7 +410,10 @@ ALONG_MAX_M = 3.0                     # ...to the next point along at most this 
                                       # ...and only into a lane running within AHEAD_DEG of this one (2026-12-13:
                                       # town02-pursuit-3, junction lanes crossing each other joined, a U-turn onto a kerb)
 CHANGE_MIN_AHEAD_M = 3.0              # a lane change goes forward at least this far...
-CHANGE_MAX_M = 6.0                    # ...to a point at most this far away...
+CHANGE_SLOPE = 2.0                    # ...and at least this many times as far as it goes across: a swerve of 27 deg at
+#                                       most (2026-12-15, pursuit-46: 3 m ahead for 3.5 m across let Car1 swing 40 deg
+#                                       into the next lane and into a fixed object at its edge)...
+CHANGE_MAX_M = 12.0                   # ...to a point at most this far away (6 m before: too near for that slope)...
 CHANGE_COST_M = 4.0                   # ...and is counted this much longer than it is
 
 
@@ -452,7 +463,8 @@ class LaneGraph:
                 if (d <= max(self.base.link_m, ALONG_MAX_M) and ahead > 0 and ahead >= d * along
                         and math.cos(math.radians(self.lanes[j]["yaw"]) - h) >= along):   # its lane runs this way too
                     self.edges[i].append((j, d))                       # along the lane
-                elif self._change(i, j) and ahead >= CHANGE_MIN_AHEAD_M:
+                elif (self._change(i, j) and ahead >= CHANGE_MIN_AHEAD_M
+                      and ahead >= CHANGE_SLOPE * math.sqrt(max(0.0, d * d - ahead * ahead))):
                     self.edges[i].append((j, d + CHANGE_COST_M))       # into the next lane, forward
         self._paths: dict[tuple[int, int], tuple[list[int], float]] = {}
 
