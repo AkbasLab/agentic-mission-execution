@@ -226,6 +226,13 @@ Record: <a href="agentic-mission-execution/results/nav-agent-airsim-20261114-192
 </tr>
 </table>
 
+The master run, order by order ([chapter 11](agentic-mission-execution/chapters/11-live-command-and-pursuit.md#the-master-run-2026-12-15-live-command-from-the-dashboard)):
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="agentic-mission-execution/figures/master-run-dark.svg">
+  <img alt="Master run: share of each live order's window with the pursued truck in sight, 49 to 81 percent" src="agentic-mission-execution/figures/master-run-light.svg" width="100%">
+</picture>
+
 ## The dashboard
 
 `scripts/top_view.py` is the operations dashboard, in the browser. It follows the newest team mission as its record

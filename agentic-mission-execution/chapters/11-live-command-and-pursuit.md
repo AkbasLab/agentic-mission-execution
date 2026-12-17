@@ -480,6 +480,14 @@ llama3.3:70b with one server per vehicle on Vega (`live_serve.pbs`, three on one
 | 910 s | Surround, from every side | 69% | Four sides covered; all three at their closest in the run |
 | 1106 s | Everyone return home and land now | - | Drone1 landed 74 s after, Drone2 80 s after, both 0.0 m from their pads; Car1 home |
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../figures/master-run-dark.svg">
+  <img alt="Master run: share of each live order's window with the pursued truck in sight, 49 to 81 percent" src="../figures/master-run-light.svg" width="100%">
+</picture>
+
+The chart is drawn from [`results/master-run/master-live-2-orders.json`](../results/master-run/master-live-2-orders.json) by
+[`figures/make_master_run_chart.py`](../figures/make_master_run_chart.py).
+
 No drone touched anything. Car1 scraped a pole and a building at 1078-1085 s, near the end of the last surround.
 "In sight" is the share of the window with at least one vehicle having eyes on T1, from the record's pursuit track.
 

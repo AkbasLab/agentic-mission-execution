@@ -1,0 +1,17 @@
+{
+  "record": "nav-team-airsim-20261215-191238-master-live-2.jsonl.gz",
+  "note": "Order windows from runs/live/command.jsonl as the record logged them; 'in_sight_pct' is the share of each window with at least one vehicle having eyes on T1, scored from the record's pursuit track by the after-take orders check.",
+  "patrol_until_s": 188,
+  "orders": [
+    {"order": "pursue", "from_s": 188, "to_s": 209, "in_sight_pct": 49},
+    {"order": "follow", "from_s": 209, "to_s": 441, "in_sight_pct": 77},
+    {"order": "escort", "from_s": 441, "to_s": 544, "in_sight_pct": 60},
+    {"order": "surround", "from_s": 544, "to_s": 714, "in_sight_pct": 57},
+    {"order": "follow", "from_s": 714, "to_s": 910, "in_sight_pct": 81},
+    {"order": "surround", "from_s": 910, "to_s": 1106, "in_sight_pct": 69}
+  ],
+  "home_order_s": 1106,
+  "landed_s": {"Drone1": 1180, "Drone2": 1186},
+  "end_s": 1199,
+  "car1_scrapes_s": [1078, 1085]
+}
